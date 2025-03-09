@@ -10,9 +10,8 @@ sqlite3* ouvrir_connection(const char* db_name) {
     if (rc) {
         fprintf(stderr, "Impossible d'ouvrir la base de donnée: %s\n", sqlite3_errmsg(db));
         return NULL;
-    } else {
-        fprintf(stdout, "Base de donnée ouverte avec succès\n");
-    }
+    } 
+    
     return db;
 }
 
@@ -64,8 +63,6 @@ int initialiser_base_de_donnees_depuis_fichier(const char *db_name) {
         fermer_connection(db);
         return 0;
     }
-    
-    printf("Base de données initialisée avec succès depuis %s\n", FICHIER_SQL);
     
     // Fermer la connexion à la base de données
     fermer_connection(db);

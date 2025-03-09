@@ -137,5 +137,6 @@ int main() {
     test_argent_joueur();
     test_meilleur_score();
     test_nombre_parties();
+    remove(DB_NAME);
     return 0;
 }
