@@ -3,6 +3,7 @@
 #include <sqlite3.h>
 sqlite3* ouvrir_connection(const char* db_name);
 void fermer_connection(sqlite3* db);
+void initialiser_base_de_donnees_depuis_fichier(const char *db_name);
 void ajouter_partie(sqlite3 *db, const int score, const int argent_gagne);
 void ajouter_skin(sqlite3 *db, const char *nom, const int prix);
 void ajouter_joueur_skins(sqlite3 *db, const int skin_id);
