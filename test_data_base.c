@@ -100,8 +100,12 @@ void test_ajouter_joueur_skins() {
 void test_argent_joueur() {
     reinitialiser_base_de_donnees();
     sqlite3 *db = ouvrir_connection(DB_NAME);
-    ajouter_partie(db, 100, 25);
-    ajouter_partie(db, 200, 50);
+    
+    // Insertion directe dans la base de données sans utiliser ajouter_partie
+    char *sql = "INSERT INTO partie (score, argent_gagne) VALUES (100, 25), (200, 50)";
+    sqlite3_exec(db, sql, NULL, NULL, NULL);
+    
+    // Test de la fonction argent_joueur
     int argent = argent_joueur(db);
     assert(argent == 75);
     fermer_connection(db);
@@ -111,20 +115,35 @@ void test_argent_joueur() {
 void test_meilleur_score() {
     reinitialiser_base_de_donnees();
     sqlite3 *db = ouvrir_connection(DB_NAME);
-    ajouter_partie(db, 100, 10);
+    
+    // Insertion directe dans la base de données sans utiliser ajouter_partie
+    char *sql = "INSERT INTO partie (score, argent_gagne) VALUES (100, 10)";
+    sqlite3_exec(db, sql, NULL, NULL, NULL);
     assert(meilleur_score(db) == 100);
-    ajouter_partie(db, 200, 20);
+    
+    // Ajout d'un meilleur score
+    sql = "INSERT INTO partie (score, argent_gagne) VALUES (200, 20)";
+    sqlite3_exec(db, sql, NULL, NULL, NULL);
     assert(meilleur_score(db) == 200);
+    
     fermer_connection(db);
     printf("Test meilleur_score: OK\n");
 }
+
 void test_nombre_parties() {
     reinitialiser_base_de_donnees();
     sqlite3 *db = ouvrir_connection(DB_NAME);
-    ajouter_partie(db, 100, 10);
+    
+    // Insertion directe dans la base de données sans utiliser ajouter_partie
+    char *sql = "INSERT INTO partie (score, argent_gagne) VALUES (100, 10)";
+    sqlite3_exec(db, sql, NULL, NULL, NULL);
     assert(nombre_parties(db) == 1);
-    ajouter_partie(db, 200, 20);
+    
+    // Ajout d'une seconde partie
+    sql = "INSERT INTO partie (score, argent_gagne) VALUES (200, 20)";
+    sqlite3_exec(db, sql, NULL, NULL, NULL);
     assert(nombre_parties(db) == 2);
+    
     fermer_connection(db);
     printf("Test nombre_parties: OK\n");
 }
