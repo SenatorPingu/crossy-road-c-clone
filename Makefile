@@ -17,7 +17,8 @@ clean:
 	rm -f test_data_base test.db
 	rm -rf *.dSYM
 
-run: test_data_base
+
+test: test_data_base
 	./test_data_base
 
 .PHONY: all clean run

@@ -4,51 +4,46 @@
 #include <assert.h>
 #include <sqlite3.h>
 
-
+//commande prérpocesseur
 #define DB_NAME "test.db"
-//on suppose que ouvrir_connection et fermer_connection n'ont pas besoin de test
+//on suppose que ouvrir_connection et fermer_connection n'ont pas besoin de test ils sont compris dans initialise
+//permet de creer de reinitialiser la base de donnée entre les testes
 void reinitialiser_base_de_donnees() {
     remove(DB_NAME);
     assert(initialiser_base_de_donnees_depuis_fichier(DB_NAME) == 1);
 }
 
+//teste la fonction associée à initialise 
 void test_initialiser_base_de_donnees_depuis_fichier() {
-    // Supprimer l'ancienne base de test si elle existe
     remove(DB_NAME);
-    
-    // Initialiser la base de données en utilisant le fichier schema.sql existant
     assert(initialiser_base_de_donnees_depuis_fichier(DB_NAME) == 1);
-    
-    // Vérifier que les tables ont été créées correctement
+
     sqlite3 *db;
     int rc = sqlite3_open(DB_NAME, &db);
     assert(rc == SQLITE_OK);
     
-    // Vérifier l'existence de la table 'partie'
     sqlite3_stmt *stmt;
     rc = sqlite3_prepare_v2(db, "SELECT name FROM sqlite_master WHERE type='table' AND name='partie'", -1, &stmt, 0);
     assert(rc == SQLITE_OK);
     rc = sqlite3_step(stmt);
-    assert(rc == SQLITE_ROW); // La table existe
+    assert(rc == SQLITE_ROW);
     sqlite3_finalize(stmt);
     
-    // Vérifier l'existence de la table 'skins'
     rc = sqlite3_prepare_v2(db, "SELECT name FROM sqlite_master WHERE type='table' AND name='skins'", -1, &stmt, 0);
     assert(rc == SQLITE_OK);
     rc = sqlite3_step(stmt);
-    assert(rc == SQLITE_ROW); // La table existe
+    assert(rc == SQLITE_ROW);
     sqlite3_finalize(stmt);
     
-    // Vérifier l'existence de la table 'joueur_skins'
     rc = sqlite3_prepare_v2(db, "SELECT name FROM sqlite_master WHERE type='table' AND name='joueur_skins'", -1, &stmt, 0);
     assert(rc == SQLITE_OK);
     rc = sqlite3_step(stmt);
-    assert(rc == SQLITE_ROW); // La table existe
-    sqlite3_finalize(stmt);
-    // Fermer la connexion à la base de données
+    assert(rc == SQLITE_ROW);
     sqlite3_close(db);
     printf("Test initialiser_base_de_donnees_depuis_fichier: OK\n");
 }
+
+//teste ajouter partie
 void test_ajouter_partie() {
     reinitialiser_base_de_donnees();
     sqlite3 *db = ouvrir_connection(DB_NAME);
@@ -64,6 +59,7 @@ void test_ajouter_partie() {
     fermer_connection(db);
     printf("Test ajouter_partie: OK\n");
 }
+//test ajouter skin à la base donnée
 void test_ajouter_skin() {
     reinitialiser_base_de_donnees();
     sqlite3 *db = ouvrir_connection(DB_NAME);
@@ -79,6 +75,7 @@ void test_ajouter_skin() {
     fermer_connection(db);
     printf("Test ajouter_skin: OK\n");
 }
+//test l'ajout de skin au joueur
 void test_ajouter_joueur_skins() {
     reinitialiser_base_de_donnees();
     sqlite3 *db = ouvrir_connection(DB_NAME);
@@ -97,31 +94,31 @@ void test_ajouter_joueur_skins() {
     fermer_connection(db);
     printf("Test ajouter_joueur_skins: OK\n");
 }
+
+//teste la récupération de l'argent totale du joueur
 void test_argent_joueur() {
     reinitialiser_base_de_donnees();
     sqlite3 *db = ouvrir_connection(DB_NAME);
     
-    // Insertion directe dans la base de données sans utiliser ajouter_partie
     char *sql = "INSERT INTO partie (score, argent_gagne) VALUES (100, 25), (200, 50)";
     sqlite3_exec(db, sql, NULL, NULL, NULL);
     
-    // Test de la fonction argent_joueur
     int argent = argent_joueur(db);
     assert(argent == 75);
     fermer_connection(db);
     printf("Test argent_joueur: OK\n");
 }
 
+
+//test la récupération du meilleur score du joueur
 void test_meilleur_score() {
     reinitialiser_base_de_donnees();
     sqlite3 *db = ouvrir_connection(DB_NAME);
     
-    // Insertion directe dans la base de données sans utiliser ajouter_partie
     char *sql = "INSERT INTO partie (score, argent_gagne) VALUES (100, 10)";
     sqlite3_exec(db, sql, NULL, NULL, NULL);
     assert(meilleur_score(db) == 100);
     
-    // Ajout d'un meilleur score
     sql = "INSERT INTO partie (score, argent_gagne) VALUES (200, 20)";
     sqlite3_exec(db, sql, NULL, NULL, NULL);
     assert(meilleur_score(db) == 200);
@@ -130,16 +127,16 @@ void test_meilleur_score() {
     printf("Test meilleur_score: OK\n");
 }
 
+//test le nombre de parties effectués par le joueur
+
 void test_nombre_parties() {
     reinitialiser_base_de_donnees();
     sqlite3 *db = ouvrir_connection(DB_NAME);
     
-    // Insertion directe dans la base de données sans utiliser ajouter_partie
     char *sql = "INSERT INTO partie (score, argent_gagne) VALUES (100, 10)";
     sqlite3_exec(db, sql, NULL, NULL, NULL);
     assert(nombre_parties(db) == 1);
     
-    // Ajout d'une seconde partie
     sql = "INSERT INTO partie (score, argent_gagne) VALUES (200, 20)";
     sqlite3_exec(db, sql, NULL, NULL, NULL);
     assert(nombre_parties(db) == 2);
@@ -156,6 +153,6 @@ int main() {
     test_argent_joueur();
     test_meilleur_score();
     test_nombre_parties();
-    remove(DB_NAME);
+    remove(DB_NAME); //efface la base donnée de teste à la fin
     return 0;
 }

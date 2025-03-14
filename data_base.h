@@ -11,3 +11,6 @@ int argent_joueur(sqlite3 *db);
 int meilleur_score(sqlite3 *db);
 int nombre_parties(sqlite3 *db);
 #endif
+
+
+
