@@ -53,3 +53,4 @@ obj/
 CMakeFiles/
 CMakeCache.txt
 cmake_install.cmake
+test_data_base
