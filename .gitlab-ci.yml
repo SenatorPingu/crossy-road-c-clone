@@ -1,0 +1,40 @@
+workflow:
+  rules:
+    - if: $CI_COMMIT_BRANCH
+
+# Pipeline CI pour exécuter les tests de base de données
+
+stages:
+  - build
+  - test
+
+# Utilisation d'une image Docker avec GCC
+image: gcc:latest
+
+# Installation des dépendances nécessaires
+before_script:
+  - apt-get update -qq
+  - apt-get install -y -qq sqlite3 libsqlite3-dev
+  - apt-get install -y -qq make
+
+# Compilation du projet
+build:
+  stage: build
+  script:
+    - echo "Compilation du code et des tests..."
+    - gcc -c data_base.c -o data_base.o
+    - gcc -c test_data_base.c -o test_data_base.o
+    - gcc test_data_base.o data_base.o -o test_executable -lsqlite3
+  artifacts:
+    paths:
+      - test_executable
+    expire_in: 1 hour
+
+# Exécution des tests
+test:
+  stage: test
+  script:
+    - echo "Exécution des tests de base de données..."
+    - ./test_executable
+  dependencies:
+    - build
