@@ -7,6 +7,9 @@ LIBS = -lsqlite3
 
 all: test_data_base
 
+test: test_data_base 
+	./test_data_base
+
 test_data_base: test_data_base.c data_base.c
 	$(CC) $(CFLAGS) -o $@ $^ $(LIBS)
 
@@ -16,10 +19,7 @@ test_data_base: test_data_base.c data_base.c
 clean:
 	rm -f test_data_base test.db
 	rm -rf *.dSYM
-
-
-test: test_data_base
-	./test_data_base
+	rm -f map_test
 
 .PHONY: all clean run
 
