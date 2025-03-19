@@ -1,7 +1,5 @@
 #include "map.h"
 
-
-
 chunk* generate_chunk(){
     //on alloue la mémoire pour les composantes du chunk
     int* objects = calloc(WIDTH,sizeof(int));
@@ -18,9 +16,9 @@ chunk* generate_chunk(){
     srand(time(NULL));
     int velocity = rand()%MAX_VELOCITY;
 
+    //ajout dans le chunk
     c->objects = objects;
     c->powerups = powerups;
     c->velocity = velocity;
-
     return c;
 }

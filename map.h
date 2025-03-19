@@ -49,7 +49,7 @@ typedef struct map {
 };
 
 //position les items au hasard
-void place_obstacles(int* line, bool obstacle);
+void place_items(int* line, bool obstacle);
 
 //génère un chunk de manière purement aléatoire
 chunk* generate_chunk();
