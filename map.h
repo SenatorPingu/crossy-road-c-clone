@@ -16,7 +16,7 @@ typedef struct chunk{
 //utilisé pour décrire la map 
 typedef struct map {
     int* surfaces;
-    chunk* obstacles; 
+    chunk** obstacles; 
     coord player;
 }map;
 
@@ -27,7 +27,7 @@ void place_items(int* line, bool obstacle);
 chunk* generate_chunk();
 
 //permet de créer les chunks de base pour commencer
-chunk* init_chunks();
+chunk** init_chunks();
 
 //permet d'initialiser les surfaces de la map
 int* init_surfaces();

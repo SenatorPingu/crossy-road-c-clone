@@ -1,10 +1,8 @@
 #include "map.h"
 
 void place_items(int* line, bool obstacle){
-
     //initialisation de la seed
     srand(time(NULL));
-
 
     //on place des obstacles (voiture, arbre, )
     if(obstacle){
@@ -14,11 +12,11 @@ void place_items(int* line, bool obstacle){
                 line[i] = 1; //à remplacer par un rand()%<nombre d'objets>
             }
         }
-    }else{
+    }else{ //on place des powerups
         for(int i=0; i<WIDTH; i++){
             int place = rand()%100;
             if(place<10){
-                line[i] = 1; //à remplacer par un rand()%<nombre d'objets>
+                line[i] = 1; //à remplacer par un rand()%<nombre d'objets> 
             }
         }
     }
@@ -47,3 +45,16 @@ chunk* generate_chunk(){
     return c;
 }
 
+chunk** init_chunks(){
+    //on alloue le bon nombre de chunks
+    chunk** chunks = malloc(LENGTH*sizeof(chunk*));
+    for(int i=0; i<LENGTH; i++){
+        //on génère chaque chunk
+        chunks[i] = generate_chunk(); 
+    }
+    return chunks;
+}
+
+int* init_surfaces(){
+    
+}
