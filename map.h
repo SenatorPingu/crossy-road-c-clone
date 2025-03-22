@@ -26,11 +26,20 @@ void place_items(int* line, bool obstacle);
 //génère un chunk de manière purement aléatoire
 chunk* generate_chunk();
 
-//permet de créer la map de base pour démarrer
-chunk* init_map();
+//permet de créer les chunks de base pour commencer
+chunk* init_chunks();
+
+//permet d'initialiser les surfaces de la map
+int* init_surfaces();
+
+//permet d'initialiser la map au début de la partie
+map* init_map();
 
 //effectue le roulement d'un chunk sur la map
 void one_roll(map m, chunk c);
+
+//déplace tous les objets mouvants de la map suivant leur vitesse (troncs, véhicules, train)
+void move_objects(map m);
 
 //affiche un chunk
 void print_chunk(chunk* c);
