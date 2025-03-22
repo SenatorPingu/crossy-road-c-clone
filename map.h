@@ -1,37 +1,8 @@
 #include <stdlib.h>
 #include <time.h>
 #include <stdbool.h>
+#include "conventions.h"
 
-//la longueur de la map
-#ifndef LENGTH
-#define LENGTH 30
-#endif
-
-//la largeur de la map
-#ifndef WIDTH
-#define WIDTH 9
-#endif
-
-//Nombre d'obstacles max
-#ifndef MAX_OBSTACLES 
-#define MAX_OBSTACLES 8
-#endif
-
-//case centrale à laisser libre quoiqu'il arrive 
-#ifndef FORBIDDEN_INDEX
-#define FORBIDDEN_INDEX 4
-#endif
-
-//vitesse maximale possible
-#ifndef MAX_VELOCITY
-#define MAX_VELOCITY 100
-#endif
-
-//utilisé pour maintenir les coordonnées du joueur 
-typedef struct coord
-{
-    int x,y;
-};
 
 //un chunk contient un tableau qui donne les types d'objets et leur emplacements sur la ligne
 // la vitesse en vigueur sur la ligne 
@@ -46,7 +17,8 @@ typedef struct chunk{
 typedef struct map {
     int* surfaces;
     chunk* obstacles; 
-};
+    coord player;
+}map;
 
 //position les items au hasard
 void place_items(int* line, bool obstacle);

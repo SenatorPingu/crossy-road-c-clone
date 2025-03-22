@@ -18,6 +18,7 @@ test_data_base: test_data_base.c data_base.c
 
 clean:
 	rm -f test_data_base test.db
+	rm -f *.o
 	rm -rf *.dSYM
 	rm -f map_test
 
