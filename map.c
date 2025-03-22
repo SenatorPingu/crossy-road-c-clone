@@ -1,8 +1,19 @@
 #include "map.h"
 
+//flag pour l'initialisation unique de l'aléatoire
+bool random_initialized = false;
+
+//fonction pour initialiser la seed une seule fois dans tout le programme
+void init_seed(){
+    if(!random_initialized){
+        srand(time(NULL));
+        random_initialized = true;
+    }
+}
+
 void place_items(int* line, bool obstacle){
     //initialisation de la seed
-    srand(time(NULL));
+    init_seed();
 
     //on place des obstacles (voiture, arbre, )
     if(obstacle){
@@ -35,7 +46,7 @@ chunk* generate_chunk(){
     place_items(powerups,false);
 
     //initialisation aléatoire
-    srand(time(NULL));
+    init_seed();
     int velocity = rand()%MAX_VELOCITY;
 
     //ajout dans le chunk
@@ -56,5 +67,5 @@ chunk** init_chunks(){
 }
 
 int* init_surfaces(){
-    
+
 }
