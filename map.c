@@ -92,3 +92,30 @@ map* init_map(){
 
     return m;
 }
+
+//fonction auxiliaire pour afficher un tableau d'int (int*)
+void print_array(int* arr, int len){
+    printf("[");
+    for(int i=0; i<len-1; i++){
+        printf("%d,",arr[i]);
+    }
+    printf("%d]\n",arr[len-1]);
+}
+
+void print_chunk(chunk* c){
+    printf("objects  : ");
+    print_array(c->objects,WIDTH);
+    printf("powerups : ");
+    print_array(c->powerups,WIDTH);
+    printf("velocity : %d\n", c->velocity);
+}
+
+void print_map(map* m){
+    printf("surfaces : ");
+    print_array(m->surfaces,LENGTH);
+    printf("player : {%d,%d}",m->player.x,m->player.y);
+    printf("chunks : \n");
+    for(int i=0; i<LENGTH; i++){
+        print_chunk(m->objects[i]);
+    }
+}

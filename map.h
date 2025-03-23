@@ -1,5 +1,6 @@
 #include <stdlib.h>
 #include <time.h>
+#include <stdio.h>
 #include <stdbool.h>
 #include "conventions.h"
 
@@ -16,7 +17,7 @@ typedef struct chunk{
 //utilisé pour décrire la map 
 typedef struct map {
     int* surfaces;
-    chunk** objets; 
+    chunk** objects; 
     coord player;
 }map;
 
