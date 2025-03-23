@@ -39,6 +39,9 @@ map* init_map();
 //effectue le roulement d'un chunk sur la map
 void one_roll(map* m, chunk c);
 
+//déplace tous les objets sur un chunk
+void move_objects_chunk(chunk* c);
+
 //déplace tous les objets mouvants de la map suivant leur vitesse (troncs, véhicules, train)
 void move_objects(map* m);
 
