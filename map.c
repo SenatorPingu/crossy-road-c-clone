@@ -19,7 +19,7 @@ void place_items(int* line, bool obstacle){
     if(obstacle){
         for(int i=0; i<WIDTH; i++){
             int place = rand()%100;
-            if(place<33){
+            if(place<33 && i != FORBIDDEN_INDEX){
                 line[i] = 1; //à remplacer par un rand()%<nombre d'objets>
             }
         }
@@ -67,5 +67,28 @@ chunk** init_chunks(){
 }
 
 int* init_surfaces(){
+    //initialisation de la seed
+    init_seed();
+    //allocation de la mémoire
+    int* surfaces = malloc(LENGTH*sizeof(int));
+    for(int i=0; i<LENGTH; i++){
+        //chaque ligne est une surface aléatoire parmi les 4 possibles, affinage possible
+        surfaces[i] = rand()%4;
+    }
+    return surfaces;
+}
 
+map* init_map(){
+    //initialisation des composantes grâce aux fonctions auxiliaires 
+    chunk** chunks = init_chunks();
+    int* surfaces = init_surfaces();
+    //allocation mémoire de la map
+    map* m = malloc(sizeof(map));
+    
+    //ajout des valeurs
+    m->objects = chunks;
+    m->player = start;  //constante définie dans map.h
+    m->surfaces = surfaces;
+
+    return m;
 }

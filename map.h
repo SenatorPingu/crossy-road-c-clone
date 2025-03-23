@@ -16,7 +16,7 @@ typedef struct chunk{
 //utilisé pour décrire la map 
 typedef struct map {
     int* surfaces;
-    chunk** obstacles; 
+    chunk** objets; 
     coord player;
 }map;
 
@@ -36,13 +36,19 @@ int* init_surfaces();
 map* init_map();
 
 //effectue le roulement d'un chunk sur la map
-void one_roll(map m, chunk c);
+void one_roll(map* m, chunk c);
 
 //déplace tous les objets mouvants de la map suivant leur vitesse (troncs, véhicules, train)
-void move_objects(map m);
+void move_objects(map* m);
 
 //affiche un chunk
 void print_chunk(chunk* c);
 
 //affiche la map en deux parties, la liste des lignes et les emplacements des objets
-void print_map(map m);
+void print_map(map* m);
+
+//libère la mémoire allouée pour un chunk
+void free_chunk(chunk* c);
+
+//libère la mémoire allouée pour la map
+void free_map(map* m );

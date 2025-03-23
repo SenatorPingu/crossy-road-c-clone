@@ -23,8 +23,31 @@
 #define MAX_VELOCITY 100
 #endif
 
+//une constante qui dit qu'on est en présence de pelouse
+#ifndef LAWN
+#define LAWN 0
+#endif
+
+//une constante qui dit qu'on est en présence de route
+#ifndef ROAD
+#define ROAD 1
+#endif
+
+//une constante qui dit qu'on est en présence d'un fleuve
+#ifndef RIVER
+#define RIVER 2
+#endif
+
+//une constante qui dit qu'on est en présence de rails 
+#ifndef RAILS
+#define RAILS 3
+#endif
+
 //utilisé pour maintenir les coordonnées du joueur 
 typedef struct coord
 {
     int x,y;
 }coord;
+
+//position de départ du joueur
+const coord start = {7,4};
