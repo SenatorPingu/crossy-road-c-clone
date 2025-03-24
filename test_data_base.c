@@ -39,6 +39,26 @@ void test_initialiser_base_de_donnees_depuis_fichier() {
     assert(rc == SQLITE_OK);
     rc = sqlite3_step(stmt);
     assert(rc == SQLITE_ROW);
+    sqlite3_finalize(stmt);
+
+    rc = sqlite3_prepare_v2(db, "SELECT name FROM sqlite_master WHERE type='table' AND name='objets'", -1, &stmt, 0);
+    assert(rc == SQLITE_OK);
+    rc = sqlite3_step(stmt);
+    assert(rc == SQLITE_ROW);
+    sqlite3_finalize(stmt);
+
+    rc = sqlite3_prepare_v2(db, "SELECT name FROM sqlite_master WHERE type='table' AND name='maps'", -1, &stmt, 0);
+    assert(rc == SQLITE_OK);
+    rc = sqlite3_step(stmt);
+    assert(rc == SQLITE_ROW);
+    sqlite3_finalize(stmt);
+
+    rc = sqlite3_prepare_v2(db, "SELECT name FROM sqlite_master WHERE type='table' AND name='map_objets'", -1, &stmt, 0);
+    assert(rc == SQLITE_OK);
+    rc = sqlite3_step(stmt);
+    assert(rc == SQLITE_ROW);
+
+
     sqlite3_close(db);
     printf("Test initialiser_base_de_donnees_depuis_fichier: OK\n");
 }
@@ -63,9 +83,9 @@ void test_ajouter_partie() {
 void test_ajouter_skin() {
     reinitialiser_base_de_donnees();
     sqlite3 *db = ouvrir_connection(DB_NAME);
-    ajouter_skin(db, "skin_test", 150);
+    ajouter_skin(db, "skin_test", 150, "fichier_test");
     sqlite3_stmt *stmt;
-    int rc = sqlite3_prepare_v2(db, "SELECT COUNT(*) FROM skins WHERE nom = 'skin_test' AND prix = 150", -1, &stmt, 0);
+    int rc = sqlite3_prepare_v2(db, "SELECT COUNT(*) FROM skins WHERE nom = 'skin_test' AND prix = 150 AND fichier = 'fichier_test'", -1, &stmt, 0);
     assert(rc == SQLITE_OK);
     rc = sqlite3_step(stmt);
     assert(rc == SQLITE_ROW);
@@ -79,7 +99,7 @@ void test_ajouter_skin() {
 void test_ajouter_joueur_skins() {
     reinitialiser_base_de_donnees();
     sqlite3 *db = ouvrir_connection(DB_NAME);
-    char *sql = "INSERT INTO skins (id, nom, prix) VALUES (42, 'test_skin', 100)";
+    char *sql = "INSERT INTO skins (id, nom, prix, fichier) VALUES (42, 'test_skin', 100, 'test_fichier')";
     sqlite3_exec(db, sql, NULL, NULL, NULL);
     ajouter_joueur_skins(db, 42);
     sqlite3_stmt *stmt;
@@ -144,6 +164,80 @@ void test_nombre_parties() {
     fermer_connection(db);
     printf("Test nombre_parties: OK\n");
 }
+//test l'ajout d'objets à la base de donnée(seulement au niveau du compte)
+void test_ajouter_objets(){
+    reinitialiser_base_de_donnees();
+    sqlite3 *db = ouvrir_connection(DB_NAME);
+    ajouter_objets(db, "name_test");
+    sqlite3_stmt *stmt;
+    int rc = sqlite3_prepare_v2(db, "SELECT COUNT(*) FROM objets WHERE nom = 'name_test'", -1, &stmt, 0);
+    assert(rc == SQLITE_OK);
+    rc = sqlite3_step(stmt);
+    assert(rc == SQLITE_ROW);
+    int count = sqlite3_column_int(stmt, 0);
+    assert(count == 1);
+    sqlite3_finalize(stmt);
+    fermer_connection(db);
+    printf("Test ajouter_objets: OK\n");
+}
+
+//test l'ajout de maps à la base de donnée(seulement au niveau du compte)
+void test_ajouter_maps(){
+    reinitialiser_base_de_donnees();
+    sqlite3 *db = ouvrir_connection(DB_NAME);
+    ajouter_maps(db, "name_test", "fichier_test");
+    sqlite3_stmt *stmt;
+    int rc = sqlite3_prepare_v2(db, "SELECT COUNT(*) FROM maps WHERE nom = 'name_test' AND fichier = 'fichier_test'", -1, &stmt, 0);
+    assert(rc == SQLITE_OK);
+    rc = sqlite3_step(stmt);
+    assert(rc == SQLITE_ROW);
+    int count = sqlite3_column_int(stmt, 0);
+    assert(count == 1);
+    sqlite3_finalize(stmt);
+    fermer_connection(db);
+    printf("Test ajouter_maps: OK\n");
+}
+//test l'ajout d'objets à une map(mais encore une grosse erreur, je vais corriger)
+void test_ajouter_map_objets(){
+    reinitialiser_base_de_donnees();
+    sqlite3 *db = ouvrir_connection(DB_NAME);
+    ajouter_maps(db, "name_test", "fichier_test");
+    ajouter_objets(db, "objet_test");
+    
+    // Récupération de l'ID de la map
+    sqlite3_stmt *stmt;
+    int rc = sqlite3_prepare_v2(db, "SELECT id FROM maps WHERE nom = 'name_test'", -1, &stmt, 0);
+    assert(rc == SQLITE_OK);
+    rc = sqlite3_step(stmt);
+    assert(rc == SQLITE_ROW);
+    int map_id = sqlite3_column_int(stmt, 0);
+    sqlite3_finalize(stmt); // Important: finaliser avant de réutiliser stmt
+    
+    // Récupération de l'ID de l'objet
+    rc = sqlite3_prepare_v2(db, "SELECT id FROM objets WHERE nom = 'objet_test'", -1, &stmt, 0);
+    assert(rc == SQLITE_OK);
+    rc = sqlite3_step(stmt);
+    assert(rc == SQLITE_ROW);
+    int objet_id = sqlite3_column_int(stmt, 0);
+    sqlite3_finalize(stmt); // Important: finaliser à nouveau
+    
+    // Ajout de l'association map-objet
+    ajouter_map_objets(db, map_id, objet_id, "test_fichier");
+    
+    // Vérification avec les IDs numériques, pas les noms
+    rc = sqlite3_prepare_v2(db, "SELECT COUNT(*) FROM map_objets WHERE map_id = ? AND objet_id = ?", -1, &stmt, 0);
+    assert(rc == SQLITE_OK);
+    sqlite3_bind_int(stmt, 1, map_id);
+    sqlite3_bind_int(stmt, 2, objet_id);
+    rc = sqlite3_step(stmt);
+    assert(rc == SQLITE_ROW);
+    int count = sqlite3_column_int(stmt, 0);
+    assert(count == 1);
+    sqlite3_finalize(stmt);
+    
+    fermer_connection(db);
+    printf("Test ajouter_map_objets: OK\n");
+}
 
 int main() {
     test_initialiser_base_de_donnees_depuis_fichier();
@@ -153,6 +247,10 @@ int main() {
     test_argent_joueur();
     test_meilleur_score();
     test_nombre_parties();
+    test_ajouter_objets();
+    test_ajouter_maps();
+    test_ajouter_map_objets();
+
     remove(DB_NAME); //efface la base donnée de teste à la fin
     return 0;
 }

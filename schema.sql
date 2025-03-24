@@ -2,7 +2,8 @@
 CREATE TABLE IF NOT EXISTS skins (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     nom TEXT UNIQUE NOT NULL,
-    prix INTEGER DEFAULT 0
+    prix INTEGER DEFAULT 0,
+    fichier TEXT NOT NULL
 );
 
 -- Création de la table des skins du joueur
@@ -18,4 +19,27 @@ CREATE TABLE IF NOT EXISTS partie (
     argent_gagne INTEGER DEFAULT 0,
     date TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
+
+-- Création de la table des maps
+CREATE TABLE IF NOT EXISTS maps (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    nom TEXT UNIQUE NOT NULL,
+    fichier TEXT NOT NULL
+);
+
+-- Création de la table des objets
+CREATE TABLE IF NOT EXISTS objets (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    nom TEXT UNIQUE NOT NULL
+);
+
+-- Création de la table des objets de la map
+CREATE TABLE IF NOT EXISTS map_objets (
+    map_id INTEGER,
+    objet_id INTEGER,
+    fichier TEXT NOT NULL,
+    FOREIGN KEY (map_id) REFERENCES maps(id) ON DELETE CASCADE,
+    FOREIGN KEY (objet_id) REFERENCES objets(id) ON DELETE CASCADE
+);
+
 
