@@ -144,7 +144,7 @@ void ajouter_maps(sqlite3 *db, const char *nom, const char *fichier) {
 }
 
 //ajouter des objets dans une map
-void ajouter_map_objets(sqlite3 *db, int map_id, int objet_id, const char *fichier) {
+void ajouter_map_objets(sqlite3 *db, const int map_id, const int objet_id, const char *fichier) {
     char *sql = "INSERT INTO map_objets (map_id, objet_id, fichier) VALUES (?, ?, ?)";
     sqlite3_stmt *stmt;
     int rc = sqlite3_prepare_v2(db, sql, -1, &stmt, 0);

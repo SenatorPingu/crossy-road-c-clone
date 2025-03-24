@@ -197,7 +197,7 @@ void test_ajouter_maps(){
     fermer_connection(db);
     printf("Test ajouter_maps: OK\n");
 }
-//test l'ajout d'objets à une map(mais encore une grosse erreur, je vais corriger)
+//test l'ajout d'objets à une map(seulement au niveau du compte)
 void test_ajouter_map_objets(){
     reinitialiser_base_de_donnees();
     sqlite3 *db = ouvrir_connection(DB_NAME);

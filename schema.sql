@@ -35,8 +35,9 @@ CREATE TABLE IF NOT EXISTS objets (
 
 -- Création de la table des objets de la map
 CREATE TABLE IF NOT EXISTS map_objets (
-    map_id INTEGER,
-    objet_id INTEGER,
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    map_id INTEGER NOT NULL,
+    objet_id INTEGER NOT NULL,
     fichier TEXT NOT NULL,
     FOREIGN KEY (map_id) REFERENCES maps(id) ON DELETE CASCADE,
     FOREIGN KEY (objet_id) REFERENCES objets(id) ON DELETE CASCADE
