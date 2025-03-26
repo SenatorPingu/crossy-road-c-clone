@@ -20,7 +20,7 @@
 
 //vitesse maximale possible
 #ifndef MAX_VELOCITY
-#define MAX_VELOCITY 100
+#define MAX_VELOCITY 10
 #endif
 
 //une constante qui dit qu'on est en présence de pelouse

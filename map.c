@@ -113,7 +113,7 @@ void print_chunk(chunk* c){
 void print_map(map* m){
     printf("surfaces : ");
     print_array(m->surfaces,LENGTH);
-    printf("player : {%d,%d}",m->player.x,m->player.y);
+    printf("player : {%d,%d}\n",m->player.x,m->player.y);
     printf("chunks : \n");
     for(int i=0; i<LENGTH; i++){
         print_chunk(m->objects[i]);

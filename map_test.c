@@ -8,6 +8,10 @@ int main(void){
     chunk* c = generate_chunk();
     print_chunk(c);
 
+    //test de création de map
+    map* m = init_map();
+    print_map(m);
+
     //libération de mémoire (à rajouter)
     return 0;
 }
