@@ -47,7 +47,10 @@ chunk* generate_chunk(){
 
     //initialisation aléatoire
     init_seed();
-    int velocity = rand()%MAX_VELOCITY;
+    //direction aléatoire de déplacement (vitesse négative ou positive)
+    int sign = (rand()%2 == 0) ? -1 : 1;
+    //vitesse aléatoire entre 0 et 9
+    int velocity = sign*rand()%MAX_VELOCITY;
 
     //ajout dans le chunk
     c->objects = objects;
