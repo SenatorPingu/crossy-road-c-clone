@@ -119,3 +119,21 @@ void print_map(map* m){
         print_chunk(m->objects[i]);
     }
 }
+
+void free_chunk(chunk* c){
+    free(c->objects);
+    free(c->powerups);
+    free(c);
+}
+
+void free_map(map* m){
+
+    //on parcourt les chunks pour les libérer un à un
+    for(int i=0; i<LENGTH; i++){
+        free_chunk(m->objects[i]);
+    }
+
+    //on libère les surfaces et enfin la map
+    free(m->surfaces);
+    free(m);
+}

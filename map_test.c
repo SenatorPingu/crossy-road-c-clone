@@ -13,7 +13,9 @@ int main(void){
     print_map(m);
 
     //libération de mémoire (à rajouter)
+    free_chunk(c);
+    free_map(m);
+    printf("toute la mémoire a bien été libérée\n");
     return 0;
 }
-
 #endif
