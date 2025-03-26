@@ -13,6 +13,8 @@ test: test_data_base
 test_data_base: test_data_base.c data_base.c
 	$(CC) $(CFLAGS) -o $@ $^ $(LIBS)
 
+map_test: map_test.c map.c
+	$(CC) $(CFLAGS) -o $@ $^ $(LIBS)
 %.o: %.c
 	$(CC) $(CFLAGS) -c $< -o $@
 

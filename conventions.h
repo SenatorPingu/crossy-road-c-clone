@@ -43,11 +43,13 @@
 #define RAILS 3
 #endif
 
+//position de départ du joueur
+#ifndef START
+#define START ((coord){7,4})
+#endif
+
 //utilisé pour maintenir les coordonnées du joueur 
 typedef struct coord
 {
     int x,y;
 }coord;
-
-//position de départ du joueur
-const coord start = {7,4};

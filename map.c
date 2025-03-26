@@ -87,7 +87,7 @@ map* init_map(){
     
     //ajout des valeurs
     m->objects = chunks;
-    m->player = start;  //constante définie dans map.h
+    m->player = START;  //constante définie dans map.h
     m->surfaces = surfaces;
 
     return m;
