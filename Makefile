@@ -10,12 +10,13 @@ all: test_data_base
 test_data_base: test_data_base.c data_base.c
 	$(CC) $(CFLAGS) -o $@ $^ $(LIBS)
 
-%.o: %.c
+%.o: %.c 
 	$(CC) $(CFLAGS) -c $< -o $@
 
 clean:
 	rm -f test_data_base test.db
 	rm -rf *.dSYM
+	rm -rf *.o
 
 test: test_data_base
 	./test_data_base
