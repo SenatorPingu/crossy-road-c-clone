@@ -7,8 +7,9 @@ LIBS = -lsqlite3
 
 all: test_data_base
 
-test: test_data_base 
+test: test_data_base map_test
 	./test_data_base
+	./map_test
 
 test_data_base: test_data_base.c data_base.c
 	$(CC) $(CFLAGS) -o $@ $^ $(LIBS)
