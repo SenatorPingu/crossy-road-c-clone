@@ -5,7 +5,17 @@
 
 //la largeur de la map
 #ifndef WIDTH
-#define WIDTH 9
+#define WIDTH 27
+#endif
+
+//probabilité d'apparition d'un obstacle
+#ifndef PROBA_OBSTACLES
+#define PROBA_OBSTACLES 33
+#endif
+
+//probabilité d'apparition d'un power-up
+#ifndef PROBA_POWERUP
+#define PROBA_POWERUP 5
 #endif
 
 //Nombre d'obstacles max

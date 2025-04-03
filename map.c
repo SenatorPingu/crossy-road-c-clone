@@ -19,14 +19,14 @@ void place_items(int* line, bool obstacle){
     if(obstacle){
         for(int i=0; i<WIDTH; i++){
             int place = rand()%100;
-            if(place<33 && i != FORBIDDEN_INDEX){
+            if(place<PROBA_OBSTACLES && i != FORBIDDEN_INDEX){
                 line[i] = 1; //à remplacer par un rand()%<nombre d'objets>
             }
         }
     }else{ //on place des powerups
         for(int i=0; i<WIDTH; i++){
             int place = rand()%100;
-            if(place<10){
+            if(place<PROBA_POWERUP){
                 line[i] = 1; //à remplacer par un rand()%<nombre d'objets> 
             }
         }
