@@ -43,6 +43,7 @@ typedef struct coord
     int x,y;
 }coord;
 
+// indique la direction
 #define NORD 0
 #define EST 1
 #define SUD 2
