@@ -1,10 +1,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <stdbool.h>
-#define NORD 0
-#define EST 1
-#define SUD 2
-#define OUEST 3
+#include "conventions.h"
 
 struct map
 {
