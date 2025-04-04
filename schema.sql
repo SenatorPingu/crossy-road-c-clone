@@ -30,7 +30,7 @@ CREATE TABLE IF NOT EXISTS maps (
 -- Création de la table des objets
 CREATE TABLE IF NOT EXISTS objets (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
-    nom TEXT UNIQUE NOT NULL
+    nom TEXT UNIQUE NOT NULL    
 );
 
 -- Création de la table des objets de la map
@@ -43,4 +43,4 @@ CREATE TABLE IF NOT EXISTS map_objets (
     FOREIGN KEY (objet_id) REFERENCES objets(id) ON DELETE CASCADE
 );
 
-
+--ajout des objets/map/skins/

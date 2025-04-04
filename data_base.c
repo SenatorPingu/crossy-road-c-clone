@@ -2,7 +2,6 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include "data_base.h"
-#define FICHIER_SQL "schema.sql"
 //permet d'ouvir la connexion avec une base de donnée creer au préalable et renvoie la connexion
 sqlite3* ouvrir_connection(const char* db_name) {
     sqlite3 *db;

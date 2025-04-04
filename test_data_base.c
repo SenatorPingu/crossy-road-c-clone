@@ -239,6 +239,9 @@ void test_ajouter_map_objets(){
     printf("Test ajouter_map_objets: OK\n");
 }
 
+
+//ajouter des fonctions get_truck/get_car/get_trees etc
+
 int main() {
     test_initialiser_base_de_donnees_depuis_fichier();
     test_ajouter_partie();
