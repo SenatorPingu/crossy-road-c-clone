@@ -1,4 +1,3 @@
-#include <sqlite3.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include "data_base.h"
@@ -104,8 +103,8 @@ void ajouter_skin(sqlite3 *db, const char *nom, const int prix, const char *fich
 }
 
 //ajouter des objets
-void ajouter_objets(sqlite3 *db, const char *nom) {
-    char *sql = "INSERT INTO objets (nom) VALUES (?)";
+void ajouter_objets(sqlite3 *db, const char *nom, const char *class) {
+    char *sql = "INSERT INTO objets (nom, class) VALUES (?, ?)";
     sqlite3_stmt *stmt;
     int rc = sqlite3_prepare_v2(db, sql, -1, &stmt, 0);
     if (rc != SQLITE_OK) {
@@ -113,6 +112,7 @@ void ajouter_objets(sqlite3 *db, const char *nom) {
         return;
     }
     sqlite3_bind_text(stmt, 1, nom, -1, SQLITE_STATIC);
+    sqlite3_bind_text(stmt, 2, class, -1, SQLITE_STATIC);
     rc = sqlite3_step(stmt);
     if (rc != SQLITE_DONE) {
         fprintf(stderr, "Impossible d'exécuter la requête: %s\n", sqlite3_errmsg(db));
@@ -238,4 +238,16 @@ int nombre_parties(sqlite3 *db) {
     return nombre;
 }
 
+//permet d'obtenir l'id d'un obstacle
+int get_obstacle(sqlite3 *db){
+    return 0;
+}
 
+//permet d'obtenir l'id d'un véhicule
+int get_vehicle(sqlite3 *db){
+    return 0;
+}
+//permet d'obtenir l'id d'un tronc
+int get_trunk(sqlite3 *db, int score){
+    return 0;
+}

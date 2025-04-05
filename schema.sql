@@ -30,7 +30,8 @@ CREATE TABLE IF NOT EXISTS maps (
 -- Création de la table des objets
 CREATE TABLE IF NOT EXISTS objets (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
-    nom TEXT UNIQUE NOT NULL    
+    nom TEXT UNIQUE NOT NULL,
+    class TEXT UNIQUE NOT NULL
 );
 
 -- Création de la table des objets de la map

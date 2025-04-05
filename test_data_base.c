@@ -2,7 +2,6 @@
 #include <stdlib.h>
 #include "data_base.h"
 #include <assert.h>
-#include <sqlite3.h>
 
 //commande prérpocesseur
 #define DB_NAME "test.db"
@@ -168,7 +167,7 @@ void test_nombre_parties() {
 void test_ajouter_objets(){
     reinitialiser_base_de_donnees();
     sqlite3 *db = ouvrir_connection(DB_NAME);
-    ajouter_objets(db, "name_test");
+    ajouter_objets(db, "name_test", "class_test");
     sqlite3_stmt *stmt;
     int rc = sqlite3_prepare_v2(db, "SELECT COUNT(*) FROM objets WHERE nom = 'name_test'", -1, &stmt, 0);
     assert(rc == SQLITE_OK);
@@ -202,7 +201,7 @@ void test_ajouter_map_objets(){
     reinitialiser_base_de_donnees();
     sqlite3 *db = ouvrir_connection(DB_NAME);
     ajouter_maps(db, "name_test", "fichier_test");
-    ajouter_objets(db, "objet_test");
+    ajouter_objets(db, "objet_test", "class_test");
     
     // Récupération de l'ID de la map
     sqlite3_stmt *stmt;

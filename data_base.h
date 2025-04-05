@@ -7,13 +7,14 @@ void fermer_connection(sqlite3* db);
 int initialiser_base_de_donnees_depuis_fichier(const char *db_name);
 void ajouter_partie(sqlite3 *db, const int score, const int argent_gagne);
 void ajouter_maps(sqlite3 *db, const char *nom, const char *fichier);
-void ajouter_objets(sqlite3 *db, const char *nom);
+void ajouter_objets(sqlite3 *db, const char *nom, const char *class);
 void ajouter_map_objets(sqlite3 *db, int map_id, int objet_id, const char *fichier);
 void ajouter_skin(sqlite3 *db, const char *nom, const int prix, const char *fichier);
 void ajouter_joueur_skins(sqlite3 *db, const int skin_id);
 int argent_joueur(sqlite3 *db);
 int meilleur_score(sqlite3 *db);
 int nombre_parties(sqlite3 *db);
+
 #endif
 
 
