@@ -2,120 +2,96 @@
 #include <stdlib.h>
 #include <stdbool.h>
 #include "conventions.h"
+#include "map.h"
 
-struct map
+coord get_global_coordinate(coord co, map *gameMap)
 {
-    int **grid;
-    int width;
-    int length;
-    int **modifiers;
-    int distance;
-};
-
-typedef struct map map;
-
-struct coordinate
-{
-    int x;
-    int y;
-};
-
-typedef struct coordinate coordinate;
-
-coordinate get_global_coordinate(coordinate coord, map *gameMap)
-{
-    coordinate globalCoord;
-    globalCoord.x = coord.x;
-    globalCoord.y = coord.y + gameMap->distance;
+    coord globalCoord;
+    globalCoord.x = co.x;
+    globalCoord.y = co.y + gameMap->player.y;
     return globalCoord;
 }
 
-coordinate get_local_coordinate(coordinate coord, map *gameMap)
+coord get_local_coordinate(coord co, map *gameMap)
 {
-    coordinate localCoord;
-    localCoord.x = coord.x;
-    localCoord.y = coord.y - gameMap->distance;
+    coord localCoord;
+    localCoord.x = co.x;
+    localCoord.y = co.y - gameMap->player.y;
     return localCoord;
 }
 
-bool is_deadly(map *gameMap, coordinate coord)
+bool is_deadly(map *gameMap, coord co)
 {
-    if (coord.x < 0 || coord.x >= gameMap->width || coord.y < 0 || coord.y >= gameMap->length)
+    if (co.x < 0 || co.x >= WIDTH || co.y < 0 || co.y >= LENGTH)
         return false;
-    if (gameMap->grid[coord.y][coord.x] == 1)
+    if (gameMap->surfaces[co.y * WIDTH + co.x] == RIVER) // Exemple : RIVER est mortel
         return true;
     return false;
 }
 
-bool is_blocked(map *gameMap, coordinate coord)
+bool is_blocked(map *gameMap, coord co)
 {
-    if (coord.x < 0 || coord.x >= gameMap->width || coord.y < 0 || coord.y >= gameMap->length)
+    if (co.x < 0 || co.x >= WIDTH || co.y < 0 || co.y >= LENGTH)
         return false;
-    if (gameMap->grid[coord.y][coord.x] == 2)
+    if (gameMap->surfaces[co.y * WIDTH + co.x] == ROAD) // Exemple : ROAD est bloqué
         return true;
     return false;
 }
 
-bool is_valid(map *gameMap, coordinate coord)
+bool is_valid(map *gameMap, coord co)
 {
-    if (coord.x < 0 || coord.x >= gameMap->width || coord.y < 0 || coord.y >= gameMap->length)
+    if (co.x < 0 || co.x >= WIDTH || co.y < 0 || co.y >= LENGTH)
         return false;
-    if (gameMap->grid[coord.y][coord.x] == 1 || gameMap->grid[coord.y][coord.x] == 2)
+    if (is_deadly(gameMap, co) || is_blocked(gameMap, co))
         return false;
     return true;
 }
 
-bool is_valid_move(map *gameMap, coordinate coord, int direction)
+bool is_valid_move(map *gameMap, coord co, int direction)
 {
     switch (direction)
     {
     case NORD:
-        coord.y--;
+        co.y--;
         break;
     case EST:
-        coord.x++;
+        co.x++;
         break;
     case SUD:
-        coord.y++;
+        co.y++;
         break;
     case OUEST:
-        coord.x--;
+        co.x--;
         break;
     default:
         return false;
     }
-    return is_valid(gameMap, coord);
+    return is_valid(gameMap, co);
 }
 
-bool is_valid_in_future(map *gameMap, coordinate coord)
+/* bool is_valid_in_future(map *gameMap, coord co)
 {
-
+    // Implémentation future basée sur la logique du jeu
     return true;
-}
+} */
 
 int main()
 {
-    map gameMap;
+    map *gameMap = init_map(); // Utilisation de la fonction init_map() définie dans map.h
 
-    gameMap.grid = NULL;
-    gameMap.width = 10;
-    gameMap.length = 50;
-    gameMap.distance = 0;
-    gameMap.modifiers = NULL;
-    gameMap.grid = malloc(sizeof(int *) * gameMap.length);
-    gameMap.modifiers = malloc(sizeof(int *) * gameMap.length);
-    for (int i = 0; i < gameMap.length; i++)
+    // Exemple d'utilisation des fonctions
+    coord playerPos = gameMap->player;
+    coord newPos = {playerPos.x, playerPos.y + 1};
+
+    if (is_valid_move(gameMap, newPos, SUD))
     {
-        gameMap.grid[i] = malloc(sizeof(int) * gameMap.width);
-        gameMap.modifiers[i] = malloc(sizeof(int) * gameMap.width);
+        printf("Le mouvement est valide.\n");
     }
-    for (int i = 0; i < gameMap.length; i++)
+    else
     {
-        for (int j = 0; j < gameMap.width; j++)
-        {
-            gameMap.grid[i][j] = 0;
-            gameMap.modifiers[i][j] = 0;
-        }
+        printf("Le mouvement est invalide.\n");
     }
+
+    free_map(gameMap); // Libération de la mémoire
     return 0;
 }

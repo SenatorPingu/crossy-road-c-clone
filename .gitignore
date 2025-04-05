@@ -20,14 +20,6 @@
 *.so.*
 *.dylib
 
-# Executables
-*.exe
-*.out
-*.app
-*.i*86
-*.x86_64
-*.hex
-
 # Debug files
 *.dSYM/
 *.su
@@ -53,4 +45,14 @@ obj/
 CMakeFiles/
 CMakeCache.txt
 cmake_install.cmake
+
+# Executables
+*.exe
+*.out
+*.app
+*.i*86
+*.x86_64
+*.hex
 test_data_base
+map_test
+regles
