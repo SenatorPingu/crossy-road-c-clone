@@ -3,6 +3,7 @@
 #include "data_base.h"
 #include <assert.h>
 
+
 //commande prérpocesseur
 #define DB_NAME "test.db"
 //on suppose que ouvrir_connection et fermer_connection n'ont pas besoin de test ils sont compris dans initialise
@@ -202,28 +203,20 @@ void test_ajouter_map_objets(){
     sqlite3 *db = ouvrir_connection(DB_NAME);
     ajouter_maps(db, "name_test", "fichier_test");
     ajouter_objets(db, "objet_test", "class_test");
-    
-    // Récupération de l'ID de la map
     sqlite3_stmt *stmt;
     int rc = sqlite3_prepare_v2(db, "SELECT id FROM maps WHERE nom = 'name_test'", -1, &stmt, 0);
     assert(rc == SQLITE_OK);
     rc = sqlite3_step(stmt);
     assert(rc == SQLITE_ROW);
     int map_id = sqlite3_column_int(stmt, 0);
-    sqlite3_finalize(stmt); // Important: finaliser avant de réutiliser stmt
-    
-    // Récupération de l'ID de l'objet
+    sqlite3_finalize(stmt);
     rc = sqlite3_prepare_v2(db, "SELECT id FROM objets WHERE nom = 'objet_test'", -1, &stmt, 0);
     assert(rc == SQLITE_OK);
     rc = sqlite3_step(stmt);
     assert(rc == SQLITE_ROW);
     int objet_id = sqlite3_column_int(stmt, 0);
-    sqlite3_finalize(stmt); // Important: finaliser à nouveau
-    
-    // Ajout de l'association map-objet
+    sqlite3_finalize(stmt);
     ajouter_map_objets(db, map_id, objet_id, "test_fichier");
-    
-    // Vérification avec les IDs numériques, pas les noms
     rc = sqlite3_prepare_v2(db, "SELECT COUNT(*) FROM map_objets WHERE map_id = ? AND objet_id = ?", -1, &stmt, 0);
     assert(rc == SQLITE_OK);
     sqlite3_bind_int(stmt, 1, map_id);
@@ -233,13 +226,114 @@ void test_ajouter_map_objets(){
     int count = sqlite3_column_int(stmt, 0);
     assert(count == 1);
     sqlite3_finalize(stmt);
-    
     fermer_connection(db);
     printf("Test ajouter_map_objets: OK\n");
 }
+//test get_vehicle
+void test_get_vehicle() {
+    reinitialiser_base_de_donnees();
+    sqlite3 *db = ouvrir_connection(DB_NAME);
+    ajouter_objets(db, "vehicle1", "vehicle");
+    ajouter_objets(db, "vehicle2", "vehicle");
+    int id = get_vehicle(db);
+    assert(id > 0);
+    sqlite3_stmt *stmt;
+    int rc = sqlite3_prepare_v2(db, "SELECT class FROM objets WHERE id = ?", -1, &stmt, 0);
+    assert(rc == SQLITE_OK);
+    sqlite3_bind_int(stmt, 1, id);
+    rc = sqlite3_step(stmt);
+    assert(rc == SQLITE_ROW);
+    const char* class = (const char*)sqlite3_column_text(stmt, 0);
+    assert(strcmp(class, "vehicle") == 0);
+    sqlite3_finalize(stmt);
+    fermer_connection(db);
+    printf("Test get_vehicle: OK\n");
+}
 
+//test get_trunk
+void test_get_trunk() {
+    reinitialiser_base_de_donnees();
+    sqlite3 *db = ouvrir_connection(DB_NAME);
+    char *sql = "INSERT INTO objets (nom, class, score) VALUES ('trunk1', 'trunk', 0), ('trunk2', 'trunk', 100), ('trunk3', 'trunk', 0)";
+    sqlite3_exec(db, sql, NULL, NULL, NULL);
+    int id = get_trunk(db, 90);  // teste avec un score de 90, c'est pareil si le score était supérieur à 100
+    assert(id > 0);
+    sqlite3_stmt *stmt;
+    int rc = sqlite3_prepare_v2(db, "SELECT score FROM objets WHERE id = ?", -1, &stmt, 0);
+    assert(rc == SQLITE_OK);
+    sqlite3_bind_int(stmt, 1, id);
+    rc = sqlite3_step(stmt);
+    assert(rc == SQLITE_ROW);
+    int score = sqlite3_column_int(stmt, 0);
+    assert(score <= 90);
+    sqlite3_finalize(stmt);
+    fermer_connection(db);
+    printf("Test get_trunk: OK\n");
+}
 
-//ajouter des fonctions get_truck/get_car/get_trees etc
+//test get_obstacle
+void test_get_obstacle() {
+    reinitialiser_base_de_donnees();
+    sqlite3 *db = ouvrir_connection(DB_NAME);
+    ajouter_objets(db, "obstacle1", "obstacle");
+    ajouter_objets(db, "obstacle2", "obstacle");
+    int id = get_obstacle(db);
+    assert(id > 0);
+    sqlite3_stmt *stmt;
+    int rc = sqlite3_prepare_v2(db, "SELECT class FROM objets WHERE id = ?", -1, &stmt, 0);
+    assert(rc == SQLITE_OK);
+    sqlite3_bind_int(stmt, 1, id);
+    rc = sqlite3_step(stmt);
+    assert(rc == SQLITE_ROW);
+    const char* class = (const char*)sqlite3_column_text(stmt, 0);
+    assert(strcmp(class, "obstacle") == 0);
+    sqlite3_finalize(stmt);
+    fermer_connection(db);
+    printf("Test get_obstacle: OK\n");
+}
+
+// test get_map_id
+void test_get_map_id() {
+    reinitialiser_base_de_donnees();
+    sqlite3 *db = ouvrir_connection(DB_NAME);
+    ajouter_maps(db, "map_test", "fichier_test.png");
+    int id = get_map_id(db, "map_test");
+    assert(id > 0);
+    sqlite3_stmt *stmt;
+    int rc = sqlite3_prepare_v2(db, "SELECT nom FROM maps WHERE id = ?", -1, &stmt, 0);
+    assert(rc == SQLITE_OK);
+    sqlite3_bind_int(stmt, 1, id);
+    rc = sqlite3_step(stmt);
+    assert(rc == SQLITE_ROW);
+    const char* nom = (const char*)sqlite3_column_text(stmt, 0);
+    assert(strcmp(nom, "map_test") == 0);
+    sqlite3_finalize(stmt);
+    fermer_connection(db);
+    printf("Test get_map_id: OK\n");
+}
+
+//test get_fichier_objet
+void test_get_fichier_objet() {
+    reinitialiser_base_de_donnees();
+    sqlite3 *db = ouvrir_connection(DB_NAME);
+    ajouter_maps(db, "map_test", "map_file.png");
+    ajouter_objets(db, "objet_test", "obstacle");
+    int map_id = get_map_id(db, "map_test");
+    sqlite3_stmt *stmt;
+    int rc = sqlite3_prepare_v2(db, "SELECT id FROM objets WHERE nom = 'objet_test'", -1, &stmt, 0);
+    assert(rc == SQLITE_OK);
+    rc = sqlite3_step(stmt);
+    assert(rc == SQLITE_ROW);
+    int objet_id = sqlite3_column_int(stmt, 0);
+    sqlite3_finalize(stmt);
+    ajouter_map_objets(db, map_id, objet_id, "test_sprite.png");
+    char *fichier = get_fichier_objet(db, map_id, objet_id);
+    assert(fichier != NULL);
+    assert(strcmp(fichier, "test_sprite.png") == 0);
+    free(fichier); // attention il faut bien free parce qu'on utilise strdup dans la fonction
+    fermer_connection(db);
+    printf("Test get_fichier_objet: OK\n");
+}
 
 int main() {
     test_initialiser_base_de_donnees_depuis_fichier();
@@ -252,7 +346,12 @@ int main() {
     test_ajouter_objets();
     test_ajouter_maps();
     test_ajouter_map_objets();
+    test_get_vehicle();
+    test_get_trunk();
+    test_get_obstacle();
+    test_get_map_id();
+    test_get_fichier_objet();
 
-    remove(DB_NAME); //efface la base donnée de teste à la fin
+    remove(DB_NAME);
     return 0;
 }
