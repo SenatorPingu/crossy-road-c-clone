@@ -96,6 +96,16 @@ map* init_map(){
     return m;
 }
 
+void one_roll(map* m) {
+    chunk* c = generate_chunk();
+    free_chunk(m->objects[0]);
+    for (int i = 0; i < LENGTH - 1; i++)
+    {
+        m->objects[i] = m->objects[i + 1];
+    }
+    m->objects[LENGTH - 1] = c;
+}
+
 //fonction auxiliaire pour afficher un tableau d'int (int*)
 void print_array(int* arr, int len){
     printf("[");

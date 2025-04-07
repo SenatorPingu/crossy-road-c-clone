@@ -8,7 +8,7 @@ coord get_global_coordinate(coord co, map *gameMap)
 {
     coord globalCoord;
     globalCoord.x = co.x;
-    globalCoord.y = co.y + gameMap->player.y;
+    globalCoord.y = co.y + gameMap->offset_chunk;
     return globalCoord;
 }
 
@@ -16,49 +16,71 @@ coord get_local_coordinate(coord co, map *gameMap)
 {
     coord localCoord;
     localCoord.x = co.x;
-    localCoord.y = co.y - gameMap->player.y;
+    localCoord.y = co.y - gameMap->offset_chunk;
     return localCoord;
 }
 
-bool is_deadly(map *gameMap, coord co)
+int is_deadly(map *gameMap, coord co, int ticks)
 {
     if (co.x < 0 || co.x >= WIDTH || co.y < 0 || co.y >= LENGTH)
-        return false;
-    if (gameMap->surfaces[co.y * WIDTH + co.x] == RIVER) // Exemple : RIVER est mortel
-        return true;
-    return false;
+    {
+        return 0;
+    }
+    else if (gameMap->objects[co.y]->velocity * ticks + co.x >= 0 && gameMap->objects[co.y]->velocity * ticks + co.x < WIDTH)
+    {
+        if (gameMap->objects[co.y]->objects[gameMap->objects[co.y]->velocity * ticks + co.x] == 0)
+            return 1;
+        else
+            return 0;
+    }
+    else
+    {
+        return 2;
+    }
+    return 0;
 }
 
-bool is_blocked(map *gameMap, coord co)
+int is_blocked(map *gameMap, coord co, int ticks)
 {
     if (co.x < 0 || co.x >= WIDTH || co.y < 0 || co.y >= LENGTH)
-        return false;
-    if (gameMap->surfaces[co.y * WIDTH + co.x] == ROAD) // Exemple : ROAD est bloqué
-        return true;
-    return false;
+    {
+        return 0;
+    }
+    else if (gameMap->objects[co.y]->velocity * ticks + co.x >= 0 && gameMap->objects[co.y]->velocity * ticks + co.x < WIDTH)
+    {
+        if (gameMap->objects[co.y]->objects[gameMap->objects[co.y]->velocity * ticks + co.x] == 0)
+            return 1;
+        else
+            return 0;
+    }
+    else
+    {
+        return 2;
+    }
+    return 0;
 }
 
-bool is_valid(map *gameMap, coord co)
+int is_valid(map *gameMap, coord co, int ticks)
 {
     if (co.x < 0 || co.x >= WIDTH || co.y < 0 || co.y >= LENGTH)
-        return false;
-    if (is_deadly(gameMap, co) || is_blocked(gameMap, co))
-        return false;
-    return true;
+        return 0;
+    if (is_deadly(gameMap, co, ticks) || is_blocked(gameMap, co, ticks))
+        return 0;
+    return 1;
 }
 
-bool is_valid_move(map *gameMap, coord co, int direction)
+int is_valid_move(map *gameMap, coord co, int direction, int ticks)
 {
     switch (direction)
     {
     case NORD:
-        co.y--;
+        co.y++;
         break;
     case EST:
         co.x++;
         break;
     case SUD:
-        co.y++;
+        co.y--;
         break;
     case OUEST:
         co.x--;
@@ -66,14 +88,42 @@ bool is_valid_move(map *gameMap, coord co, int direction)
     default:
         return false;
     }
-    return is_valid(gameMap, co);
+    return is_valid(gameMap, co, ticks);
 }
 
-/* bool is_valid_in_future(map *gameMap, coord co)
+int play(map *gameMap, int direction)
 {
-    // Implémentation future basée sur la logique du jeu
-    return true;
-} */
+    if (!is_valid_move(gameMap, gameMap->player, direction, 0)) //TODO: mort à gérer
+        return 0;
+
+    coord co = gameMap->player;
+
+    switch (direction)
+    {
+    case NORD:
+        if (co.y < START.y)
+        {
+            co.y++;
+        }
+        else
+        {
+            one_roll(gameMap);
+            gameMap->offset_chunk++;
+        }
+        break;
+    case EST:
+        co.x++;
+        break;
+    case SUD:
+        co.y--;
+        break;
+    case OUEST:
+        co.x--;
+        break;
+    default:
+        return false;
+    }
+}
 
 int main()
 {

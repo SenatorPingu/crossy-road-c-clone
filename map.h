@@ -19,6 +19,7 @@ typedef struct map {
     int* surfaces;
     chunk** objects; 
     coord player;
+    int offset_chunk;
 }map;
 
 //position les items au hasard
@@ -37,7 +38,7 @@ int* init_surfaces();
 map* init_map();
 
 //effectue le roulement d'un chunk sur la map
-void one_roll(map* m, chunk c);
+void one_roll(map* m);
 
 //déplace tous les objets sur un chunk
 void move_objects_chunk(chunk* c);
