@@ -4,6 +4,8 @@
 #include <stdbool.h>
 #include "conventions.h"
 
+#ifndef MAP_H
+#define MAP_H
 
 //un chunk contient un tableau qui donne les types d'objets et leur emplacements sur la ligne
 // la vitesse en vigueur sur la ligne 
@@ -57,3 +59,5 @@ void free_chunk(chunk* c);
 
 //libère la mémoire allouée pour la map
 void free_map(map* m );
+
+#endif // MAP_H
