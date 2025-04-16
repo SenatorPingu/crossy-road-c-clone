@@ -24,6 +24,10 @@ map_test: map_test.c map.c
 regles: regles.o map.o
 	$(CC) $(CFLAGS) -o $@ $^
 
+terminal: terminal.c data_base.o map.o regles.o
+	$(CC) $(CFLAGS) -o $@ $^ $(LIBS) -lncurses
+	./terminal
+
 clean:
 	rm $(OBJS)
 	rm $(TARGET)

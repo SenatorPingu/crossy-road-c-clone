@@ -125,24 +125,3 @@ int play(map *gameMap, int direction)
     }
     return false;
 }
-
-int main()
-{
-    map *gameMap = init_map(); // Utilisation de la fonction init_map() définie dans map.h
-
-    // Exemple d'utilisation des fonctions
-    coord playerPos = gameMap->player;
-    coord newPos = {playerPos.x, playerPos.y + 1};
-
-    if (is_valid_move(gameMap, newPos, SUD, 0))
-    {
-        printf("Le mouvement est valide.\n");
-    }
-    else
-    {
-        printf("Le mouvement est invalide.\n");
-    }
-
-    free_map(gameMap); // Libération de la mémoire
-    return 0;
-}
