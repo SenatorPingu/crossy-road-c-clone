@@ -93,7 +93,7 @@ int is_valid_move(map *gameMap, coord co, int direction, int ticks)
 
 int play(map *gameMap, int direction)
 {
-    if (!is_valid_move(gameMap, gameMap->player, direction, 0)) //TODO: mort à gérer
+    if (!is_valid_move(gameMap, gameMap->player, direction, 0)) // TODO: mort à gérer
         return 0;
 
     coord co = gameMap->player;
@@ -123,6 +123,7 @@ int play(map *gameMap, int direction)
     default:
         return false;
     }
+    return false;
 }
 
 int main()
@@ -133,7 +134,7 @@ int main()
     coord playerPos = gameMap->player;
     coord newPos = {playerPos.x, playerPos.y + 1};
 
-    if (is_valid_move(gameMap, newPos, SUD))
+    if (is_valid_move(gameMap, newPos, SUD, 0))
     {
         printf("Le mouvement est valide.\n");
     }
