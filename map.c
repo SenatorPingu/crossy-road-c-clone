@@ -1,0 +1,152 @@
+#include "map.h"
+
+//flag pour l'initialisation unique de l'aléatoire
+bool random_initialized = false;
+
+//fonction pour initialiser la seed une seule fois dans tout le programme
+void init_seed(){
+    if(!random_initialized){
+        srand(time(NULL));
+        random_initialized = true;
+    }
+}
+
+void place_items(int* line, bool obstacle){
+    //initialisation de la seed
+    init_seed();
+
+    //on place des obstacles (voiture, arbre, )
+    if(obstacle){
+        for(int i=0; i<WIDTH; i++){
+            int place = rand()%100;
+            if(place<PROBA_OBSTACLES && i != FORBIDDEN_INDEX){
+                line[i] = 1; //à remplacer par un rand()%<nombre d'objets>
+            }
+        }
+    }else{ //on place des powerups
+        for(int i=0; i<WIDTH; i++){
+            int place = rand()%100;
+            if(place<PROBA_POWERUP){
+                line[i] = 1; //à remplacer par un rand()%<nombre d'objets> 
+            }
+        }
+    }
+}
+
+chunk* generate_chunk(){
+    //on alloue la mémoire pour les composantes du chunk
+    int* objects = calloc(WIDTH,sizeof(int));
+    int* powerups = calloc(WIDTH,sizeof(int));
+
+    //on alloue la mémoire pour le chunk
+    chunk* c = malloc(sizeof(chunk));
+
+    //placement des items
+    place_items(objects,true);
+    place_items(powerups,false);
+
+    //initialisation aléatoire
+    init_seed();
+    //direction aléatoire de déplacement (vitesse négative ou positive)
+    int sign = (rand()%2 == 0) ? -1 : 1;
+    //vitesse aléatoire entre 0 et 9
+    int velocity = sign*rand()%MAX_VELOCITY;
+
+    //ajout dans le chunk
+    c->objects = objects;
+    c->powerups = powerups;
+    c->velocity = velocity;
+    return c;
+}
+
+chunk** init_chunks(){
+    //on alloue le bon nombre de chunks
+    chunk** chunks = malloc(LENGTH*sizeof(chunk*));
+    for(int i=0; i<LENGTH; i++){
+        //on génère chaque chunk
+        chunks[i] = generate_chunk(); 
+    }
+    return chunks;
+}
+
+int* init_surfaces(){
+    //initialisation de la seed
+    init_seed();
+    //allocation de la mémoire
+    int* surfaces = malloc(LENGTH*sizeof(int));
+    for(int i=0; i<LENGTH; i++){
+        //chaque ligne est une surface aléatoire parmi les 4 possibles, affinage possible
+        surfaces[i] = rand()%4;
+    }
+    return surfaces;
+}
+
+map* init_map(){
+    //initialisation des composantes grâce aux fonctions auxiliaires 
+    chunk** chunks = init_chunks();
+    int* surfaces = init_surfaces();
+    //allocation mémoire de la map
+    map* m = malloc(sizeof(map));
+    
+    //ajout des valeurs
+    m->objects = chunks;
+    m->player = START;  //constante définie dans map.h
+    m->surfaces = surfaces;
+
+    return m;
+}
+
+void one_roll(map* m) {
+    chunk* c = generate_chunk();
+    free_chunk(m->objects[0]);
+    for (int i = 0; i < LENGTH - 1; i++)
+    {
+        m->objects[i] = m->objects[i + 1];
+    }
+    m->objects[LENGTH - 1] = c;
+}
+
+//fonction auxiliaire pour afficher un tableau d'int (int*)
+void print_array(int* arr, int len){
+    printf("[");
+    for(int i=0; i<len-1; i++){
+        printf("%d,",arr[i]);
+    }
+    printf("%d]\n",arr[len-1]);
+}
+
+void print_chunk(chunk* c){
+    printf("objects  : ");
+    print_array(c->objects,WIDTH);
+    printf("powerups : ");
+    print_array(c->powerups,WIDTH);
+    printf("velocity : %d\n", c->velocity);
+}
+
+void print_map(map* m){
+    printf("surfaces : ");
+    print_array(m->surfaces,LENGTH);
+    printf("player : {%d,%d}\n",m->player.x,m->player.y);
+    printf("chunks : \n");
+    for(int i=0; i<LENGTH; i++){
+        print_chunk(m->objects[i]);
+    }
+}
+
+void free_chunk(chunk* c){
+    free(c->objects);
+    free(c->powerups);
+    free(c);
+}
+
+void free_map(map* m){
+
+    //on parcourt les chunks pour les libérer un à un
+    for(int i=0; i<LENGTH; i++){
+        free_chunk(m->objects[i]);
+    }
+
+    //on libère les surfaces et enfin la map
+    free(m->surfaces);
+    free(m);
+}

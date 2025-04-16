@@ -1,25 +1,34 @@
 CC = gcc
 CFLAGS = -Wall -Wextra -std=c11 -g
-TARGET = test_data_base
-SRC = test_data_base.c data_base.c
+TARGET = test_data_base map_test regles
+SRC = test_data_base.c data_base.c map.c regles.c
 OBJS = $(SRC:.c=.o)
 LIBS = -lsqlite3
 
-all: test_data_base
+all: test_data_base map_test regles
+
+test: test_data_base map_test
+	./test_data_base
+	./map_test
+	./regles
 
 test_data_base: test_data_base.c data_base.c
+	$(CC) $(CFLAGS) -o $@ $^ $(LIBS)
+
+map_test: map_test.c map.c
 	$(CC) $(CFLAGS) -o $@ $^ $(LIBS)
 
 %.o: %.c
 	$(CC) $(CFLAGS) -c $< -o $@
 
+regles: regles.o map.o
+	$(CC) $(CFLAGS) -o $@ $^
+
 clean:
-	rm -f test_data_base test.db
-	rm -rf *.dSYM
-
-
-test: test_data_base
-	./test_data_base
+	rm $(OBJS)
+	rm $(TARGET)
+	rm *.o
+	rm *.exe
 
 .PHONY: all clean run
 

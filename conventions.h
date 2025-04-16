@@ -1,0 +1,52 @@
+#ifndef CONVENTIONS_H
+#define CONVENTIONS_H
+
+//la longueur de la map
+#define LENGTH 30
+
+//la largeur de la map
+#define WIDTH 27
+
+//probabilité d'apparition d'un obstacle
+#define PROBA_OBSTACLES 33
+
+//probabilité d'apparition d'un power-up
+#define PROBA_POWERUP 5
+
+//Nombre d'obstacles max
+#define MAX_OBSTACLES 8
+
+//case centrale à laisser libre quoiqu'il arrive 
+#define FORBIDDEN_INDEX 4
+
+//vitesse maximale possible
+#define MAX_VELOCITY 10
+
+//une constante qui dit qu'on est en présence de pelouse
+#define LAWN 0
+
+//une constante qui dit qu'on est en présence de route
+#define ROAD 1
+
+//une constante qui dit qu'on est en présence d'un fleuve
+#define RIVER 2
+
+//une constante qui dit qu'on est en présence de rails 
+#define RAILS 3
+
+//position de départ du joueur
+#define START ((coord){7,4})
+
+//utilisé pour maintenir les coordonnées du joueur 
+typedef struct coord
+{
+    int x,y;
+}coord;
+
+// indique la direction
+#define NORD 0
+#define EST 1
+#define SUD 2
+#define OUEST 3
+
+#endif //CONVENTIONS_H
