@@ -93,35 +93,35 @@ int is_valid_move(map *gameMap, coord co, int direction, int ticks)
 
 int play(map *gameMap, int direction)
 {
-    if (!is_valid_move(gameMap, gameMap->player, direction, 0)) // TODO: mort à gérer
-        return 0;
-
-    coord co = gameMap->player;
-
-    switch (direction)
-    {
-    case NORD:
-        if (co.y < START.y)
-        {
-            co.y++;
-        }
-        else
-        {
-            one_roll(gameMap);
-            gameMap->offset_chunk++;
-        }
-        break;
-    case EST:
-        co.x++;
-        break;
-    case SUD:
-        co.y--;
-        break;
-    case OUEST:
-        co.x--;
-        break;
-    default:
-        return false;
+    // Calculer la nouvelle position potentielle du joueur
+    coord next = gameMap->player;
+    switch (direction) {
+        case NORD:  next.y--; break;
+        case SUD:   next.y++; break;
+        case EST:   next.x++; break;
+        case OUEST: next.x--; break;
+        default: return 0;
     }
-    return false;
+    // Vérifier les limites de la map
+    if (next.x < 0 || next.x >= WIDTH || next.y < 0 || next.y >= LENGTH)
+        return -1; // Mort ou mouvement impossible
+
+    // Vérifier si la case est mortelle (obstacle, eau, etc.)
+    if (is_deadly(gameMap, next, 0))
+        return -1; // Mort
+
+    // Vérifier si la case est bloquée (arbre, mur, etc.)
+    if (is_blocked(gameMap, next, 0))
+        return 0; // Mouvement impossible
+
+    // Si le joueur avance vers le haut (NORD) et atteint le haut de l'écran, on fait défiler la map
+    if (direction == NORD && next.y == 0) {
+        one_roll(gameMap);
+        // Le joueur reste sur la même ligne visuelle
+        // (il ne descend pas, la map défile)
+    } else {
+        // Déplacement normal
+        gameMap->player = next;
+    }
+    return 1; // Mouvement réussi
 }
