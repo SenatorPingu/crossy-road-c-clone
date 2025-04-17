@@ -34,8 +34,8 @@
 //une constante qui dit qu'on est en présence de rails 
 #define RAILS 3
 
-//position de départ du joueur
-#define START ((coord){7,4})
+//position de départ du joueur : centré en bas de la map
+#define START ((coord){WIDTH / 2, LENGTH - 1})
 
 //utilisé pour maintenir les coordonnées du joueur 
 typedef struct coord
