@@ -28,7 +28,7 @@ int is_deadly(map *gameMap, coord co, int ticks)
     }
     else if (gameMap->objects[co.y]->velocity * ticks + co.x >= 0 && gameMap->objects[co.y]->velocity * ticks + co.x < WIDTH)
     {
-        if (gameMap->objects[co.y]->objects[gameMap->objects[co.y]->velocity * ticks + co.x] == 0)
+        if (gameMap->objects[co.y]->objects[gameMap->objects[co.y]->velocity * ticks + co.x] != 0)
             return 1;
         else
             return 0;
@@ -48,7 +48,7 @@ int is_blocked(map *gameMap, coord co, int ticks)
     }
     else if (gameMap->objects[co.y]->velocity * ticks + co.x >= 0 && gameMap->objects[co.y]->velocity * ticks + co.x < WIDTH)
     {
-        if (gameMap->objects[co.y]->objects[gameMap->objects[co.y]->velocity * ticks + co.x] == 0)
+        if (gameMap->objects[co.y]->objects[gameMap->objects[co.y]->velocity * ticks + co.x] != 0)
             return 1;
         else
             return 0;
@@ -93,55 +93,35 @@ int is_valid_move(map *gameMap, coord co, int direction, int ticks)
 
 int play(map *gameMap, int direction)
 {
-    if (!is_valid_move(gameMap, gameMap->player, direction, 0)) //TODO: mort à gérer
-        return 0;
-
-    coord co = gameMap->player;
-
-    switch (direction)
-    {
-    case NORD:
-        if (co.y < START.y)
-        {
-            co.y++;
-        }
-        else
-        {
-            one_roll(gameMap);
-            gameMap->offset_chunk++;
-        }
-        break;
-    case EST:
-        co.x++;
-        break;
-    case SUD:
-        co.y--;
-        break;
-    case OUEST:
-        co.x--;
-        break;
-    default:
-        return false;
+    // Calculer la nouvelle position potentielle du joueur
+    coord next = gameMap->player;
+    switch (direction) {
+        case NORD:  next.y--; break;
+        case SUD:   next.y++; break;
+        case EST:   next.x++; break;
+        case OUEST: next.x--; break;
+        default: return 0;
     }
-}
+    // Vérifier les limites de la map
+    if (next.x < 0 || next.x >= WIDTH || next.y < 0 || next.y >= LENGTH)
+        return -1; // Mort ou mouvement impossible
 
-int main()
-{
-    map *gameMap = init_map(); // Utilisation de la fonction init_map() définie dans map.h
+    // Vérifier si la case est mortelle (obstacle, eau, etc.)
+    if (is_deadly(gameMap, next, 0))
+        return -1; // Mort
 
-    // Exemple d'utilisation des fonctions
-    coord playerPos = gameMap->player;
-    coord newPos = {playerPos.x, playerPos.y + 1};
+    // Vérifier si la case est bloquée (arbre, mur, etc.)
+    if (is_blocked(gameMap, next, 0))
+        return 0; // Mouvement impossible
 
-    if (is_valid_move(gameMap, newPos, SUD))
-    {
-        printf("Le mouvement est valide.\n");
+    // Si le joueur avance vers le haut (NORD) et atteint le haut de l'écran, on fait défiler la map
+    if (direction == NORD && next.y == 0) {
+        one_roll(gameMap);
+        // Le joueur reste sur la même ligne visuelle
+        // (il ne descend pas, la map défile)
+    } else {
+        // Déplacement normal
+        gameMap->player = next;
     }
-    else
-    {
-        printf("Le mouvement est invalide.\n");
-    }
-
-    free_map(gameMap); // Libération de la mémoire
-    return 0;
+    return 1; // Mouvement réussi
 }
