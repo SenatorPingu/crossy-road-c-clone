@@ -5,6 +5,7 @@ pkgs.mkShell {
     # C compiler and build tools
     gcc
     gnumake
+    ncurses
     
     # SQLite dependency
     sqlite
