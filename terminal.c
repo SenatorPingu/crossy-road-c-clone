@@ -70,6 +70,10 @@ int main() {
         mvprintw(0, 2, "Crossy Road - Flèches pour bouger, Q pour quitter");
         attroff(A_BOLD);
         mvprintw(1, 2, "Score: %d", score);
+
+        // Affichage des légendes des symboles
+        mvprintw(LENGTH + 4, 2, "@:Joueur  #:Obstacle  *:Powerup  .:Pelouse  =:Route  ~:Riviere  H:Rails");
+
         // Affichage du type de case sous le joueur
         int surface = m->surfaces[m->player.y];
         char *type_case = "";
@@ -100,11 +104,11 @@ int main() {
             // Si le déplacement est possible, on incrémente le score
             if (res == -1) {
                 // Si le joueur est mort, on affiche un message et on sort de la boucle
-                mvprintw(LENGTH + 3, 2, "Vous êtes mort ! Appuyez sur une touche pour quitter.");
+                mvprintw(LENGTH + 3, 2, "Vous etes mort ! Appuyez sur une touche pour quitter.");
                 refresh(); // Ajout de refresh pour mettre à jour l'écran
             }
             else if (res == 0) {
-                mvprintw(LENGTH + 3, 2, "Déplacement impossible ! Appuyez sur une touche pour continuer.");
+                mvprintw(LENGTH + 3, 2, "Deplacement impossible ! Appuyez sur une touche pour continuer.");
                 refresh(); // Ajout de refresh pour mettre à jour l'écran
             }
             if (res) {
