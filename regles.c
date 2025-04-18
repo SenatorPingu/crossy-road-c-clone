@@ -28,7 +28,7 @@ int is_deadly(map *gameMap, coord co, int ticks)
     }
     else if (gameMap->objects[co.y]->velocity * ticks + co.x >= 0 && gameMap->objects[co.y]->velocity * ticks + co.x < WIDTH)
     {
-        if (gameMap->objects[co.y]->objects[gameMap->objects[co.y]->velocity * ticks + co.x] == 0)
+        if (gameMap->objects[co.y]->objects[gameMap->objects[co.y]->velocity * ticks + co.x] != 0)
             return 1;
         else
             return 0;
@@ -48,7 +48,7 @@ int is_blocked(map *gameMap, coord co, int ticks)
     }
     else if (gameMap->objects[co.y]->velocity * ticks + co.x >= 0 && gameMap->objects[co.y]->velocity * ticks + co.x < WIDTH)
     {
-        if (gameMap->objects[co.y]->objects[gameMap->objects[co.y]->velocity * ticks + co.x] == 0)
+        if (gameMap->objects[co.y]->objects[gameMap->objects[co.y]->velocity * ticks + co.x] != 0)
             return 1;
         else
             return 0;

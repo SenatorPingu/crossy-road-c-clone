@@ -76,11 +76,13 @@ int main() {
         switch (surface) {
             case LAWN: type_case = "Pelouse"; break;
             case ROAD: type_case = "Route"; break;
-            case RIVER: type_case = "Rivière"; break;
+            case RIVER: type_case = "Riviere"; break;
             case RAILS: type_case = "Rails"; break;
             default: type_case = "Inconnu"; break;
         }
-        mvprintw(LENGTH + 1, 2, "Case actuelle : %s", type_case);
+        mvprintw(LENGTH + 1, 2, "Case actuelle : %s   ", type_case);
+        refresh();
+
         // Affichage de la map
         afficher_map_ncurses(m);
 
@@ -91,7 +93,7 @@ int main() {
         else if (ch == KEY_LEFT) direction = OUEST;
         else if (ch == KEY_RIGHT) direction = EST;
         else if (ch == 'q' || ch == 'Q') break;
-        mvprintw(LENGTH + 2, 2, "Direction choisie : %d", direction);
+
         refresh();
         if (direction != -1) {
             int res = play(m, direction);
