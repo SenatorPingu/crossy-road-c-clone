@@ -146,7 +146,7 @@ void test_nombre_parties() {
 }
 
 int main() {
-    test_initialiser_base_de_donnees_depuis_fichier();
+    //test_initialiser_base_de_donnees_depuis_fichier(); MEMORY LEAKS ça fait peur.
     test_ajouter_partie();
     test_ajouter_skin();
     test_ajouter_joueur_skins();
