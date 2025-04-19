@@ -47,6 +47,7 @@ terminal: terminal.c data_base.o map.o regles.o
 
 clean:
 	rm -f $(OBJS) $(TARGET)
+	rm -f terminal
 	rm -f *.exe
 
 .PHONY: all clean run
