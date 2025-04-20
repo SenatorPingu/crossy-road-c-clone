@@ -145,6 +145,8 @@ void test_nombre_parties() {
     printf("Test nombre_parties: OK\n");
 }
 
+#ifndef TESTS_DB
+#define TESTS_DB
 int main() {
     test_initialiser_base_de_donnees_depuis_fichier(); //MEMORY LEAKS ça fait peur.
     test_ajouter_partie();
@@ -156,3 +158,4 @@ int main() {
     remove(DB_NAME); //efface la base donnée de teste à la fin
     return 0;
 }
+#endif

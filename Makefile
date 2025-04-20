@@ -1,6 +1,6 @@
 # Fichiers
-TARGET = test_data_base map_test regles
-SRCS = test_data_base.c data_base.c map.c regles.c
+TARGET = test_data_base map_test regles main
+SRCS = test_data_base.c data_base.c map.c regles.c main.c
 OBJS = $(SRCS:.c=.o)
 
 # Compilation
@@ -19,8 +19,8 @@ LDFLAGS += -fsanitize=address
 LIBS = -lsqlite3
 CFLAGS  += $(shell pkg-config --cflags sdl2)
 LDFLAGS += $(shell pkg-config --libs   sdl2)
-#CFLAGS  += $(shell pkg-config --cflags sdl2_image)
-#LDFLAGS += $(shell pkg-config --libs   sdl2_image)
+CFLAGS  += $(shell pkg-config --cflags SDL2_image)
+LDFLAGS += $(shell pkg-config --libs   SDL2_image)
 # CFLAGS  += $(shell pkg-config --cflags sdl2_gfx)
 # LDFLAGS += $(shell pkg-config --libs   sdl2_gfx)
 # CFLAGS  += $(shell pkg-config --cflags sdl2_mixer)
@@ -35,6 +35,9 @@ $(TARGET): $(OBJS)
 
 %.o: %.c
 	$(CC) $(CFLAGS) -c $< -o $@ $(LIBS)
+
+run: main
+	./main
 
 test: test_data_base map_test
 	./test_data_base
