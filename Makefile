@@ -42,6 +42,7 @@ clean:
 	rm -f test_data_base test.db
 	rm -rf *.dSYM
 	rm -rf *.o
+	rm -rf *.o
 
 test: test_data_base
 	./test_data_base
