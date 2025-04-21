@@ -15,10 +15,14 @@ test: test_data_base map_test
 test_data_base: test_data_base.c data_base.c
 	$(CC) $(CFLAGS) -o $@ $^ $(LIBS)
 
+<<<<<<< HEAD
 map_test: map_test.c map.c
 	$(CC) $(CFLAGS) -o $@ $^ $(LIBS)
 
 %.o: %.c
+=======
+%.o: %.c 
+>>>>>>> feature/data_base
 	$(CC) $(CFLAGS) -c $< -o $@
 
 regles: regles.o map.o
@@ -29,10 +33,18 @@ terminal: terminal.c data_base.o map.o regles.o
 	./terminal
 
 clean:
+<<<<<<< HEAD
 	rm $(OBJS)
 	rm $(TARGET)
 	rm *.o
 	rm *.exe
+=======
+	rm -f test_data_base test.db
+	rm -rf *.dSYM
+	rm -rf *.o
+
+test: test_data_base
+	./test_data_base
+>>>>>>> feature/data_base
 
 .PHONY: all clean run
-

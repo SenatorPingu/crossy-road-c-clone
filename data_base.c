@@ -1,8 +1,6 @@
-#include <sqlite3.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include "data_base.h"
-#define FICHIER_SQL "schema.sql"
 //permet d'ouvir la connexion avec une base de donnée creer au préalable et renvoie la connexion
 sqlite3* ouvrir_connection(const char* db_name) {
     sqlite3 *db;
@@ -85,8 +83,8 @@ void ajouter_partie(sqlite3 *db, const int score, const int argent_gagne){
 }
 
 //ajopute un skin avec son prix et son nom dans la base donnée
-void ajouter_skin(sqlite3 *db, const char *nom, const int prix){
-    char *sql = "INSERT INTO skins (nom, prix) VALUES (?, ?)";
+void ajouter_skin(sqlite3 *db, const char *nom, const int prix, const char *fichier) {
+    char *sql = "INSERT INTO skins (nom, prix, fichier) VALUES (?, ?, ?)";
     sqlite3_stmt *stmt;
     int rc = sqlite3_prepare_v2(db, sql, -1, &stmt, 0);
     if (rc != SQLITE_OK) {
@@ -95,6 +93,7 @@ void ajouter_skin(sqlite3 *db, const char *nom, const int prix){
     }
     sqlite3_bind_text(stmt, 1, nom, -1, SQLITE_STATIC);
     sqlite3_bind_int(stmt, 2, prix);
+    sqlite3_bind_text(stmt, 3, fichier, -1, SQLITE_STATIC);
     rc = sqlite3_step(stmt);
     if (rc != SQLITE_DONE) {
         fprintf(stderr, "Impossible d'exécuter la requête: %s\n", sqlite3_errmsg(db));
@@ -103,6 +102,65 @@ void ajouter_skin(sqlite3 *db, const char *nom, const int prix){
     sqlite3_finalize(stmt);
 }
 
+//ajouter des objets
+void ajouter_objets(sqlite3 *db, const char *nom, const char *class) {
+    char *sql = "INSERT INTO objets (nom, class) VALUES (?, ?)";
+    sqlite3_stmt *stmt;
+    int rc = sqlite3_prepare_v2(db, sql, -1, &stmt, 0);
+    if (rc != SQLITE_OK) {
+        fprintf(stderr, "Impossible de préparer la requête: %s\n", sqlite3_errmsg(db));
+        return;
+    }
+    sqlite3_bind_text(stmt, 1, nom, -1, SQLITE_STATIC);
+    sqlite3_bind_text(stmt, 2, class, -1, SQLITE_STATIC);
+    rc = sqlite3_step(stmt);
+    if (rc != SQLITE_DONE) {
+        fprintf(stderr, "Impossible d'exécuter la requête: %s\n", sqlite3_errmsg(db));
+        return;
+    }
+    sqlite3_finalize(stmt);
+    
+}
+
+//ajouter des maps
+void ajouter_maps(sqlite3 *db, const char *nom, const char *fichier) {
+    char *sql = "INSERT INTO maps (nom, fichier) VALUES (?, ?)";
+    sqlite3_stmt *stmt;
+    int rc = sqlite3_prepare_v2(db, sql, -1, &stmt, 0);
+    if (rc != SQLITE_OK) {
+        fprintf(stderr, "Impossible de préparer la requête: %s\n", sqlite3_errmsg(db));
+        return;
+    }
+    sqlite3_bind_text(stmt, 1, nom, -1, SQLITE_STATIC);
+    sqlite3_bind_text(stmt, 2, fichier, -1, SQLITE_STATIC);
+    rc = sqlite3_step(stmt);
+    if (rc != SQLITE_DONE) {
+        fprintf(stderr, "Impossible d'exécuter la requête: %s\n", sqlite3_errmsg(db));
+        return;
+    }
+    sqlite3_finalize(stmt);
+
+}
+
+//ajouter des objets dans une map
+void ajouter_map_objets(sqlite3 *db, const int map_id, const int objet_id, const char *fichier) {
+    char *sql = "INSERT INTO map_objets (map_id, objet_id, fichier) VALUES (?, ?, ?)";
+    sqlite3_stmt *stmt;
+    int rc = sqlite3_prepare_v2(db, sql, -1, &stmt, 0);
+    if (rc != SQLITE_OK) {
+        fprintf(stderr, "Impossible de préparer la requête: %s\n", sqlite3_errmsg(db));
+        return;
+    }
+    sqlite3_bind_int(stmt, 1, map_id);
+    sqlite3_bind_int(stmt, 2, objet_id);
+    sqlite3_bind_text(stmt, 3, fichier, -1, SQLITE_STATIC);
+    rc = sqlite3_step(stmt);
+    if (rc != SQLITE_DONE) {
+        fprintf(stderr, "Impossible d'exécuter la requête: %s\n", sqlite3_errmsg(db));
+        return;
+    }
+    sqlite3_finalize(stmt);
+}
 
 //ajoute un skin à la liste des skins de joueur
 void ajouter_joueur_skins(sqlite3 *db, const int skin_id) {
@@ -180,4 +238,102 @@ int nombre_parties(sqlite3 *db) {
     return nombre;
 }
 
+//permet d'obtenir l'id d'un obstacle aléatoire
+int get_obstacle(sqlite3 *db){
+    char *sql = "SELECT id FROM objets WHERE class = 'obstacle' ORDER BY RANDOM() LIMIT 1";
+    sqlite3_stmt *stmt;
+    int rc = sqlite3_prepare_v2(db, sql, -1, &stmt, 0);
+    if (rc != SQLITE_OK) {
+        fprintf(stderr, "Impossible de préparer la requête: %s\n", sqlite3_errmsg(db));
+        return -1;
+    }
+    rc = sqlite3_step(stmt);
+    if (rc != SQLITE_ROW) {
+        fprintf(stderr, "Impossible d'exécuter la requête: %s\n", sqlite3_errmsg(db));
+        return -1;
+    }
+    int id = sqlite3_column_int(stmt, 0);
+    sqlite3_finalize(stmt);
+    return id;
+}
+
+//permet d'obtenir l'id d'un véhicule aléatoire
+int get_vehicle(sqlite3 *db){
+    char *sql = "SELECT id FROM objets WHERE class = 'vehicle' ORDER BY RANDOM() LIMIT 1";
+    sqlite3_stmt *stmt;
+    int rc = sqlite3_prepare_v2(db, sql, -1, &stmt, 0);
+    if (rc != SQLITE_OK) {
+        fprintf(stderr, "Impossible de préparer la requête: %s\n", sqlite3_errmsg(db));
+        return -1;
+    }
+    rc = sqlite3_step(stmt);
+    if (rc != SQLITE_ROW) {
+        fprintf(stderr, "Impossible d'exécuter la requête: %s\n", sqlite3_errmsg(db));
+        return -1;
+    }
+    int id = sqlite3_column_int(stmt, 0);
+    sqlite3_finalize(stmt);
+    return id;
+}
+//permet d'obtenir l'id d'un tronc en fonction du score du joueur et de manière aléatoire
+int get_trunk(sqlite3 *db, int score){
+    char *sql = "SELECT id FROM objets WHERE class = 'trunk' AND score <= ? ORDER BY RANDOM() LIMIT 1";
+    sqlite3_stmt *stmt;
+    int rc = sqlite3_prepare_v2(db, sql, -1, &stmt, 0);
+    if (rc != SQLITE_OK) {
+        fprintf(stderr, "Impossible de préparer la requête: %s\n", sqlite3_errmsg(db));
+        return -1;
+    }
+    sqlite3_bind_int(stmt, 1, score);
+    rc = sqlite3_step(stmt);
+    if (rc != SQLITE_ROW) {
+        fprintf(stderr, "Impossible d'exécuter la requête: %s\n", sqlite3_errmsg(db));
+        return -1;
+    }
+    int id = sqlite3_column_int(stmt, 0);
+    sqlite3_finalize(stmt);
+    return id;
+}
+
+//permet de recupérer l'id d'une map grâce à son nom
+int get_map_id(sqlite3 *db, const char *nom) {
+    char *sql = "SELECT id FROM maps WHERE nom = ?";
+    sqlite3_stmt *stmt;
+    int rc = sqlite3_prepare_v2(db, sql, -1, &stmt, 0);
+    if (rc != SQLITE_OK) {
+        fprintf(stderr, "Impossible de préparer la requête: %s\n", sqlite3_errmsg(db));
+        return -1;
+    }
+    sqlite3_bind_text(stmt, 1, nom, -1, SQLITE_STATIC);
+    rc = sqlite3_step(stmt);
+    if (rc != SQLITE_ROW) {
+        fprintf(stderr, "Impossible d'exécuter la requête: %s\n", sqlite3_errmsg(db));
+        return -1;
+    }
+    int id = sqlite3_column_int(stmt, 0);
+    sqlite3_finalize(stmt);
+    return id;
+}
+
+//permet de recupérer le fichier objet grâce à l'id de la map et l'id de l'objet
+char *get_fichier_objet(sqlite3 *db, const int map_id, const int objet_id) {
+    char *sql = "SELECT fichier FROM map_objets WHERE map_id = ? AND objet_id = ?";
+    sqlite3_stmt *stmt;
+    int rc = sqlite3_prepare_v2(db, sql, -1, &stmt, 0);
+    if (rc != SQLITE_OK) {
+        fprintf(stderr, "Impossible de préparer la requête: %s\n", sqlite3_errmsg(db));
+        return NULL;
+    }
+    sqlite3_bind_int(stmt, 1, map_id);
+    sqlite3_bind_int(stmt, 2, objet_id);
+    rc = sqlite3_step(stmt);
+    if (rc != SQLITE_ROW) {
+        fprintf(stderr, "Impossible d'exécuter la requête: %s\n", sqlite3_errmsg(db));
+        return NULL;
+    }
+    const char *fichier = (const char *)sqlite3_column_text(stmt, 0);
+    char *result = strdup(fichier);
+    sqlite3_finalize(stmt);
+    return result;
+}
 
