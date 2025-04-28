@@ -39,6 +39,8 @@ void test_initialiser_base_de_donnees_depuis_fichier() {
     assert(rc == SQLITE_OK);
     rc = sqlite3_step(stmt);
     assert(rc == SQLITE_ROW);
+    sqlite3_finalize(stmt);
+
     sqlite3_close(db);
     printf("Test initialiser_base_de_donnees_depuis_fichier: OK\n");
 }

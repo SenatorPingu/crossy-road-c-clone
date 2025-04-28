@@ -145,6 +145,7 @@ void free_map(map* m){
     for(int i=0; i<LENGTH; i++){
         free_chunk(m->objects[i]);
     }
+    free(m->objects);
 
     //on libère les surfaces et enfin la map
     free(m->surfaces);

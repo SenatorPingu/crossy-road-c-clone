@@ -1,14 +1,17 @@
 # Fichiers
-TARGET = test_data_base map_test regles main
-SRCS = test_data_base.c data_base.c map.c regles.c main.c
+TEST_TARGET = test_data_base
+TARGET = map_test regles
+SRCS = map_test.c data_base.c map.c regles.c
 OBJS = $(SRCS:.c=.o)
 
 # Compilation
 CC = gcc
-CFLAGS = -Wall -Wextra -std=c11 -g
+CFLAGS = -std=gnu11 -Wall -pedantic -O3
 # Dans le fichier fourni par M. Bouthier
 ##CC = clang
 ##CFLAGS = -std=gnu11 -Wall -pedantic -O3
+# Ce qu'on avait mis :
+## -Wall -Wextra -std=c11 -g
 
 # Debug
 CFLAGS  += -g
@@ -43,6 +46,8 @@ test: test_data_base map_test
 	./test_data_base
 	./map_test
 	./regles
+
+openGL: openGL.o
 
 terminal: terminal.c data_base.o map.o regles.o
 	$(CC) $(CFLAGS) -o $@ $^ $(LIBS) -lncurses
