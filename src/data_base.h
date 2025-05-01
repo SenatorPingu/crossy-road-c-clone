@@ -2,7 +2,7 @@
 #define DATA_BASE_H
 #include <sqlite3.h>
 #include <string.h>
-#define FICHIER_SQL "schema.sql"
+#define FICHIER_SQL "db/schema.sql"
 sqlite3* ouvrir_connection(const char* db_name);
 void fermer_connection(sqlite3* db);
 int initialiser_base_de_donnees_depuis_fichier(const char *db_name);
