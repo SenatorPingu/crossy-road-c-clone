@@ -1,11 +1,11 @@
 #include <stdio.h>
 #include <stdlib.h>
-#include "data_base.h"
+#include "../src/data_base.h"
 #include <assert.h>
 #include <sqlite3.h>
 
 //commande prérpocesseur
-#define DB_NAME "test.db"
+#define DB_NAME "db/test.db"
 //on suppose que ouvrir_connection et fermer_connection n'ont pas besoin de test ils sont compris dans initialise
 //permet de creer de reinitialiser la base de donnée entre les testes
 void reinitialiser_base_de_donnees() {
@@ -150,7 +150,7 @@ void test_nombre_parties() {
 #ifndef TESTS_DB
 #define TESTS_DB
 int main() {
-    test_initialiser_base_de_donnees_depuis_fichier(); //MEMORY LEAKS ça fait peur.
+    test_initialiser_base_de_donnees_depuis_fichier();
     test_ajouter_partie();
     test_ajouter_skin();
     test_ajouter_joueur_skins();

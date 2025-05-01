@@ -1,22 +1,21 @@
 # Fichiers
+MAIN_TARGET = main
+MAIN = $(addsuffix .c, $(addprefix $(SRCS_DIR)/, $(MAIN_TARGET)))
+MAIN_OBJS = $(MAIN:.c=.o)
+
 SRCS_DIR = src
-SRCS_TARGETS = data_base map regles main # Ajoutez vos fichiers sources ici !
-SRCS = $(addprefix $(SRCS_DIR)/, $(TARGETS))
-SRCS_OBJS = $(addsuffix .o, $(SRCS_TARGETS))
+SRCS_TARGETS = data_base map regles # Ajoutez vos fichiers sources ici !
+SRCS = $(addsuffix .c, $(addprefix $(SRCS_DIR)/, $(SRCS_TARGETS)))
+SRCS_OBJS = $(SRCS:.c=.o)
 
 TESTS_DIR = tests
 TESTS_TARGETS = test_data_base map_test # Ajoutez vos fichiers tests ici !
-TESTS = $(addprefix $(TESTS_DIR)/, $(TESTS_TARGETS))
-TESTS_OBJS = $(addsuffix .o, $(TESTS_TARGETS))
+TESTS = $(addsuffix .c, $(addprefix $(TESTS_DIR)/, $(TESTS_TARGETS)))
+TESTS_OBJS = $(TESTS:.c=.o)
 
 # Compilation
 CC = gcc
 CFLAGS = -std=gnu11 -Wall -Wextra -pedantic -O3
-# Dans le fichier fourni par M. Bouthier
-##CC = clang
-##CFLAGS = -std=gnu11 -Wall -pedantic -O3
-# Ce qu'on avait mis :
-## -Wall -Wextra -std=c11 -g
 
 # Debug
 CFLAGS  += -g
@@ -25,47 +24,46 @@ LDFLAGS += -fsanitize=address
 
 # Libs
 LIBS = -lsqlite3
+CFLAGS += $(LIBS)
+LDFLAGS += $(LIBS)
 CFLAGS  += $(shell pkg-config --cflags sdl2)
 LDFLAGS += $(shell pkg-config --libs   sdl2)
 CFLAGS  += $(shell pkg-config --cflags SDL2_image)
 LDFLAGS += $(shell pkg-config --libs   SDL2_image)
-# CFLAGS  += $(shell pkg-config --cflags sdl2_gfx)
-# LDFLAGS += $(shell pkg-config --libs   sdl2_gfx)
-# CFLAGS  += $(shell pkg-config --cflags sdl2_mixer)
-# LDFLAGS += $(shell pkg-config --libs   sdl2_mixer)
-# CFLAGS  += $(shell pkg-config --cflags sdl2_ttf)
-# LDFLAGS += $(shell pkg-config --libs   sdl2_ttf)
 
-all: $(SRCS_TARGETS) #$(TESTS_TARGETS)
+# Par défaut
+all: $(MAIN_TARGET) $(TESTS_TARGETS)
 
-$(SRCS_TARGETS): $(SRCS)
+# Main
+$(MAIN_TARGET): $(MAIN_OBJS) $(SRCS_OBJS)
+	$(CC) $^ $(LDFLAGS) -o $@
 
-$(SRCS): $(SRCS_OBJS)
-	$(CC) $^ $(LDFLAGS) -o $@ $(LIBS)
+# Linkage
+$(TESTS_TARGETS): %: $(TESTS_DIR)/%.o $(SRCS_OBJS)
+	$(CC) $^ $(LDFLAGS) -o $@
 
-$(TESTS): $(TESTS_OBJS)
-	$(CC) $^ $(LDFLAGS) -o $@ $(LIBS)
-
-%.o: %.c
+# Compilation - Object files
+$(SRCS_DIR)/%.o: $(SRCS_DIR)/%.c
 	$(CC) $(CFLAGS) -c $< -o $@
 
-	
+$(TESTS_DIR)/%.o: $(TESTS_DIR)/%.c
+	$(CC) $(CFLAGS) -c $< -o $@
 
+# 
 run: main
 	./main
 
-test: $(TESTS)
+test: $(TESTS_TARGETS)
 	$(addprefix ./, $(TESTS_TARGETS))
 
-#openGL: openGL.o
-
 # Résultat du 1er jalon - Laissez cette target toute seule pour le moment - NE PAS L'AJOUTER AU SRCS_TARGETS
-terminal: terminal.c data_base.o map.o regles.o
+terminal: src/terminal.c $(SRCS_OBJS)
 	$(CC) $(CFLAGS) -o $@ $^ $(LIBS) -lncurses
 	./terminal
 
+# Nettoyage
 clean:
-	rm -f $(SRCS_OBJS) $(SRCS_TARGETS) $(TESTS_OBJS) $(TESTS_TARGETS)
+	rm -f $(MAIN_OBJS) $(MAIN_TARGET) $(SRCS_OBJS) $(SRCS_TARGETS) $(TESTS_OBJS) $(TESTS_TARGETS)
 	rm -f terminal
 	rm -f *.exe
 
