@@ -49,9 +49,9 @@ $(SRCS_DIR)/%.o: $(SRCS_DIR)/%.c
 $(TESTS_DIR)/%.o: $(TESTS_DIR)/%.c
 	$(CC) $(CFLAGS) -c $< -o $@
 
-# 
-run: main
-	./main
+# Lancements
+run: $(MAIN_TARGET)
+	$(addprefix ./, $(MAIN_TARGET))
 
 test: $(TESTS_TARGETS)
 	$(addprefix ./, $(TESTS_TARGETS))
@@ -67,4 +67,5 @@ clean:
 	rm -f terminal
 	rm -f *.exe
 
+# PHONY
 .PHONY: all run test clean
