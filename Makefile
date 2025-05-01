@@ -1,12 +1,17 @@
 # Fichiers
-TEST_TARGET = test_data_base
-TARGET = map_test regles
-SRCS = map_test.c data_base.c map.c regles.c
-OBJS = $(SRCS:.c=.o)
+SRCS_DIR = src
+SRCS_TARGETS = data_base map regles main # Ajoutez vos fichiers sources ici !
+SRCS = $(addprefix $(SRCS_DIR)/, $(TARGETS))
+SRCS_OBJS = $(SRCS:.c=.o)
+
+TESTS_DIR = tests
+TESTS_TARGETS = test_data_base map_test # Ajoutez vos fichiers tests ici !
+TESTS = $(addprefix $(TESTS_DIR)/, $(TESTS_TARGETS))
+TESTS_OBJS = $(TESTS:.c=o)
 
 # Compilation
 CC = gcc
-CFLAGS = -std=gnu11 -Wall -pedantic -O3
+CFLAGS = -std=gnu11 -Wall -Wextra -pedantic -O3
 # Dans le fichier fourni par M. Bouthier
 ##CC = clang
 ##CFLAGS = -std=gnu11 -Wall -pedantic -O3
@@ -42,20 +47,21 @@ $(TARGET): $(OBJS)
 run: main
 	./main
 
-test: test_data_base map_test
+test: $(TESTS)
 	./test_data_base
 	./map_test
 	./regles
 
 openGL: openGL.o
 
+# Résultat du 1er jalon - Laissez seul le terminal
 terminal: terminal.c data_base.o map.o regles.o
 	$(CC) $(CFLAGS) -o $@ $^ $(LIBS) -lncurses
 	./terminal
 
 clean:
-	rm -f $(OBJS) $(TARGET)
+	rm -f $(SRCS_OBJS) $(SRCS_TARGETS) $(TESTS_OBJS) $(TESTS_TARGETS)
 	rm -f terminal
-	rm -f *.exe *.o
+	rm -f *.exe
 
 .PHONY: all clean run
