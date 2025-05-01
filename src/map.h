@@ -19,7 +19,7 @@ typedef struct chunk{
 //utilisé pour décrire la map 
 typedef struct map {
     int* surfaces;
-    chunk** objects; 
+    chunk** objects;
     coord player;
     int offset_chunk;
 }map;

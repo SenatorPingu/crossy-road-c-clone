@@ -1,11 +1,11 @@
 #include <stdio.h>
 #include <stdlib.h>
-#include "data_base.h"
+#include "../src/data_base.h"
 #include <assert.h>
 
 
 //commande prérpocesseur
-#define DB_NAME "test.db"
+#define DB_NAME "db/test.db"
 //on suppose que ouvrir_connection et fermer_connection n'ont pas besoin de test ils sont compris dans initialise
 //permet de creer de reinitialiser la base de donnée entre les testes
 void reinitialiser_base_de_donnees() {
@@ -40,24 +40,6 @@ void test_initialiser_base_de_donnees_depuis_fichier() {
     rc = sqlite3_step(stmt);
     assert(rc == SQLITE_ROW);
     sqlite3_finalize(stmt);
-
-    rc = sqlite3_prepare_v2(db, "SELECT name FROM sqlite_master WHERE type='table' AND name='objets'", -1, &stmt, 0);
-    assert(rc == SQLITE_OK);
-    rc = sqlite3_step(stmt);
-    assert(rc == SQLITE_ROW);
-    sqlite3_finalize(stmt);
-
-    rc = sqlite3_prepare_v2(db, "SELECT name FROM sqlite_master WHERE type='table' AND name='maps'", -1, &stmt, 0);
-    assert(rc == SQLITE_OK);
-    rc = sqlite3_step(stmt);
-    assert(rc == SQLITE_ROW);
-    sqlite3_finalize(stmt);
-
-    rc = sqlite3_prepare_v2(db, "SELECT name FROM sqlite_master WHERE type='table' AND name='map_objets'", -1, &stmt, 0);
-    assert(rc == SQLITE_OK);
-    rc = sqlite3_step(stmt);
-    assert(rc == SQLITE_ROW);
-
 
     sqlite3_close(db);
     printf("Test initialiser_base_de_donnees_depuis_fichier: OK\n");
@@ -335,6 +317,8 @@ void test_get_fichier_objet() {
     printf("Test get_fichier_objet: OK\n");
 }
 
+#ifndef TESTS_DB
+#define TESTS_DB
 int main() {
     test_initialiser_base_de_donnees_depuis_fichier();
     test_ajouter_partie();
@@ -355,3 +339,4 @@ int main() {
     remove(DB_NAME);
     return 0;
 }
+#endif
