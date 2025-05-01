@@ -2,12 +2,12 @@
 SRCS_DIR = src
 SRCS_TARGETS = data_base map regles main # Ajoutez vos fichiers sources ici !
 SRCS = $(addprefix $(SRCS_DIR)/, $(TARGETS))
-SRCS_OBJS = $(SRCS:.c=.o)
+SRCS_OBJS = $(addsuffix .o, $(SRCS_TARGETS))
 
 TESTS_DIR = tests
 TESTS_TARGETS = test_data_base map_test # Ajoutez vos fichiers tests ici !
 TESTS = $(addprefix $(TESTS_DIR)/, $(TESTS_TARGETS))
-TESTS_OBJS = $(TESTS:.c=o)
+TESTS_OBJS = $(addsuffix .o, $(TESTS_TARGETS))
 
 # Compilation
 CC = gcc
@@ -36,25 +36,30 @@ LDFLAGS += $(shell pkg-config --libs   SDL2_image)
 # CFLAGS  += $(shell pkg-config --cflags sdl2_ttf)
 # LDFLAGS += $(shell pkg-config --libs   sdl2_ttf)
 
-all: $(TARGET)
+all: $(SRCS_TARGETS) #$(TESTS_TARGETS)
 
-$(TARGET): $(OBJS)
+$(SRCS_TARGETS): $(SRCS)
+
+$(SRCS): $(SRCS_OBJS)
+	$(CC) $^ $(LDFLAGS) -o $@ $(LIBS)
+
+$(TESTS): $(TESTS_OBJS)
 	$(CC) $^ $(LDFLAGS) -o $@ $(LIBS)
 
 %.o: %.c
-	$(CC) $(CFLAGS) -c $< -o $@ $(LIBS)
+	$(CC) $(CFLAGS) -c $< -o $@
+
+	
 
 run: main
 	./main
 
 test: $(TESTS)
-	./test_data_base
-	./map_test
-	./regles
+	$(addprefix ./, $(TESTS_TARGETS))
 
-openGL: openGL.o
+#openGL: openGL.o
 
-# Résultat du 1er jalon - Laissez seul le terminal
+# Résultat du 1er jalon - Laissez cette target toute seule pour le moment - NE PAS L'AJOUTER AU SRCS_TARGETS
 terminal: terminal.c data_base.o map.o regles.o
 	$(CC) $(CFLAGS) -o $@ $^ $(LIBS) -lncurses
 	./terminal
@@ -64,4 +69,4 @@ clean:
 	rm -f terminal
 	rm -f *.exe
 
-.PHONY: all clean run
+.PHONY: all run test clean
