@@ -53,6 +53,7 @@ cmake_install.cmake
 *.i*86
 *.x86_64
 *.hex
+main
 test_data_base
 map_test
 regles

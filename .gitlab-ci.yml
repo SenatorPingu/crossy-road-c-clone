@@ -22,12 +22,11 @@ build:
   stage: build
   script:
     - echo "Compilation du code et des tests..."
-    - gcc -c data_base.c -o data_base.o
-    - gcc -c test_data_base.c -o test_data_base.o
-    - gcc test_data_base.o data_base.o -o test_executable -lsqlite3
+    - make all
   artifacts:
     paths:
-      - test_executable
+      - test_data_base
+      - map_test
     expire_in: 1 hour
 
 # Exécution des tests
@@ -35,6 +34,8 @@ test:
   stage: test
   script:
     - echo "Exécution des tests de base de données..."
-    - ./test_executable
+    - ./test_data_base
+    - echo "Exécution des tests de map..."
+    - ./map_test
   dependencies:
     - build

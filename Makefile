@@ -54,7 +54,7 @@ run: $(MAIN_TARGET)
 	$(addprefix ./, $(MAIN_TARGET))
 
 test: $(TESTS_TARGETS)
-	$(addprefix ./, $(TESTS_TARGETS))
+	$(addsuffix ;, $(addprefix ./, $(TESTS_TARGETS)))
 
 # Résultat du 1er jalon - Laissez cette target toute seule pour le moment - NE PAS L'AJOUTER AU SRCS_TARGETS
 terminal: src/terminal.c $(SRCS_OBJS)
