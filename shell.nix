@@ -14,6 +14,13 @@ pkgs.mkShell {
     # Debugging tools
     gdb
     valgrind
+
+    # SDL
+    SDL2
+    SDL2.dev
+    SDL2_image
+    SDL2_ttf
+    pkg-config
   ];
   
   shellHook = ''
