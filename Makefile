@@ -1,34 +1,71 @@
+# Fichiers
+MAIN_TARGET = main
+MAIN = $(addsuffix .c, $(addprefix $(SRCS_DIR)/, $(MAIN_TARGET)))
+MAIN_OBJS = $(MAIN:.c=.o)
+
+SRCS_DIR = src
+SRCS_TARGETS = data_base map regles # Ajoutez vos fichiers sources ici !
+SRCS = $(addsuffix .c, $(addprefix $(SRCS_DIR)/, $(SRCS_TARGETS)))
+SRCS_OBJS = $(SRCS:.c=.o)
+
+TESTS_DIR = tests
+TESTS_TARGETS = test_data_base map_test # Ajoutez vos fichiers tests ici !
+TESTS = $(addsuffix .c, $(addprefix $(TESTS_DIR)/, $(TESTS_TARGETS)))
+TESTS_OBJS = $(TESTS:.c=.o)
+
+# Compilation
 CC = gcc
-CFLAGS = -Wall -Wextra -std=c11 -g
-TARGET = test_data_base map_test regles
-SRC = test_data_base.c data_base.c map.c regles.c
-OBJS = $(SRC:.c=.o)
+CFLAGS = -std=gnu11 -Wall -Wextra -pedantic -O3
+
+# Debug
+CFLAGS  += -g
+CFLAGS  += -fsanitize=address -fno-omit-frame-pointer
+LDFLAGS += -fsanitize=address
+
+# Libs
 LIBS = -lsqlite3
+CFLAGS += $(LIBS)
+LDFLAGS += $(LIBS)
+CFLAGS  += $(shell pkg-config --cflags sdl2)
+LDFLAGS += $(shell pkg-config --libs   sdl2)
+CFLAGS  += $(shell pkg-config --cflags SDL2_image)
+LDFLAGS += $(shell pkg-config --libs   SDL2_image)
 
-all: test_data_base map_test regles
+# Par défaut
+all: $(MAIN_TARGET) $(TESTS_TARGETS)
 
-test: test_data_base map_test
-	./test_data_base
-	./map_test
-	./regles
+# Main
+$(MAIN_TARGET): $(MAIN_OBJS) $(SRCS_OBJS)
+	$(CC) $^ $(LDFLAGS) -o $@
 
-test_data_base: test_data_base.c data_base.c
-	$(CC) $(CFLAGS) -o $@ $^ $(LIBS)
+# Linkage
+$(TESTS_TARGETS): %: $(TESTS_DIR)/%.o $(SRCS_OBJS)
+	$(CC) $^ $(LDFLAGS) -o $@
 
-map_test: map_test.c map.c
-	$(CC) $(CFLAGS) -o $@ $^ $(LIBS)
-
-%.o: %.c
+# Compilation - Object files
+$(SRCS_DIR)/%.o: $(SRCS_DIR)/%.c
 	$(CC) $(CFLAGS) -c $< -o $@
 
-regles: regles.o map.o
-	$(CC) $(CFLAGS) -o $@ $^
+$(TESTS_DIR)/%.o: $(TESTS_DIR)/%.c
+	$(CC) $(CFLAGS) -c $< -o $@
 
+# Lancements
+run: $(MAIN_TARGET)
+	$(addprefix ./, $(MAIN_TARGET))
+
+test: $(TESTS_TARGETS)
+	$(addsuffix ;, $(addprefix ./, $(TESTS_TARGETS)))
+
+# Résultat du 1er jalon - Laissez cette target toute seule pour le moment - NE PAS L'AJOUTER AU SRCS_TARGETS
+terminal: src/terminal.c $(SRCS_OBJS)
+	$(CC) $(CFLAGS) -o $@ $^ $(LIBS) -lncurses
+	./terminal
+
+# Nettoyage
 clean:
-	rm $(OBJS)
-	rm $(TARGET)
-	rm *.o
-	rm *.exe
+	rm -f $(MAIN_OBJS) $(MAIN_TARGET) $(SRCS_OBJS) $(SRCS_TARGETS) $(TESTS_OBJS) $(TESTS_TARGETS)
+	rm -f terminal
+	rm -f *.exe
 
-.PHONY: all clean run
-
+# PHONY
+.PHONY: all run test clean
