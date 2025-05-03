@@ -1,0 +1,26 @@
+#ifndef DATA_BASE_H
+#define DATA_BASE_H
+#include <sqlite3.h>
+#include <string.h>
+#define FICHIER_SQL "db/schema.sql"
+sqlite3* ouvrir_connection(const char* db_name);
+void fermer_connection(sqlite3* db);
+int initialiser_base_de_donnees_depuis_fichier(const char *db_name);
+void ajouter_partie(sqlite3 *db, const int score, const int argent_gagne);
+void ajouter_maps(sqlite3 *db, const char *nom, const char *fichier);
+void ajouter_objets(sqlite3 *db, const char *nom, const char *class);
+void ajouter_map_objets(sqlite3 *db, int map_id, int objet_id, const char *fichier);
+void ajouter_skin(sqlite3 *db, const char *nom, const int prix, const char *fichier);
+void ajouter_joueur_skins(sqlite3 *db, const int skin_id);
+int argent_joueur(sqlite3 *db);
+int meilleur_score(sqlite3 *db);
+int nombre_parties(sqlite3 *db);
+int get_map_id(sqlite3 *db, const char *nom);
+char *get_fichier_objet(sqlite3 *db, const int map_id, const int objet_id);
+int get_obstacle(sqlite3 *db);
+int get_vehicle(sqlite3 *db);
+int get_trunk(sqlite3 *db, int score);
+#endif
+
+
+
