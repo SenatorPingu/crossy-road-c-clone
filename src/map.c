@@ -108,7 +108,12 @@ map* init_map(){
 }
 
 void one_roll(map* m) {
-    chunk* c = generate_chunk();
+    int new_surface = rand()%4;
+    for(int i=0; i<LENGTH-1; i++){
+        m->surfaces[i] = m->surfaces[i+1];
+    }
+    m->surfaces[LENGTH-1] = new_surface;
+    chunk* c = generate_chunk(new_surface);
     free_chunk(m->chunks[0]);
     for (int i = 0; i < LENGTH - 1; i++)
     {
