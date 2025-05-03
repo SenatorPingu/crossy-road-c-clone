@@ -43,7 +43,7 @@ chunk* generate_chunk(int surface){
 
     //placement des items
     place_items(objects,true,surface);
-    place_items(powerups,false);
+    place_items(powerups,false,surface);
 
     //initialisation aléatoire
     init_seed();
