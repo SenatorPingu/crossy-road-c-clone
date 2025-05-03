@@ -11,6 +11,14 @@ SDL_GLContext openGLContext;
 const int WIDTH = 1280;
 const int HEIGHT = 720;
 
+// Secondaire
+void openGL_info(void) {
+    printf("Vendor : %s\n", glGetString(GL_VENDOR));
+    printf("Renderer : %s\n", glGetString(GL_RENDERER));
+    printf("Version : %s\n", glGetString(GL_VERSION));
+    printf("Shading Language : %s\n", glGetString(GL_SHADING_LANGUAGE_VERSION));
+}
+
 //// Main ////
 int main() {
     /// Initialisation SDL ///
@@ -43,6 +51,14 @@ int main() {
         SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "Error in openGL context creation: %s", SDL_GetError());
         exit(-1);
     }
+
+    // Initialisation de glad 2 (gl)
+    if (!gladLoadGL((GLADloadfunc) SDL_GL_GetProcAddress)) { // Je suis pas sûr de cette fonction de chargement
+        SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "Error in glad 2 init: %s", SDL_GetError());
+        exit(-1);
+    }
+
+    openGL_info(); // Temporaire
 
     // SDL_Renderer *renderer;
     // renderer = SDL_CreateRenderer(window, -1, SDL_RENDERER_ACCELERATED);
@@ -85,6 +101,7 @@ int main() {
     }
 
     // Zone de libération mémoire avant clôture
+    SDL_GL_DeleteContext(openGLContext);
     SDL_DestroyWindow(window);
 
     return 0;
