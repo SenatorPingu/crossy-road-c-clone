@@ -23,10 +23,10 @@ typedef struct map {
 }map;
 
 //position les items au hasard
-void place_items(int* line, bool obstacle);
+void place_items(int* line, bool obstacle, int surface);
 
 //génère un chunk de manière purement aléatoire
-chunk* generate_chunk();
+chunk* generate_chunk(int surface);
 
 //permet de créer les chunks de base pour commencer
 chunk** init_chunks();

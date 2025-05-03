@@ -11,12 +11,12 @@ void init_seed(){
     }
 }
 
-void place_items(int* line, bool obstacle){
+void place_items(int* line, bool obstacle,int surface){
     //initialisation de la seed
     init_seed();
 
     //on place des obstacles (voiture, arbre, )
-    if(obstacle){
+    if(obstacle && surface != RAILS){
         for(int i=0; i<WIDTH; i++){
             int place = rand()%100;
             if(place<PROBA_OBSTACLES && i != FORBIDDEN_INDEX){
@@ -33,7 +33,7 @@ void place_items(int* line, bool obstacle){
     }
 }
 
-chunk* generate_chunk(){
+chunk* generate_chunk(int surface){
     //on alloue la mémoire pour les composantes du chunk
     int* objects = calloc(WIDTH,sizeof(int));
     int* powerups = calloc(WIDTH,sizeof(int));
@@ -42,7 +42,7 @@ chunk* generate_chunk(){
     chunk* c = malloc(sizeof(chunk));
 
     //placement des items
-    place_items(objects,true);
+    place_items(objects,true,surface);
     place_items(powerups,false);
 
     //initialisation aléatoire
@@ -50,8 +50,18 @@ chunk* generate_chunk(){
     //direction aléatoire de déplacement (vitesse négative ou positive)
     int sign = (rand()%2 == 0) ? -1 : 1;
     //vitesse aléatoire entre 0 et 9
-    int velocity = sign*rand()%MAX_VELOCITY;
-
+    
+    int velocity;
+    if(surface == RAILS){
+        velocity = 9;
+    }else if(surface == RIVER){
+        //vitesse max plus faible si c'est une rivière
+        velocity = sign*rand()%3;
+    }else if(surface== LAWN){
+        velocity = 0;
+    }else{
+        velocity = sign*rand()%MAX_VELOCITY;
+    }
     //ajout dans le chunk
     c->objects = objects;
     c->powerups = powerups;
@@ -59,12 +69,12 @@ chunk* generate_chunk(){
     return c;
 }
 
-chunk** init_chunks(){
+chunk** init_chunks(int *surfaces){
     //on alloue le bon nombre de chunks
     chunk** chunks = malloc(LENGTH*sizeof(chunk*));
     for(int i=0; i<LENGTH; i++){
         //on génère chaque chunk
-        chunks[i] = generate_chunk(); 
+        chunks[i] = generate_chunk(surfaces[i]); 
     }
     return chunks;
 }
@@ -83,8 +93,9 @@ int* init_surfaces(){
 
 map* init_map(){
     //initialisation des composantes grâce aux fonctions auxiliaires 
-    chunk** chunks = init_chunks();
     int* surfaces = init_surfaces();
+    chunk** chunks = init_chunks(surfaces);
+    
     //allocation mémoire de la map
     map* m = malloc(sizeof(map));
     
