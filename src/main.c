@@ -18,7 +18,7 @@ GLuint vertexBufferObject = 0;
 
 void VertexSpecification(void) {
     // CPU
-    const GLfloat vertexPosition[9] = {
+    const GLfloat vertexPosition[] = {
         //x      y      z
         -0.8f, -0.8f,  0.0f, // Vertex 1
          0.8f, -0.8f,  0.0f, // Vertex 2
@@ -32,7 +32,7 @@ void VertexSpecification(void) {
     // Génération du Vertex Buffer Object (VBO)
     glGenBuffers(1, &vertexBufferObject);
     glBindBuffer(GL_ARRAY_BUFFER, vertexBufferObject);
-    glBufferData(GL_ARRAY_BUFFER, 9 * sizeof(GLfloat), vertexPosition, GL_STATIC_DRAW);
+    glBufferData(GL_ARRAY_BUFFER, sizeof(vertexPosition), vertexPosition, GL_STATIC_DRAW);
 
     glEnableVertexAttribArray(0);
     glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 0, NULL);
@@ -40,8 +40,72 @@ void VertexSpecification(void) {
     glDisableVertexAttribArray(0);
 }
 
-void CreateGraphicsPipeline(void) {
+// Program Object (Shaders)
+GLuint graphicsPipelineShaderProgram = 0;
 
+const char *vertexShaderSource =
+    "#version 410 core\n"
+    "in vec4 pos;\n"
+    "void main(void)\n"
+    "{\n"
+    "   gl_Position = vec4(pos.x, pos.y, pos.z, 1.0);\n"
+    "}\n";
+
+const char *fragmentShaderSource =
+    "#version 410 core\n"
+    "out vec4 color;\n"
+    "void main(void)\n"
+    "{\n"
+    "   color = vec4(1.0f, 0.1f, 0.0f, 1.0f);\n"
+    "}\n";
+
+GLuint CompileShader(GLuint type, const char* source) {
+    GLuint shaderObject;
+    
+    if (type == GL_VERTEX_SHADER) {
+        shaderObject = glCreateShader(GL_VERTEX_SHADER);
+    } else if (type == GL_FRAGMENT_SHADER) {
+        shaderObject = glCreateShader(GL_FRAGMENT_SHADER);
+    } else {
+        // Cas supplémentaire
+        SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "Error in CompileShader with invalid type : %s", SDL_GetError());
+        exit(-1);
+    }
+
+    glShaderSource(shaderObject, 1, &source, NULL);
+    glCompileShader(shaderObject);
+
+    int success;
+    glGetShaderiv(shaderObject, GL_COMPILE_STATUS, &success);
+    if (!success) {
+        SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "Error in shaderObject compilation: %s", SDL_GetError());
+        exit(-1);
+    }
+
+    return shaderObject;
+}
+
+GLuint CreateShaderProgram(const char* vertexshaderSource, const char* fragmentshaderSource) {
+    GLuint programObject = glCreateProgram();
+
+    GLuint vertexShader = CompileShader(GL_VERTEX_SHADER, vertexshaderSource);
+    GLuint fragmentShader = CompileShader(GL_FRAGMENT_SHADER, fragmentshaderSource);
+
+    glAttachShader(programObject, vertexShader);
+    glAttachShader(programObject, fragmentShader);
+    glLinkProgram(programObject);
+
+    // Validation
+    glValidateProgram(programObject);
+
+    // Suppression - Libération
+    // glDetachShader, glDeleteShader
+
+    return programObject;
+}
+
+void CreateGraphicsPipeline(void) {
+    graphicsPipelineShaderProgram = CreateShaderProgram(vertexShaderSource, fragmentShaderSource);
 }
 
 // Secondaire
