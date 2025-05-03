@@ -1,4 +1,4 @@
-#include "map.h"
+#include "../src/map.h"
 
 #ifndef TEST
 #define TEST
