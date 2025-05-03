@@ -5,11 +5,44 @@
 
 //// Mise en place ////
 
-// Fenêtre
+// Fenêtre & OpenGL
 SDL_Window *window;
 SDL_GLContext openGLContext;
 const int WIDTH = 1280;
 const int HEIGHT = 720;
+
+// Vertex Array Object (VAO)
+GLuint vertexArrayObject = 0;
+// Vertex Buffer Object (VBO)
+GLuint vertexBufferObject = 0;
+
+void VertexSpecification(void) {
+    // CPU
+    const GLfloat vertexPosition[9] = {
+        //x      y      z
+        -0.8f, -0.8f,  0.0f, // Vertex 1
+         0.8f, -0.8f,  0.0f, // Vertex 2
+         0.0f,  0.8f,  0.0f  // Vertex 3
+    };
+
+    // GPU
+    glGenVertexArrays(1, &vertexArrayObject);
+    glBindVertexArray(vertexArrayObject);
+
+    // Génération du Vertex Buffer Object (VBO)
+    glGenBuffers(1, &vertexBufferObject);
+    glBindBuffer(GL_ARRAY_BUFFER, vertexBufferObject);
+    glBufferData(GL_ARRAY_BUFFER, 9 * sizeof(GLfloat), vertexPosition, GL_STATIC_DRAW);
+
+    glEnableVertexAttribArray(0);
+    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 0, NULL);
+    glBindVertexArray(0);
+    glDisableVertexAttribArray(0);
+}
+
+void CreateGraphicsPipeline(void) {
+
+}
 
 // Secondaire
 void openGL_info(void) {
@@ -20,13 +53,13 @@ void openGL_info(void) {
 }
 
 //// Main ////
-int main() {
+int main(void) {
     /// Initialisation SDL ///
     if (SDL_Init(SDL_INIT_EVERYTHING)) {
         SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "Error in init: %s", SDL_GetError());
         exit(-1);
     }
-    atexit(SDL_Quit);
+    // atexit(SDL_Quit);
 
     // Configuration des attributs OpenGL
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 4);
@@ -67,6 +100,12 @@ int main() {
     //     exit(-1);
     // }
 
+    /// VertexSpecification ///
+    VertexSpecification();
+
+    /// CreateGraphicsPipeline ///
+    CreateGraphicsPipeline();
+
     /// Boucle d'événement ///
     SDL_Event event;
     int running = 1;
@@ -78,13 +117,15 @@ int main() {
                 running = 0;
                 break;
             case SDL_KEYDOWN:
-                switch (event.key.keysym.sym) {
-                case SDLK_DOWN:
-                    printf("Hi key down was pressed\n");
+                if (!event.key.repeat) {
+                    switch (event.key.keysym.sym) {
+                    case SDLK_DOWN:
+                        printf("Hi key down was pressed\n");
+                        break;
+                    }
                     break;
                 }
-                break;
-            
+                
             /// Gestion des autres événements ///
             default:
                 break;
@@ -97,12 +138,12 @@ int main() {
 
         /// Rendu graphique ///
         SDL_GL_SwapWindow(window);
-
     }
 
     // Zone de libération mémoire avant clôture
     SDL_GL_DeleteContext(openGLContext);
     SDL_DestroyWindow(window);
+    SDL_Quit();
 
     return 0;
 }
