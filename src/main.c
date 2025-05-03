@@ -2,6 +2,10 @@
 #include <SDL2/SDL_image.h>
 #include <stdio.h>
 #include "gl.h"
+/* Note pour le groupe :
+Mis à part les commentaires qui sont en français,
+les noms de fonctions seront en anglais par cohérence avec
+les fonctions SDL qui le sont aussi et les tutoriels suivis */
 
 //// Mise en place ////
 
