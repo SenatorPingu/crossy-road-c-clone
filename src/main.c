@@ -108,6 +108,33 @@ void CreateGraphicsPipeline(void) {
     graphicsPipelineShaderProgram = CreateShaderProgram(vertexShaderSource, fragmentShaderSource);
 }
 
+void PreDraw(void) {
+    glDisable(GL_DEPTH_TEST);
+    glDisable(GL_CULL_FACE);
+
+    glViewport(0, 0, WIDTH, HEIGHT);
+    glClearColor(0.1f, 1.f, 0.5f, 1.f);
+
+    glClear(GL_DEPTH_BUFFER_BIT | GL_COLOR_BUFFER_BIT); // Réinitialisation écran
+
+    glUseProgram(graphicsPipelineShaderProgram);
+}
+
+void Draw(void) {
+    glBindVertexArray(vertexArrayObject);
+    glBindBuffer(GL_ARRAY_BUFFER, vertexBufferObject);
+
+    glDrawArrays(GL_TRIANGLES, 0, 3);
+}
+
+void CR_Rendering(void) {
+    PreDraw();
+    Draw();
+
+    // Mise à jour de l'écran
+    SDL_GL_SwapWindow(window);
+}
+
 // Secondaire
 void openGL_info(void) {
     printf("Vendor : %s\n", glGetString(GL_VENDOR));
@@ -201,7 +228,7 @@ int main(void) {
         /// Changement des états du jeu ///
 
         /// Rendu graphique ///
-        SDL_GL_SwapWindow(window);
+        CR_Rendering();
     }
 
     // Zone de libération mémoire avant clôture
