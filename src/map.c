@@ -100,7 +100,7 @@ map* init_map(){
     map* m = malloc(sizeof(map));
     
     //ajout des valeurs
-    m->chunks = chunks;
+    m->objects = chunks;
     m->player = START;  //constante définie dans map.h
     m->surfaces = surfaces;
 
@@ -114,12 +114,12 @@ void one_roll(map* m) {
     }
     m->surfaces[LENGTH-1] = new_surface;
     chunk* c = generate_chunk(new_surface);
-    free_chunk(m->chunks[0]);
+    free_chunk(m->objects[0]);
     for (int i = 0; i < LENGTH - 1; i++)
     {
-        m->chunks[i] = m->chunks[i + 1];
+        m->objects[i] = m->objects[i + 1];
     }
-    m->chunks[LENGTH - 1] = c;
+    m->objects[LENGTH - 1] = c;
 }
 
 //fonction auxiliaire pour afficher un tableau d'int (int*)
@@ -145,7 +145,7 @@ void print_map(map* m){
     printf("player : {%d,%d}\n",m->player.x,m->player.y);
     printf("chunks : \n");
     for(int i=0; i<LENGTH; i++){
-        print_chunk(m->chunks[i]);
+        print_chunk(m->objects[i]);
     }
 }
 
@@ -155,15 +155,23 @@ void free_chunk(chunk* c){
     free(c);
 }
 
+void move_objects_chunk(chunk *c){}
+
+void move_objects(map *m){
+    for(int i=0; i<LENGTH; i++){
+        move_objects_chunk(m->objects[i]);
+    }
+}
+
 void free_map(map* m){
 
     //on parcourt les chunks pour les libérer un à un
     for(int i=0; i<LENGTH; i++){
-        free_chunk(m->chunks[i]);
+        free_chunk(m->objects[i]);
     }
 
     //libération des chunks
-    free(m->chunks);
+    free(m->objects);
 
     //on libère les surfaces et enfin la map
     free(m->surfaces);

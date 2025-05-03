@@ -5,7 +5,8 @@
 int main(void){
 
     //test de création de chunk
-    chunk* c = generate_chunk();
+    int surface = 2;
+    chunk* c = generate_chunk(surface);
     print_chunk(c);
 
     //test de création de map
