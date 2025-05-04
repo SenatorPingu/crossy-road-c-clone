@@ -3,7 +3,7 @@
 #include <stdio.h>
 #include <stdbool.h>
 #include "conventions.h"
-
+#include "data_base.h"
 
 //un chunk contient un tableau qui donne les types d'objets et leur
 // emplacements sur la ligne la vitesse en vigueur sur la ligne 
@@ -23,10 +23,10 @@ typedef struct map {
 }map;
 
 //position les items au hasard
-void place_items(int* line, bool obstacle, int surface);
+void place_items(int* line, bool obstacle, int surface, int score);
 
 //génère un chunk de manière purement aléatoire
-chunk* generate_chunk(int surface);
+chunk* generate_chunk(int surface, int score);
 
 //permet de créer les chunks de base pour commencer
 chunk** init_chunks(int *surface);
@@ -38,13 +38,13 @@ int* init_surfaces();
 map* init_map();
 
 //effectue le roulement d'un chunk sur la map
-void one_roll(map* m);
+void one_roll(map* m, int score);
 
 //déplace tous les objets sur un chunk
-void move_objects_chunk(chunk* c, int surface);
+void move_objects_chunk(chunk* c, int surface, int score);
 
 //déplace tous les objets mouvants de la map suivant leur vitesse (troncs, véhicules, train)
-void move_objects(map* m);
+void move_objects(map* m, int score);
 
 //affiche un chunk
 void print_chunk(chunk* c);
