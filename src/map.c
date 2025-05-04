@@ -11,6 +11,7 @@ void init_seed(){
     }
 }
 
+//place les items selon qu'ils sont des obstacles ou des powerups, suivant surface
 void place_items(int* line, bool obstacle,int surface){
     //initialisation de la seed
     init_seed();
@@ -33,6 +34,7 @@ void place_items(int* line, bool obstacle,int surface){
     }
 }
 
+//génère un chunk suivant une surface 
 chunk* generate_chunk(int surface){
     //on alloue la mémoire pour les composantes du chunk
     int* objects = calloc(WIDTH,sizeof(int));
@@ -69,6 +71,7 @@ chunk* generate_chunk(int surface){
     return c;
 }
 
+//initialise les chunks
 chunk** init_chunks(int *surfaces){
     //on alloue le bon nombre de chunks
     chunk** chunks = malloc(LENGTH*sizeof(chunk*));
@@ -79,6 +82,7 @@ chunk** init_chunks(int *surfaces){
     return chunks;
 }
 
+//initialise les surfaces
 int* init_surfaces(){
     //initialisation de la seed
     init_seed();
@@ -91,6 +95,7 @@ int* init_surfaces(){
     return surfaces;
 }
 
+//initialise la map
 map* init_map(){
     //initialisation des composantes grâce aux fonctions auxiliaires 
     int* surfaces = init_surfaces();
@@ -107,13 +112,20 @@ map* init_map(){
     return m;
 }
 
+//effectue un roulement de chunk sur la map
 void one_roll(map* m) {
+    //génération d'une nouvelle surface
     int new_surface = rand()%4;
+    //roulement des surfaces
     for(int i=0; i<LENGTH-1; i++){
         m->surfaces[i] = m->surfaces[i+1];
     }
     m->surfaces[LENGTH-1] = new_surface;
+
+    //génération du nouveau chunk
     chunk* c = generate_chunk(new_surface);
+
+    //roulement des chunks
     free_chunk(m->objects[0]);
     for (int i = 0; i < LENGTH - 1; i++)
     {
@@ -131,30 +143,7 @@ void print_array(int* arr, int len){
     printf("%d]\n",arr[len-1]);
 }
 
-void print_chunk(chunk* c){
-    printf("objects  : ");
-    print_array(c->objects,WIDTH);
-    printf("powerups : ");
-    print_array(c->powerups,WIDTH);
-    printf("velocity : %d\n", c->velocity);
-}
-
-void print_map(map* m){
-    printf("surfaces : ");
-    print_array(m->surfaces,LENGTH);
-    printf("player : {%d,%d}\n",m->player.x,m->player.y);
-    printf("chunks : \n");
-    for(int i=0; i<LENGTH; i++){
-        print_chunk(m->objects[i]);
-    }
-}
-
-void free_chunk(chunk* c){
-    free(c->objects);
-    free(c->powerups);
-    free(c);
-}
-
+//fonction valeur absolue
 int abs(int x){
     if(x>=0){
         return x;
@@ -162,6 +151,7 @@ int abs(int x){
     return -x;
 }
 
+//déplace les objets sur un chunk
 void move_objects_chunk(chunk *c, int surface){
     //initialisation aléatoire
     init_seed();
@@ -205,12 +195,43 @@ void move_objects_chunk(chunk *c, int surface){
     
 }
 
+//déplace les objets 
 void move_objects(map *m){
+    //on bouge les objets de chaque chunk
     for(int i=0; i<LENGTH; i++){
         move_objects_chunk(m->objects[i],m->surfaces[i]);
     }
 }
 
+//affiche un chunk
+void print_chunk(chunk* c){
+    printf("objects  : ");
+    print_array(c->objects,WIDTH);
+    printf("powerups : ");
+    print_array(c->powerups,WIDTH);
+    printf("velocity : %d\n", c->velocity);
+}
+
+//affiche la map
+void print_map(map* m){
+    printf("surfaces : ");
+    print_array(m->surfaces,LENGTH);
+    printf("player : {%d,%d}\n",m->player.x,m->player.y);
+    printf("chunks : \n");
+    for(int i=0; i<LENGTH; i++){
+        print_chunk(m->objects[i]);
+    }
+}
+
+
+//libère un chunk
+void free_chunk(chunk* c){
+    free(c->objects);
+    free(c->powerups);
+    free(c);
+}
+
+//libère la map
 void free_map(map* m){
 
     //on parcourt les chunks pour les libérer un à un

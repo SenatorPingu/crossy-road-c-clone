@@ -5,8 +5,8 @@
 #include "conventions.h"
 
 
-//un chunk contient un tableau qui donne les types d'objets et leur emplacements sur la ligne
-// la vitesse en vigueur sur la ligne 
+//un chunk contient un tableau qui donne les types d'objets et leur
+// emplacements sur la ligne la vitesse en vigueur sur la ligne 
 // l'emplacement des powers-ups et pièces (indépendants de la vitesse pour l'instant)
 typedef struct chunk{
     int* objects;
