@@ -178,7 +178,10 @@ void move_objects_chunk(chunk *c, int surface){
         }
         //spawn de nouveaux objets
         for(int i=WIDTH-1-abs(c->velocity); i<WIDTH; i++){
-        
+            int place = rand()%100;
+            if(place<PROBA_OBSTACLES && i != FORBIDDEN_INDEX){
+                c->objects[i] = 1; //à remplacer par un rand()%<nombre d'objets>
+            }
         }
     }
     //deplacement vers la gauche
@@ -192,7 +195,12 @@ void move_objects_chunk(chunk *c, int surface){
             }
         }
         //spawn de nouveaux objets
-        
+        for(int i=0; i<abs(c->velocity); i++){
+            int place = rand()%100;
+            if(place<PROBA_OBSTACLES && i != FORBIDDEN_INDEX){
+                c->objects[i] = 1; //à remplacer par un rand()%<nombre d'objets>
+            }
+        }
     }
     
 }
