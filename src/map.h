@@ -29,7 +29,7 @@ void place_items(int* line, bool obstacle, int surface);
 chunk* generate_chunk(int surface);
 
 //permet de créer les chunks de base pour commencer
-chunk** init_chunks();
+chunk** init_chunks(int *surface);
 
 //permet d'initialiser les surfaces de la map
 int* init_surfaces();
