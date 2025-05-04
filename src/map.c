@@ -155,11 +155,51 @@ void free_chunk(chunk* c){
     free(c);
 }
 
-void move_objects_chunk(chunk *c){}
+int abs(int x){
+    if(x>=0){
+        return x;
+    }
+    return -x;
+}
+
+void move_objects_chunk(chunk *c, int surface){
+    //initialisation aléatoire
+    init_seed();
+
+    //deplacement vers la droite
+    if(c->velocity>0){
+        for(int i=WIDTH-1-abs(c->velocity); i>=0; i--){
+            c->objects[i] = c->objects[i+c->velocity];
+            
+            //si on est sur une rivière les objets se déplacent aussi
+            if(surface == RIVER){
+                c->powerups[i] = c->powerups[i+c->velocity];
+            }
+        }
+        //spawn de nouveaux objets
+        for(int i=WIDTH-1-abs(c->velocity); i<WIDTH; i++){
+        
+        }
+    }
+    //deplacement vers la gauche
+    else{
+        for(int i=abs(c->velocity); i<WIDTH; i++){
+            c->objects[i] = c->objects[i+c->velocity];
+
+            //si on est sur une rivière les objets se déplacent aussi
+            if(surface == RIVER){
+                c->powerups[i] = c->powerups[i+c->velocity];
+            }
+        }
+        //spawn de nouveaux objets
+        
+    }
+    
+}
 
 void move_objects(map *m){
     for(int i=0; i<LENGTH; i++){
-        move_objects_chunk(m->objects[i]);
+        move_objects_chunk(m->objects[i],m->surfaces[i]);
     }
 }
 
