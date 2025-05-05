@@ -337,4 +337,3 @@ char *get_fichier_objet(sqlite3 *db, const int map_id, const int objet_id) {
     sqlite3_finalize(stmt);
     return result;
 }
-
