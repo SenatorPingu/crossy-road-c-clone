@@ -76,22 +76,14 @@ void InitializeProgram(void) {
 GLuint vertexArrayObject = 0;
 // Vertex Buffer Object (VBO)
 GLuint vertexBufferObject = 0;
-GLuint vertexBufferObject2 = 0;
 
 void VertexSpecification(void) {
     // CPU
-    const GLfloat vertexPosition[] = {
-        //x      y      z
-        -0.8f, -0.8f,  0.0f, // Vertex 1
-         0.8f, -0.8f,  0.0f, // Vertex 2
-         0.0f,  0.8f,  0.0f  // Vertex 3
-    };
-
-    const GLfloat vertexColor[] = {
-        //r      g      b
-         1.0f,  0.0f,  0.0f, // Vertex 1
-         0.0f,  1.0f,  0.0f, // Vertex 2
-         0.0f,  0.0f,  1.0f  // Vertex 3
+    const GLfloat vertexProperties[] = {
+        //x      y      z     r     g     b
+        -0.8f, -0.8f,  0.0f, 1.0f, 0.0f, 0.0f, // Vertex 1
+         0.8f, -0.8f,  0.0f, 0.0f, 1.0f, 0.0f, // Vertex 2
+         0.0f,  0.8f,  0.0f, 0.0f, 0.0f, 1.0f  // Vertex 3
     };
 
     // GPU
@@ -101,22 +93,19 @@ void VertexSpecification(void) {
     // Génération des Vertex Buffer Object (VBOs)
     glGenBuffers(1, &vertexBufferObject);
     glBindBuffer(GL_ARRAY_BUFFER, vertexBufferObject);
-    glBufferData(GL_ARRAY_BUFFER, sizeof(vertexPosition), vertexPosition, GL_STATIC_DRAW);
+    glBufferData(GL_ARRAY_BUFFER, sizeof(vertexProperties), vertexProperties, GL_STATIC_DRAW);
 
+    // Propriété - Position
     glEnableVertexAttribArray(0);
-    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 0, NULL);
-    
-
-    glGenBuffers(1, &vertexBufferObject2);
-    glBindBuffer(GL_ARRAY_BUFFER, vertexBufferObject2);
-    glBufferData(GL_ARRAY_BUFFER, sizeof(vertexColor), vertexColor, GL_STATIC_DRAW);
-
+    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, sizeof(GL_FLOAT)*6, NULL);
+    // Propriété - Couleur
     glEnableVertexAttribArray(1);
-    glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, 0, NULL);
+    glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, sizeof(GL_FLOAT)*6, (GLvoid*) (sizeof(GL_FLOAT)*3));
 
-    // The end - Unbind and disable
+    // Fin - Unbind & Disable
     glBindVertexArray(0);
     glDisableVertexAttribArray(0);
+    glDisableVertexAttribArray(1);
 }
 
 // Program Object (Shaders)
@@ -209,7 +198,7 @@ void PreDraw(void) {
     glDisable(GL_CULL_FACE);
 
     glViewport(0, 0, WIDTH, HEIGHT);
-    glClearColor(1.0f, 0.651f, 0.188f, 1.0f);
+    glClearColor(0.5f, 0.25f, 1.0f, 1.0f);
 
     glClear(GL_DEPTH_BUFFER_BIT | GL_COLOR_BUFFER_BIT); // Réinitialisation écran
 
