@@ -104,22 +104,6 @@ void VertexSpecification(void) {
 // Program Object (Shaders)
 GLuint graphicsPipelineShaderProgram = 0;
 
-const char *vertexShaderSource =
-    "#version 410 core\n"
-    "in vec4 pos;\n"
-    "void main(void)\n"
-    "{\n"
-    "   gl_Position = vec4(pos.x, pos.y, pos.z, 1.0);\n"
-    "}\n";
-
-const char *fragmentShaderSource =
-    "#version 410 core\n"
-    "out vec4 color;\n"
-    "void main(void)\n"
-    "{\n"
-    "   color = vec4(0.384f, 0.145f, 0.82f, 1.0f);\n"
-    "}\n";
-
 const char *LoadShaderAsString(char *filename) {
     // Ouverture du fichier et vérification
     FILE *f = fopen(filename, "r");
@@ -137,7 +121,7 @@ const char *LoadShaderAsString(char *filename) {
     buffer[read_size] = '\0';
 
     // Fermeture du fichier et vérification
-    if (!fclose(f)) {
+    if (fclose(f)) {
         SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "Error when closing a file for a shader : %s", SDL_GetError());
     }
 
@@ -193,7 +177,13 @@ GLuint CreateShaderProgram(const char* vertexshaderSource, const char* fragments
 }
 
 void CreateGraphicsPipeline(void) {
+    const char *vertexShaderSource = LoadShaderAsString("shaders/shader.vs");
+    const char *fragmentShaderSource = LoadShaderAsString("shaders/shader.fs");
+
     graphicsPipelineShaderProgram = CreateShaderProgram(vertexShaderSource, fragmentShaderSource);
+
+    free((void *) vertexShaderSource); // (void *) pour retirer un warning
+    free((void *) fragmentShaderSource);
 }
 
 void PreDraw(void) {
