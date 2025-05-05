@@ -45,7 +45,7 @@ CREATE TABLE IF NOT EXISTS map_objets (
     FOREIGN KEY (objet_id) REFERENCES objets(id) ON DELETE CASCADE
 );
 
--- Insertion des objets depuis le fichier objets.txt
+--ajout des données objets
 INSERT OR IGNORE INTO objets (id, nom, class, score) VALUES
 (0, 'voiture_bleu', 'vehicle', 0),
 (1, 'voiture_verte', 'vehicle', 0),
