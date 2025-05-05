@@ -12,8 +12,8 @@ les fonctions SDL qui le sont aussi et les tutoriels suivis */
 // Fenêtre & OpenGL
 SDL_Window *window;
 SDL_GLContext openGLContext;
-const int WIDTH = 1280;
-const int HEIGHT = 720;
+const int WIDTH = 640;  // 1280 - 640 -
+const int HEIGHT = 480; //  720 - 480 -
 
 // Secondaire
 void openGL_info(void) {
@@ -76,6 +76,7 @@ void InitializeProgram(void) {
 GLuint vertexArrayObject = 0;
 // Vertex Buffer Object (VBO)
 GLuint vertexBufferObject = 0;
+GLuint vertexBufferObject2 = 0;
 
 void VertexSpecification(void) {
     // CPU
@@ -86,17 +87,34 @@ void VertexSpecification(void) {
          0.0f,  0.8f,  0.0f  // Vertex 3
     };
 
+    const GLfloat vertexColor[] = {
+        //r      g      b
+         1.0f,  0.0f,  0.0f, // Vertex 1
+         0.0f,  1.0f,  0.0f, // Vertex 2
+         0.0f,  0.0f,  1.0f  // Vertex 3
+    };
+
     // GPU
     glGenVertexArrays(1, &vertexArrayObject);
     glBindVertexArray(vertexArrayObject);
 
-    // Génération du Vertex Buffer Object (VBO)
+    // Génération des Vertex Buffer Object (VBOs)
     glGenBuffers(1, &vertexBufferObject);
     glBindBuffer(GL_ARRAY_BUFFER, vertexBufferObject);
     glBufferData(GL_ARRAY_BUFFER, sizeof(vertexPosition), vertexPosition, GL_STATIC_DRAW);
 
     glEnableVertexAttribArray(0);
     glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 0, NULL);
+    
+
+    glGenBuffers(1, &vertexBufferObject2);
+    glBindBuffer(GL_ARRAY_BUFFER, vertexBufferObject2);
+    glBufferData(GL_ARRAY_BUFFER, sizeof(vertexColor), vertexColor, GL_STATIC_DRAW);
+
+    glEnableVertexAttribArray(1);
+    glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, 0, NULL);
+
+    // The end - Unbind and disable
     glBindVertexArray(0);
     glDisableVertexAttribArray(0);
 }
