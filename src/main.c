@@ -81,10 +81,21 @@ void VertexSpecification(void) {
     // CPU
     const GLfloat vertexProperties[] = {
         //x      y      z     r     g     b
-        -0.8f, -0.8f,  0.0f, 1.0f, 0.0f, 0.0f, // Vertex 1
-         0.8f, -0.8f,  0.0f, 0.0f, 1.0f, 0.0f, // Vertex 2
-         0.0f,  0.8f,  0.0f, 0.0f, 0.0f, 1.0f  // Vertex 3
+        
+        // Premier triangle
+        -0.5f, -0.5f,  0.0f, 1.0f, 0.0f, 0.0f, // Vertex 1 (Bottom-Left)
+         0.5f, -0.5f,  0.0f, 0.0f, 1.0f, 0.0f, // Vertex 2 (Bottom-Right)
+        -0.5f,  0.5f,  0.0f, 0.0f, 0.0f, 1.0f, // Vertex 3 (Top-Left)
+    
+        // Second triangle
+         0.5f, -0.5f,  0.0f, 0.0f, 1.0f, 0.0f, // Vertex 4 (Bottom-Right)
+         0.5f,  0.5f,  0.0f, 1.0f, 0.0f, 0.0f, // Vertex 5 (Top-Right)
+        -0.5f,  0.5f,  0.0f, 0.0f, 0.0f, 1.0f  // Vertex 6 (Top-Left)
+   
     };
+    /* La règle de la main droite va bientôt faire son retour
+    car elle va déterminer le "sens" des faces des triangles
+    */
 
     // GPU
     glGenVertexArrays(1, &vertexArrayObject);
@@ -209,7 +220,7 @@ void Draw(void) {
     glBindVertexArray(vertexArrayObject);
     glBindBuffer(GL_ARRAY_BUFFER, vertexBufferObject);
 
-    glDrawArrays(GL_TRIANGLES, 0, 3);
+    glDrawArrays(GL_TRIANGLES, 0, 6);
 }
 
 void CR_Rendering(void) {
