@@ -15,6 +15,63 @@ SDL_GLContext openGLContext;
 const int WIDTH = 1280;
 const int HEIGHT = 720;
 
+// Secondaire
+void openGL_info(void) {
+    printf("Vendor : %s\n", glGetString(GL_VENDOR));
+    printf("Renderer : %s\n", glGetString(GL_RENDERER));
+    printf("Version : %s\n", glGetString(GL_VERSION));
+    printf("Shading Language : %s\n", glGetString(GL_SHADING_LANGUAGE_VERSION));
+}
+//
+
+// Initialisation
+void InitializeProgram(void) {
+    if (SDL_Init(SDL_INIT_EVERYTHING)) {
+        SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "Error in init: %s", SDL_GetError());
+        exit(-1);
+    }
+    // atexit(SDL_Quit);
+
+    // Configuration des attributs OpenGL
+    SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 4);
+    SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 1);
+
+    SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_CORE);
+    SDL_GL_SetAttribute(SDL_GL_DOUBLEBUFFER, 1);
+    SDL_GL_SetAttribute(SDL_GL_DEPTH_SIZE, 24); // Fixé à 24 bits - A voir plus tard
+
+    // Fenêtrage
+    window = SDL_CreateWindow("Demo tuto SDL/OpenGL",
+                SDL_WINDOWPOS_UNDEFINED, SDL_WINDOWPOS_UNDEFINED,
+                WIDTH, HEIGHT,
+                SDL_WINDOW_OPENGL);
+    if (!window) {
+        SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "Error in window init: %s", SDL_GetError());
+        exit(-1);
+    }
+
+    openGLContext = SDL_GL_CreateContext(window);
+    if (!openGLContext) {
+        SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "Error in openGL context creation: %s", SDL_GetError());
+        exit(-1);
+    }
+
+    // Initialisation de glad 2 (gl)
+    if (!gladLoadGL((GLADloadfunc) SDL_GL_GetProcAddress)) { // Je suis pas sûr de cette fonction de chargement
+        SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "Error in glad 2 init: %s", SDL_GetError());
+        exit(-1);
+    }
+
+    openGL_info(); // Temporaire
+
+    // SDL_Renderer *renderer;
+    // renderer = SDL_CreateRenderer(window, -1, SDL_RENDERER_ACCELERATED);
+    // if (!renderer) {
+    //     SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "Error in renderer init: %s", SDL_GetError());
+    //     exit(-1);
+    // }
+}
+
 // Vertex Array Object (VAO)
 GLuint vertexArrayObject = 0;
 // Vertex Buffer Object (VBO)
@@ -60,8 +117,33 @@ const char *fragmentShaderSource =
     "out vec4 color;\n"
     "void main(void)\n"
     "{\n"
-    "   color = vec4(1.0f, 0.1f, 0.0f, 1.0f);\n"
+    "   color = vec4(0.384f, 0.145f, 0.82f, 1.0f);\n"
     "}\n";
+
+const char *LoadShaderAsString(char *filename) {
+    // Ouverture du fichier et vérification
+    FILE *f = fopen(filename, "r");
+    if (!f) {
+        SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "Error when opening a file for a shader : %s", SDL_GetError());
+    }
+
+    // Lecture du fichier
+    fseek(f, 0, SEEK_END); // 0 octet à partir de la fin
+    int length = ftell(f);
+    fseek(f, 0, SEEK_SET); // Retour au début
+
+    char *buffer = (char *) malloc((length+1)*sizeof(char));
+    size_t read_size = fread(buffer, 1, length, f);
+    buffer[read_size] = '\0';
+
+    // Fermeture du fichier et vérification
+    if (!fclose(f)) {
+        SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "Error when closing a file for a shader : %s", SDL_GetError());
+    }
+
+    // Retour
+    return (const char *) buffer; // Ne pas oublier de libérer après utilisation !
+}
 
 GLuint CompileShader(GLuint type, const char* source) {
     GLuint shaderObject;
@@ -103,7 +185,9 @@ GLuint CreateShaderProgram(const char* vertexshaderSource, const char* fragments
     glValidateProgram(programObject);
 
     // Suppression - Libération
-    // glDetachShader, glDeleteShader
+    // /!\ Incertain /!\ --> glDetachShader, glDeleteShader
+    glDeleteShader(vertexShader);
+    glDeleteShader(fragmentShader);
 
     return programObject;
 }
@@ -117,7 +201,7 @@ void PreDraw(void) {
     glDisable(GL_CULL_FACE);
 
     glViewport(0, 0, WIDTH, HEIGHT);
-    glClearColor(0.1f, 1.f, 0.5f, 1.f);
+    glClearColor(1.0f, 0.651f, 0.188f, 1.0f);
 
     glClear(GL_DEPTH_BUFFER_BIT | GL_COLOR_BUFFER_BIT); // Réinitialisation écran
 
@@ -139,61 +223,16 @@ void CR_Rendering(void) {
     SDL_GL_SwapWindow(window);
 }
 
-// Secondaire
-void openGL_info(void) {
-    printf("Vendor : %s\n", glGetString(GL_VENDOR));
-    printf("Renderer : %s\n", glGetString(GL_RENDERER));
-    printf("Version : %s\n", glGetString(GL_VERSION));
-    printf("Shading Language : %s\n", glGetString(GL_SHADING_LANGUAGE_VERSION));
+void CleanUp(void) {
+    SDL_GL_DeleteContext(openGLContext);
+    SDL_DestroyWindow(window);
+    SDL_Quit();
 }
 
 //// Main ////
 int main(void) {
-    /// Initialisation SDL ///
-    if (SDL_Init(SDL_INIT_EVERYTHING)) {
-        SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "Error in init: %s", SDL_GetError());
-        exit(-1);
-    }
-    // atexit(SDL_Quit);
-
-    // Configuration des attributs OpenGL
-    SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 4);
-    SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 1);
-
-    SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_CORE);
-    SDL_GL_SetAttribute(SDL_GL_DOUBLEBUFFER, 1);
-    SDL_GL_SetAttribute(SDL_GL_DEPTH_SIZE, 24); // Fixé à 24 bits - A voir plus tard
-
-    // Fenêtrage
-    window = SDL_CreateWindow("Demo tuto SDL/OpenGL",
-                SDL_WINDOWPOS_UNDEFINED, SDL_WINDOWPOS_UNDEFINED,
-                WIDTH, HEIGHT,
-                SDL_WINDOW_OPENGL);
-    if (!window) {
-        SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "Error in window init: %s", SDL_GetError());
-        exit(-1);
-    }
-
-    openGLContext = SDL_GL_CreateContext(window);
-    if (!openGLContext) {
-        SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "Error in openGL context creation: %s", SDL_GetError());
-        exit(-1);
-    }
-
-    // Initialisation de glad 2 (gl)
-    if (!gladLoadGL((GLADloadfunc) SDL_GL_GetProcAddress)) { // Je suis pas sûr de cette fonction de chargement
-        SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "Error in glad 2 init: %s", SDL_GetError());
-        exit(-1);
-    }
-
-    openGL_info(); // Temporaire
-
-    // SDL_Renderer *renderer;
-    // renderer = SDL_CreateRenderer(window, -1, SDL_RENDERER_ACCELERATED);
-    // if (!renderer) {
-    //     SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "Error in renderer init: %s", SDL_GetError());
-    //     exit(-1);
-    // }
+    /// Initialisation SDL, OpenGL et autres ///
+    InitializeProgram();
 
     /// VertexSpecification ///
     VertexSpecification();
@@ -236,9 +275,7 @@ int main(void) {
     }
 
     // Zone de libération mémoire avant clôture
-    SDL_GL_DeleteContext(openGLContext);
-    SDL_DestroyWindow(window);
-    SDL_Quit();
+    CleanUp();
 
     return 0;
 }
