@@ -76,26 +76,28 @@ void InitializeProgram(void) {
 GLuint vertexArrayObject = 0;
 // Vertex Buffer Object (VBO)
 GLuint vertexBufferObject = 0;
+// Element Buffer Object (EBO)
+GLuint elementBufferObject = 0;
 
 void VertexSpecification(void) {
     // CPU
     const GLfloat vertexProperties[] = {
         //x      y      z     r     g     b
-        
-        // Premier triangle
-        -0.5f, -0.5f,  0.0f, 1.0f, 0.0f, 0.0f, // Vertex 1 (Bottom-Left)
-         0.5f, -0.5f,  0.0f, 0.0f, 1.0f, 0.0f, // Vertex 2 (Bottom-Right)
-        -0.5f,  0.5f,  0.0f, 0.0f, 0.0f, 1.0f, // Vertex 3 (Top-Left)
-    
-        // Second triangle
-         0.5f, -0.5f,  0.0f, 0.0f, 1.0f, 0.0f, // Vertex 4 (Bottom-Right)
-         0.5f,  0.5f,  0.0f, 1.0f, 0.0f, 0.0f, // Vertex 5 (Top-Right)
-        -0.5f,  0.5f,  0.0f, 0.0f, 0.0f, 1.0f  // Vertex 6 (Top-Left)
-   
+        // Vertex 0 - (Bottom-Left)
+        -0.5f, -0.5f,  0.0f, 1.0f, 0.0f, 0.0f,
+        // Vertex 1 - (Bottom-Right)
+         0.5f, -0.5f,  0.0f, 0.0f, 1.0f, 0.0f,
+        // Vertex 2 - (Top-left)
+        -0.5f,  0.5f,  0.0f, 0.0f, 0.0f, 1.0f, 
+        // Vertex 3 - (Top-right)
+         0.5f,  0.5f,  0.0f, 1.0f, 0.0f, 0.0f
     };
     /* La règle de la main droite va bientôt faire son retour
     car elle va déterminer le "sens" des faces des triangles
     */
+
+    // Element Buffer Object Data
+    const GLuint elementBufferData[] = {2,0,1, 3,2,1};
 
     // GPU
     glGenVertexArrays(1, &vertexArrayObject);
@@ -112,6 +114,11 @@ void VertexSpecification(void) {
     // Propriété - Couleur
     glEnableVertexAttribArray(1);
     glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, sizeof(GL_FLOAT)*6, (GLvoid*) (sizeof(GL_FLOAT)*3));
+
+    // Génération de l'Element Buffer Object (EBO)
+    glGenBuffers(1, &elementBufferObject);
+    glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, elementBufferObject);
+    glBufferData(GL_ELEMENT_ARRAY_BUFFER, sizeof(elementBufferData), elementBufferData, GL_STATIC_DRAW);
 
     // Fin - Unbind & Disable
     glBindVertexArray(0);
@@ -220,7 +227,8 @@ void Draw(void) {
     glBindVertexArray(vertexArrayObject);
     glBindBuffer(GL_ARRAY_BUFFER, vertexBufferObject);
 
-    glDrawArrays(GL_TRIANGLES, 0, 6);
+    glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, 0);
+    //glDrawArrays(GL_TRIANGLES, 0, 6); Old for now
 }
 
 void CR_Rendering(void) {
