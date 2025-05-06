@@ -275,13 +275,12 @@ void play_ia(map *gameMap) {
         if (move != -1) {
             play(gameMap, move);
         }
-        
+    }
     // Libérer la mémoire
     if (path != NULL) {
         free(path);
     }
 }
-
 
 
 
