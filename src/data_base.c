@@ -442,7 +442,7 @@ char *get_fichier_son_objet(sqlite3 *db, const int objet_id, const int map_id) {
 }
 
 
-//permet de récuperer la taille d'un objet
+//permet de récuperer la taille d'un objet(type voiture etc ...)
 int len(const int id){
     return 0;
 }

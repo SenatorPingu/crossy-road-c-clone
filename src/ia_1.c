@@ -5,7 +5,7 @@
 #include <limits.h>
 
 
-// Calcul de la distance de Manhattan entre deux coordonnées
+// fonction h avec la distance de Manhattan
 int heuristique(coord a, coord b) {
     return abs(a.x - b.x) + abs(a.y - b.y);
 }
@@ -17,7 +17,6 @@ Node *create_node(coord position, int ticks, int g, int h, int direction, Node *
         fprintf(stderr, "Erreur d'allocation mémoire pour un nœud\n");
         exit(EXIT_FAILURE);
     }
-    
     node->position = position;
     node->ticks = ticks;
     node->g = g;
@@ -64,7 +63,7 @@ void add_to_list(NodeList *list, Node *node) {
     list->nodes[list->size++] = node;
 }
 
-// Trouve le nœud avec le score f minimal dans la liste ouverte
+// Trouve le nœud avec le score f minimal dans la liste ouverte et le supprime
 Node *get_lowest_f_node(NodeList *openList) {
     if (openList->size == 0) {
         return NULL;
@@ -89,7 +88,7 @@ Node *get_lowest_f_node(NodeList *openList) {
     return node;
 }
 
-// Vérifie si un nœud existe déjà dans une liste avec les mêmes position et temps
+// Vérifie si un nœud existe déjà dans une liste avec les mêmes position et temps(ticks)
 // Retourne l'indice si trouvé, -1 sinon
 int node_in_list(NodeList *list, coord position, int ticks) {
     for (int i = 0; i < list->size; i++) {
@@ -102,7 +101,7 @@ int node_in_list(NodeList *list, coord position, int ticks) {
     return -1;
 }
 
-// Libère une liste de nœuds et son contenu
+// Libère une liste de nœuds et son contenu de manière clean
 void free_node_list(NodeList *list) {
     for (int i = 0; i < list->size; i++) {
         free(list->nodes[i]);
@@ -111,9 +110,8 @@ void free_node_list(NodeList *list) {
     free(list);
 }
 
-// Construit le chemin en remontant les parents
+// construit le chemin d'action
 int *reconstruct_path(Node *node, int *path_length) {
-    // Compte la longueur du chemin
     int length = 0;
     Node *current = node;
     while (current != NULL && current->parent != NULL) {
@@ -121,7 +119,6 @@ int *reconstruct_path(Node *node, int *path_length) {
         current = current->parent;
     }
     
-    // Alloue et remplit le tableau des directions
     int *path = malloc(length * sizeof(int));
     if (path == NULL) {
         fprintf(stderr, "Erreur d'allocation mémoire pour le chemin\n");
@@ -138,58 +135,44 @@ int *reconstruct_path(Node *node, int *path_length) {
     return path;
 }
 
-// Algorithme A* modifié pour s'approcher au maximum de l'objectif dans la limite des ticks
+// Algorithme A*(avec ticks et approximation)
 int *find_path(map *gameMap, coord start, coord goal, int max_ticks, int *path_length) {
-    // Création des listes ouverte et fermée
+
     NodeList *openList = create_node_list(100);
     NodeList *closedList = create_node_list(1000);
     
-    // Nœud de départ
     Node *startNode = create_node(start, 0, 0, heuristique(start, goal), -1, NULL);
     add_to_list(openList, startNode);
     
-    // Pour garder trace du meilleur nœud trouvé (le plus proche de l'objectif)
     Node *best_node = startNode;
     int min_distance = heuristique(start, goal);
     
     while (openList->size > 0) {
-        // Récupère le nœud avec le plus petit score f
         Node *current = get_lowest_f_node(openList);
-        
-        // Si on atteint l'objectif, on reconstruit le chemin
-        if (current->position.x == goal.x && current->position.y == goal.y) {
+    
+        if (current->position.x == goal.x && current->position.y == goal.y) { // Si on atteint l'objectif
             int *path = reconstruct_path(current, path_length);
-            
-            // Nettoyage
             free_node_list(openList);
             free_node_list(closedList);
-            
             return path;
         }
-        
-        // Vérifie si ce nœud est plus proche de l'objectif que le meilleur trouvé jusqu'à présent
         int current_distance = heuristique(current->position, goal);
         if (current_distance < min_distance) {
             min_distance = current_distance;
             best_node = current;
         }
-        
-        // Ajoute le nœud à la liste fermée
         add_to_list(closedList, current);
         
-        // Si on dépasse le nombre maximum de ticks, on passe au nœud suivant
-        if (current->ticks >= max_ticks) {
+        if (current->ticks >= max_ticks) { // Si le temps est dépassé on passe au suivant
             continue;
         }
         
-        // Générer les successeurs (5 actions possibles: attendre, nord, est, sud, ouest)
-        for (int action = -1; action < 4; action++) {
+        for (int action = -1; action < 4; action++) {//5 actions possibles: attendre, nord, est, sud, ouest
             coord next_pos = current->position;
             int next_ticks = current->ticks + 1;
             int direction = action;
             
-            // -1 signifie attendre sur place
-            if (action >= 0) {
+            if (action >= 0) { //-1 on attend
                 switch (action) {
                     case NORD: next_pos.y--; break;
                     case EST:  next_pos.x++; break;
@@ -198,33 +181,29 @@ int *find_path(map *gameMap, coord start, coord goal, int max_ticks, int *path_l
                 }
             }
             
-            // Vérifie si le mouvement est valide
-            if (action == -1 || is_valid_move(gameMap, current->position, action, current->ticks)) {
-                // Vérifie si la nouvelle position est valide en tenant compte des obstacles futurs
-                if (is_valid(gameMap, next_pos, next_ticks)) {
-                    // Calcul du coût g
-                    int next_g = current->g + 1;
-                    
-                    // Vérifie si le nœud est déjà dans la liste fermée
-                    int closed_idx = node_in_list(closedList, next_pos, next_ticks);
-                    if (closed_idx != -1 && next_g >= closedList->nodes[closed_idx]->g) {
-                        continue; // Ne pas réexplorer ce nœud
-                    }
-                    
-                    // Vérifie si le nœud est déjà dans la liste ouverte
-                    int open_idx = node_in_list(openList, next_pos, next_ticks);
-                    if (open_idx == -1) {
-                        // Crée un nouveau nœud
-                        int h = heuristique(next_pos, goal);
-                        Node *next_node = create_node(next_pos, next_ticks, next_g, h, direction, current);
-                        add_to_list(openList, next_node);
-                    } else if (next_g < openList->nodes[open_idx]->g) {
-                        // Met à jour le nœud existant
-                        openList->nodes[open_idx]->g = next_g;
-                        openList->nodes[open_idx]->f = next_g + openList->nodes[open_idx]->h;
-                        openList->nodes[open_idx]->parent = current;
-                        openList->nodes[open_idx]->direction = direction;
-                    }
+     
+            if (is_valid(gameMap, next_pos, next_ticks)) {
+                int next_g = current->g + 1; //cout de 1 pour chaque mouvement
+                
+                // Vérifie si le nœud est déjà dans la liste fermée
+                int closed_idx = node_in_list(closedList, next_pos, next_ticks);
+                if (closed_idx != -1 && next_g >= closedList->nodes[closed_idx]->g) {
+                    continue; // Ne pas réexplorer ce nœud
+                }
+                
+                // Vérifie si le nœud est déjà dans la liste ouverte
+                int open_idx = node_in_list(openList, next_pos, next_ticks);
+                if (open_idx == -1) {
+                    // Crée un nouveau nœud
+                    int h = heuristique(next_pos, goal);
+                    Node *next_node = create_node(next_pos, next_ticks, next_g, h, direction, current);
+                    add_to_list(openList, next_node);
+                } else if (next_g < openList->nodes[open_idx]->g) {
+                    // Met à jour le nœud existant
+                    openList->nodes[open_idx]->g = next_g;
+                    openList->nodes[open_idx]->f = next_g + openList->nodes[open_idx]->h;
+                    openList->nodes[open_idx]->parent = current;
+                    openList->nodes[open_idx]->direction = direction;
                 }
             }
         }
@@ -252,15 +231,13 @@ void play_ia(map *gameMap) {
     int path_index = 0;
     int *path = NULL;
     int path_length = 0;
-    
+    coord goal = {WIDTH / 2, 0};
     while (1) {
-        // Recalculer le chemin si nécessaire
-        if (path_index >= path_length) {
+        if (path_index >= path_length) { //recalculer le chemin
             if (path != NULL) {
                 free(path);
             }
-            
-            coord goal = {WIDTH / 2, 0};
+            path_index = 0;
             path = find_path(gameMap, gameMap->player, goal, ticks_max, &path_length);
             
             if (path == NULL || path_length == 0) {
@@ -268,16 +245,15 @@ void play_ia(map *gameMap) {
             }
         }
         
-        // Exécuter le prochain mouvement
         int move = path[path_index];
         path_index++;
 
         if (move != -1) {
-            play(gameMap, move);
+            play(gameMap, move); //joue le mouvement
         }
     }
-    // Libérer la mémoire
-    if (path != NULL) {
+    
+    if (path != NULL) { //liérer la mémoire
         free(path);
     }
 }

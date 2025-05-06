@@ -321,15 +321,9 @@ void test_get_fichier_objet() {
 void test_get_fichier_son_objet() {
     reinitialiser_base_de_donnees();
     sqlite3 *db = ouvrir_connection(DB_NAME);
-    
-    // Ajouter une map et un objet
     ajouter_maps(db, "map_test_son", "map_file_son.png");
     ajouter_objets(db, "objet_test_son", "vehicle");
-    
-    // Récupérer les IDs
     int map_id = get_map_id(db, "map_test_son");
-    
-    // Récupérer l'ID de l'objet
     sqlite3_stmt *stmt;
     int rc = sqlite3_prepare_v2(db, "SELECT id FROM objets WHERE nom = 'objet_test_son'", -1, &stmt, 0);
     assert(rc == SQLITE_OK);
@@ -337,8 +331,6 @@ void test_get_fichier_son_objet() {
     assert(rc == SQLITE_ROW);
     int objet_id = sqlite3_column_int(stmt, 0);
     sqlite3_finalize(stmt);
-    
-    // Ajouter une entrée dans la table son_objets
     char *sql = "INSERT INTO son_objets (objet_id, map_id, nom, fichier) VALUES (?, ?, 'klaxon', 'klaxon.wav')";
     rc = sqlite3_prepare_v2(db, sql, -1, &stmt, 0);
     assert(rc == SQLITE_OK);
@@ -347,13 +339,10 @@ void test_get_fichier_son_objet() {
     rc = sqlite3_step(stmt);
     assert(rc == SQLITE_DONE);
     sqlite3_finalize(stmt);
-    
-    // Tester get_fichier_son_objet
     char *fichier = get_fichier_son_objet(db, objet_id, map_id);
     assert(fichier != NULL);
     assert(strcmp(fichier, "klaxon.wav") == 0);
-    
-    free(fichier); // attention il faut bien free parce qu'on utilise strdup dans la fonction
+    free(fichier); 
     fermer_connection(db);
     printf("Test get_fichier_son_objet: OK\n");
 }
