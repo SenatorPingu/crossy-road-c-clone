@@ -2,6 +2,8 @@
 #include <SDL2/SDL_image.h>
 #include <stdio.h>
 #include "gl.h"
+#include <cglm/cglm.h>
+
 /* Note pour le groupe :
 Mis à part les commentaires qui sont en français,
 les noms de fonctions seront en anglais par cohérence avec
