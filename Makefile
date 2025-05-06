@@ -4,7 +4,7 @@ MAIN = $(addsuffix .c, $(addprefix $(SRCS_DIR)/, $(MAIN_TARGET)))
 MAIN_OBJS = $(MAIN:.c=.o)
 
 SRCS_DIR = src
-SRCS_TARGETS = data_base map regles # Ajoutez vos fichiers sources ici !
+SRCS_TARGETS = gl data_base map regles # Ajoutez vos fichiers sources ici !
 SRCS = $(addsuffix .c, $(addprefix $(SRCS_DIR)/, $(SRCS_TARGETS)))
 SRCS_OBJS = $(SRCS:.c=.o)
 
@@ -30,6 +30,8 @@ CFLAGS  += $(shell pkg-config --cflags sdl2)
 LDFLAGS += $(shell pkg-config --libs   sdl2)
 CFLAGS  += $(shell pkg-config --cflags SDL2_image)
 LDFLAGS += $(shell pkg-config --libs   SDL2_image)
+# Pour inclure CGLM - (GL Mathematics for C)
+CFLAGS += -I./thirdparty/
 
 # Par défaut
 all: $(MAIN_TARGET) $(TESTS_TARGETS)

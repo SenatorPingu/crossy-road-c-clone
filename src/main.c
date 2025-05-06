@@ -1,66 +1,285 @@
 #include <SDL2/SDL.h>
 #include <SDL2/SDL_image.h>
 #include <stdio.h>
+#include "gl.h"
+#include <cglm/cglm.h>
 
-// Windows dimension constants
-const int WIDTH = 640;
-const int HEIGHT = 480;
+/* Note pour le groupe :
+Mis à part les commentaires qui sont en français,
+les noms de fonctions seront en anglais par cohérence avec
+les fonctions SDL qui le sont aussi et les tutoriels suivis */
 
-int main() {
+//// Mise en place ////
+
+// Fenêtre & OpenGL
+SDL_Window *window;
+SDL_GLContext openGLContext;
+const int WIDTH = 640;  // 1280 - 640 -
+const int HEIGHT = 480; //  720 - 480 -
+
+// Secondaire
+void openGL_info(void) {
+    printf("Vendor : %s\n", glGetString(GL_VENDOR));
+    printf("Renderer : %s\n", glGetString(GL_RENDERER));
+    printf("Version : %s\n", glGetString(GL_VERSION));
+    printf("Shading Language : %s\n", glGetString(GL_SHADING_LANGUAGE_VERSION));
+}
+//
+
+// Initialisation
+void InitializeProgram(void) {
     if (SDL_Init(SDL_INIT_EVERYTHING)) {
         SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "Error in init: %s", SDL_GetError());
         exit(-1);
     }
-    atexit(SDL_Quit);
+    // atexit(SDL_Quit);
 
-    if (IMG_Init(IMG_INIT_PNG) != IMG_INIT_PNG) {
-        SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "Error in image init: %s", IMG_GetError());
-        exit(-1);
-    }
-    atexit(IMG_Quit);
+    // Configuration des attributs OpenGL
+    SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 4);
+    SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 1);
 
-    SDL_Window *window;
-    window = SDL_CreateWindow("demo sprite", SDL_WINDOWPOS_UNDEFINED, SDL_WINDOWPOS_UNDEFINED,
-                                             WIDTH, HEIGHT, SDL_WINDOW_SHOWN);
+    SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_CORE);
+    SDL_GL_SetAttribute(SDL_GL_DOUBLEBUFFER, 1);
+    SDL_GL_SetAttribute(SDL_GL_DEPTH_SIZE, 24); // Fixé à 24 bits - A voir plus tard
+
+    // Fenêtrage
+    window = SDL_CreateWindow("Demo tuto SDL/OpenGL",
+                SDL_WINDOWPOS_UNDEFINED, SDL_WINDOWPOS_UNDEFINED,
+                WIDTH, HEIGHT,
+                SDL_WINDOW_OPENGL);
     if (!window) {
         SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "Error in window init: %s", SDL_GetError());
         exit(-1);
     }
 
-    SDL_Renderer *renderer;
-    renderer = SDL_CreateRenderer(window, -1, SDL_RENDERER_ACCELERATED);
-    if (!renderer) {
-        SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "Error in renderer init: %s", SDL_GetError());
+    openGLContext = SDL_GL_CreateContext(window);
+    if (!openGLContext) {
+        SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "Error in openGL context creation: %s", SDL_GetError());
         exit(-1);
     }
 
-    SDL_Surface *spriteSurface = IMG_Load("sprite.png");
-    if (!spriteSurface) {
-        SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "Error in sprite surface init: %s", IMG_GetError());
+    // Initialisation de glad 2 (gl)
+    if (!gladLoadGL((GLADloadfunc) SDL_GL_GetProcAddress)) { // Je suis pas sûr de cette fonction de chargement
+        SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "Error in glad 2 init: %s", SDL_GetError());
         exit(-1);
     }
 
-    SDL_Texture *spriteTexture = SDL_CreateTextureFromSurface(renderer, spriteSurface);
-    if (!spriteTexture) {
-        SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "Error in sprite texture init: %s", SDL_GetError());
+    openGL_info(); // Temporaire
+
+    // SDL_Renderer *renderer;
+    // renderer = SDL_CreateRenderer(window, -1, SDL_RENDERER_ACCELERATED);
+    // if (!renderer) {
+    //     SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "Error in renderer init: %s", SDL_GetError());
+    //     exit(-1);
+    // }
+}
+
+// Recherche et Gestion d'erreurs - OpenGL
+void GLClearAllErrors(void) {
+    while (glGetError() != GL_NO_ERROR) {}
+}
+
+int GLCheckErrorStatus(const char* function, int line) {
+    GLenum error;
+    while ((error = glGetError())) {
+        printf("OpenGL Error: %d\nLine : %d\nFunction: %s\n\n",
+                error,
+                line,
+                function);
+        return 1;
+    }
+    return 0;
+}
+
+#define GLCheck(x) { GLClearAllErrors(); x; GLCheckErrorStatus(#x, __LINE__); }
+
+// Vertex Array Object (VAO)
+GLuint vertexArrayObject = 0;
+// Vertex Buffer Object (VBO)
+GLuint vertexBufferObject = 0;
+// Element Buffer Object (EBO)
+GLuint elementBufferObject = 0;
+
+void VertexSpecification(void) {
+    // CPU
+    const GLfloat vertexProperties[] = {
+        //x      y      z     r     g     b
+        // Vertex 0 - (Bottom-Left)
+        -0.5f, -0.5f,  0.0f, 1.0f, 0.0f, 0.0f,
+        // Vertex 1 - (Bottom-Right)
+         0.5f, -0.5f,  0.0f, 0.0f, 1.0f, 0.0f,
+        // Vertex 2 - (Top-left)
+        -0.5f,  0.5f,  0.0f, 0.0f, 0.0f, 1.0f, 
+        // Vertex 3 - (Top-right)
+         0.5f,  0.5f,  0.0f, 1.0f, 0.0f, 0.0f
+    };
+    /* La règle de la main droite va bientôt faire son retour
+    car elle va déterminer le "sens" des faces des triangles
+    */
+
+    // Element Buffer Object Data
+    const GLuint elementBufferData[] = {2,0,1, 3,2,1};
+
+    // GPU
+    glGenVertexArrays(1, &vertexArrayObject);
+    glBindVertexArray(vertexArrayObject);
+
+    // Génération des Vertex Buffer Object (VBOs)
+    glGenBuffers(1, &vertexBufferObject);
+    glBindBuffer(GL_ARRAY_BUFFER, vertexBufferObject);
+    glBufferData(GL_ARRAY_BUFFER, sizeof(vertexProperties), vertexProperties, GL_STATIC_DRAW);
+
+    // Propriété - Position
+    glEnableVertexAttribArray(0);
+    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, sizeof(GL_FLOAT)*6, NULL);
+    // Propriété - Couleur
+    glEnableVertexAttribArray(1);
+    glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, sizeof(GL_FLOAT)*6, (GLvoid*) (sizeof(GL_FLOAT)*3));
+
+    // Génération de l'Element Buffer Object (EBO)
+    glGenBuffers(1, &elementBufferObject);
+    glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, elementBufferObject);
+    glBufferData(GL_ELEMENT_ARRAY_BUFFER, sizeof(elementBufferData), elementBufferData, GL_STATIC_DRAW);
+
+    // Fin - Unbind & Disable
+    glBindVertexArray(0);
+    glDisableVertexAttribArray(0);
+    glDisableVertexAttribArray(1);
+}
+
+// Program Object (Shaders)
+GLuint graphicsPipelineShaderProgram = 0;
+
+const char *LoadShaderAsString(char *filename) {
+    // Ouverture du fichier et vérification
+    FILE *f = fopen(filename, "r");
+    if (!f) {
+        SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "Error when opening a file for a shader : %s", SDL_GetError());
+    }
+
+    // Lecture du fichier
+    fseek(f, 0, SEEK_END); // 0 octet à partir de la fin
+    int length = ftell(f);
+    fseek(f, 0, SEEK_SET); // Retour au début
+
+    char *buffer = (char *) malloc((length+1)*sizeof(char));
+    size_t read_size = fread(buffer, 1, length, f);
+    buffer[read_size] = '\0';
+
+    // Fermeture du fichier et vérification
+    if (fclose(f)) {
+        SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "Error when closing a file for a shader : %s", SDL_GetError());
+    }
+
+    // Retour
+    return (const char *) buffer; // Ne pas oublier de libérer après utilisation !
+}
+
+GLuint CompileShader(GLuint type, const char* source) {
+    GLuint shaderObject;
+    
+    if (type == GL_VERTEX_SHADER) {
+        shaderObject = glCreateShader(GL_VERTEX_SHADER);
+    } else if (type == GL_FRAGMENT_SHADER) {
+        shaderObject = glCreateShader(GL_FRAGMENT_SHADER);
+    } else {
+        // Cas supplémentaire
+        SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "Error in CompileShader with invalid type : %s", SDL_GetError());
         exit(-1);
     }
 
-    SDL_FreeSurface(spriteSurface);
+    glShaderSource(shaderObject, 1, &source, NULL);
+    glCompileShader(shaderObject);
 
-    int spriteFullWidth, spriteFullHeight;
-    if (SDL_QueryTexture(spriteTexture, NULL, NULL, &spriteFullWidth, &spriteFullHeight)) {
-        SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "Error in query texture: %s", SDL_GetError());
+    int success;
+    glGetShaderiv(shaderObject, GL_COMPILE_STATUS, &success);
+    if (!success) {
+        SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "Error in shaderObject compilation: %s", SDL_GetError());
         exit(-1);
     }
 
-    int spriteWidth = spriteFullWidth / 4;
-    int spriteHeight = spriteFullHeight / 4;
+    return shaderObject;
+}
 
+GLuint CreateShaderProgram(const char* vertexshaderSource, const char* fragmentshaderSource) {
+    GLuint programObject = glCreateProgram();
+
+    GLuint vertexShader = CompileShader(GL_VERTEX_SHADER, vertexshaderSource);
+    GLuint fragmentShader = CompileShader(GL_FRAGMENT_SHADER, fragmentshaderSource);
+
+    glAttachShader(programObject, vertexShader);
+    glAttachShader(programObject, fragmentShader);
+    glLinkProgram(programObject);
+
+    // Validation
+    glValidateProgram(programObject);
+
+    // Suppression - Libération
+    // /!\ Incertain /!\ --> glDetachShader, glDeleteShader
+    glDeleteShader(vertexShader);
+    glDeleteShader(fragmentShader);
+
+    return programObject;
+}
+
+void CreateGraphicsPipeline(void) {
+    const char *vertexShaderSource = LoadShaderAsString("shaders/shader.vs");
+    const char *fragmentShaderSource = LoadShaderAsString("shaders/shader.fs");
+
+    graphicsPipelineShaderProgram = CreateShaderProgram(vertexShaderSource, fragmentShaderSource);
+
+    free((void *) vertexShaderSource); // (void *) pour retirer un warning
+    free((void *) fragmentShaderSource);
+}
+
+void PreDraw(void) {
+    glDisable(GL_DEPTH_TEST);
+    glDisable(GL_CULL_FACE);
+
+    glViewport(0, 0, WIDTH, HEIGHT);
+    glClearColor(0.5f, 0.25f, 1.0f, 1.0f);
+
+    glClear(GL_DEPTH_BUFFER_BIT | GL_COLOR_BUFFER_BIT); // Réinitialisation écran
+
+    glUseProgram(graphicsPipelineShaderProgram);
+}
+
+void Draw(void) {
+    glBindVertexArray(vertexArrayObject);
+    glBindBuffer(GL_ARRAY_BUFFER, vertexBufferObject);
+
+    glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, 0);
+    //glDrawArrays(GL_TRIANGLES, 0, 6); Old for now
+}
+
+void CR_Rendering(void) {
+    PreDraw();
+    Draw();
+
+    // Mise à jour de l'écran
+    SDL_GL_SwapWindow(window);
+}
+
+void CleanUp(void) {
+    SDL_GL_DeleteContext(openGLContext);
+    SDL_DestroyWindow(window);
+    SDL_Quit();
+}
+
+//// Main ////
+int main(void) {
+    /// Initialisation SDL, OpenGL et autres ///
+    InitializeProgram();
+
+    /// VertexSpecification ///
+    VertexSpecification();
+
+    /// CreateGraphicsPipeline ///
+    CreateGraphicsPipeline();
+
+    /// Boucle d'événement ///
     SDL_Event event;
     int running = 1;
-    int offset = 0;
-    int distance = 0;
 
     while (running) {
         if (SDL_PollEvent(&event)) {
@@ -69,40 +288,31 @@ int main() {
                 running = 0;
                 break;
             case SDL_KEYDOWN:
-                switch (event.key.keysym.sym) {
-                case SDLK_DOWN:
-                    distance += 1;
-                    offset += 1;
-                    offset %= 4;
+                if (!event.key.repeat) {
+                    switch (event.key.keysym.sym) {
+                    case SDLK_DOWN:
+                        printf("Hi key down was pressed\n");
+                        break;
+                    }
                     break;
                 }
-                break;
-            case SDL_KEYUP:
-                offset = 0;
+                
+            /// Gestion des autres événements ///
+            default:
                 break;
             }
-
-            SDL_Color const BACKGROUND_COLOR = {.r = 0xFF, .g = 0xFF, .b = 0xFF, .a = SDL_ALPHA_OPAQUE};
-
-            if (SDL_SetRenderDrawColor(renderer, 
-                               BACKGROUND_COLOR.r, BACKGROUND_COLOR.g, BACKGROUND_COLOR.b, BACKGROUND_COLOR.a))
-                SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "Error in set render draw color: %s", SDL_GetError());
-
-            if (SDL_RenderClear(renderer))
-                SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "Error in render clear: %s", SDL_GetError());
-    
-            SDL_Rect spriteRect = {.x = offset*spriteWidth, .y = 0, .w = spriteWidth, .h = spriteHeight};
-            SDL_Rect destRect = {.x = 0, .y = distance*10, .w = spriteWidth, .h = spriteHeight};
-            if (SDL_RenderCopy(renderer, spriteTexture, &spriteRect, &destRect))
-                SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "Error in render copy: %s", SDL_GetError());
-
-            SDL_RenderPresent(renderer);
         }
+
+        /// Action des mobs & gestion des interactions ///
+
+        /// Changement des états du jeu ///
+
+        /// Rendu graphique ///
+        CR_Rendering();
     }
 
-    SDL_DestroyTexture(spriteTexture);
-    SDL_DestroyRenderer(renderer);
-    SDL_DestroyWindow(window);
+    // Zone de libération mémoire avant clôture
+    CleanUp();
 
     return 0;
 }
