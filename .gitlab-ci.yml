@@ -1,0 +1,40 @@
+workflow:
+  rules:
+    - if: $CI_COMMIT_BRANCH
+
+# Pipeline CI pour exécuter les tests de base de données
+
+stages:
+  - build
+  - test
+
+image: debian:stable
+
+# Installation des dépendances nécessaires
+before_script:
+  - apt-get update -qq
+  - apt-get install -y -qq build-essential make pkg-config
+  - apt-get install -y -qq sqlite3 libsqlite3-dev
+  - apt-get install -y -qq libsdl2-dev libsdl2-image-dev
+  - apt-get install -y -qq libncurses-dev
+
+# Compilation du projet
+build:
+  stage: build
+  script:
+    - echo "Compilation du code et des tests..."
+    - make all
+  artifacts:
+    paths:
+      - test_data_base
+      - map_test
+    expire_in: 1 hour
+
+# Exécution des tests
+test:
+  stage: test
+  script:
+    - echo "Exécution des tests..."
+    - make test
+  dependencies:
+    - build

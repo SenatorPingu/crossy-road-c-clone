@@ -317,6 +317,108 @@ void test_get_fichier_objet() {
     printf("Test get_fichier_objet: OK\n");
 }
 
+//test get_herbe
+void test_get_herbe() {
+    reinitialiser_base_de_donnees();
+    sqlite3 *db = ouvrir_connection(DB_NAME);
+    ajouter_objets(db, "herbe1", "herbe");
+    ajouter_objets(db, "herbe2", "herbe");
+    int id = get_herbe(db);
+    assert(id > 0);
+    sqlite3_stmt *stmt;
+    int rc = sqlite3_prepare_v2(db, "SELECT class FROM objets WHERE id = ?", -1, &stmt, 0);
+    assert(rc == SQLITE_OK);
+    sqlite3_bind_int(stmt, 1, id);
+    rc = sqlite3_step(stmt);
+    assert(rc == SQLITE_ROW);
+    const char* class = (const char*)sqlite3_column_text(stmt, 0);
+    assert(strcmp(class, "herbe") == 0);
+    sqlite3_finalize(stmt);
+    fermer_connection(db);
+    printf("Test get_herbe: OK\n");
+}
+//test get_train   
+void test_get_train() {
+    reinitialiser_base_de_donnees();
+    sqlite3 *db = ouvrir_connection(DB_NAME);
+    ajouter_objets(db, "train1", "train");
+    ajouter_objets(db, "train2", "train");
+    int id = get_train(db);
+    assert(id > 0);
+    sqlite3_stmt *stmt;
+    int rc = sqlite3_prepare_v2(db, "SELECT class FROM objets WHERE id = ?", -1, &stmt, 0);
+    assert(rc == SQLITE_OK);
+    sqlite3_bind_int(stmt, 1, id);
+    rc = sqlite3_step(stmt);
+    assert(rc == SQLITE_ROW);
+    const char* class = (const char*)sqlite3_column_text(stmt, 0);
+    assert(strcmp(class, "train") == 0);
+    sqlite3_finalize(stmt);
+    fermer_connection(db);
+    printf("Test get_train: OK\n");
+}
+//test get_clignotant
+void test_get_clignotant() {
+    reinitialiser_base_de_donnees();
+    sqlite3 *db = ouvrir_connection(DB_NAME);
+    ajouter_objets(db, "clignotant1", "clignotant");
+    ajouter_objets(db, "clignotant2", "clignotant");
+    int id = get_clignotant(db);
+    assert(id > 0);
+    sqlite3_stmt *stmt;
+    int rc = sqlite3_prepare_v2(db, "SELECT class FROM objets WHERE id = ?", -1, &stmt, 0);
+    assert(rc == SQLITE_OK);
+    sqlite3_bind_int(stmt, 1, id);
+    rc = sqlite3_step(stmt);
+    assert(rc == SQLITE_ROW);
+    const char* class = (const char*)sqlite3_column_text(stmt, 0);
+    assert(strcmp(class, "clignotant") == 0);
+    sqlite3_finalize(stmt);
+    fermer_connection(db);
+    printf("Test get_clignotant: OK\n");
+}
+//test get_nenuphar
+void test_get_nenuphar() {
+    reinitialiser_base_de_donnees();
+    sqlite3 *db = ouvrir_connection(DB_NAME);
+    ajouter_objets(db, "nenuphar1", "nenuphar");
+    ajouter_objets(db, "nenuphar2", "nenuphar");
+    int id = get_nenuphar(db);
+    assert(id > 0);
+    sqlite3_stmt *stmt;
+    int rc = sqlite3_prepare_v2(db, "SELECT class FROM objets WHERE id = ?", -1, &stmt, 0);
+    assert(rc == SQLITE_OK);
+    sqlite3_bind_int(stmt, 1, id);
+    rc = sqlite3_step(stmt);
+    assert(rc == SQLITE_ROW);
+    const char* class = (const char*)sqlite3_column_text(stmt, 0);
+    assert(strcmp(class, "nenuphar") == 0);
+    sqlite3_finalize(stmt);
+    fermer_connection(db);
+    printf("Test get_nenuphar: OK\n");
+}
+//test get_piece
+void test_get_piece() {
+    reinitialiser_base_de_donnees();
+    sqlite3 *db = ouvrir_connection(DB_NAME);
+    ajouter_objets(db, "piece1", "piece");
+    ajouter_objets(db, "piece2", "piece");
+    int id = get_piece(db);
+    assert(id > 0);
+    sqlite3_stmt *stmt;
+    int rc = sqlite3_prepare_v2(db, "SELECT class FROM objets WHERE id = ?", -1, &stmt, 0);
+    assert(rc == SQLITE_OK);
+    sqlite3_bind_int(stmt, 1, id);
+    rc = sqlite3_step(stmt);
+    assert(rc == SQLITE_ROW);
+    const char* class = (const char*)sqlite3_column_text(stmt, 0);
+    assert(strcmp(class, "piece") == 0);
+    sqlite3_finalize(stmt);
+    fermer_connection(db);
+    printf("Test get_piece: OK\n");
+}
+
+
 #ifndef TESTS_DB
 #define TESTS_DB
 int main() {
@@ -335,7 +437,11 @@ int main() {
     test_get_obstacle();
     test_get_map_id();
     test_get_fichier_objet();
-
+    test_get_herbe();
+    test_get_train();
+    test_get_clignotant();
+    test_get_nenuphar();
+    test_get_piece();
     remove(DB_NAME);
     return 0;
 }

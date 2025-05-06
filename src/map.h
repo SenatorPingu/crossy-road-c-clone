@@ -5,8 +5,11 @@
 #include "conventions.h"
 #include "data_base.h"
 
-//un chunk contient un tableau qui donne les types d'objets et leur
-// emplacements sur la ligne la vitesse en vigueur sur la ligne 
+#ifndef MAP_H
+#define MAP_H
+
+//un chunk contient un tableau qui donne les types d'objets et leur emplacements sur la ligne
+// la vitesse en vigueur sur la ligne 
 // l'emplacement des powers-ups et pièces (indépendants de la vitesse pour l'instant)
 typedef struct chunk{
     int* objects;
@@ -17,7 +20,7 @@ typedef struct chunk{
 //utilisé pour décrire la map 
 typedef struct map {
     int* surfaces;
-    chunk** objects; 
+    chunk** objects;
     coord player;
     int offset_chunk;
 }map;
@@ -57,3 +60,5 @@ void free_chunk(chunk* c);
 
 //libère la mémoire allouée pour la map
 void free_map(map* m );
+
+#endif // MAP_H

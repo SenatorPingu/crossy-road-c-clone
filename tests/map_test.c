@@ -1,7 +1,7 @@
 #include "../src/map.h"
 
-#ifndef TEST
-#define TEST
+#ifndef TESTS_MAP
+#define TESTS_MAP
 int main(void){
 
     //test de création de chunk

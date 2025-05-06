@@ -316,6 +316,98 @@ int get_map_id(sqlite3 *db, const char *nom) {
     return id;
 }
 
+//permet de récuperer un objet de type herbe aléatoirement
+int get_herbe(sqlite3 *db){
+    char *sql = "SELECT id FROM objets WHERE class = 'herbe' ORDER BY RANDOM() LIMIT 1";
+    sqlite3_stmt *stmt;
+    int rc = sqlite3_prepare_v2(db, sql, -1, &stmt, 0);
+    if (rc != SQLITE_OK) {
+        fprintf(stderr, "Impossible de préparer la requête: %s\n", sqlite3_errmsg(db));
+        return -1;
+    }
+    rc = sqlite3_step(stmt);
+    if (rc != SQLITE_ROW) {
+        fprintf(stderr, "Impossible d'exécuter la requête: %s\n", sqlite3_errmsg(db));
+        return -1;
+    }
+    int id = sqlite3_column_int(stmt, 0);
+    sqlite3_finalize(stmt);
+    return id;
+}
+
+//permet de retourner un train aléatoirement
+int get_train(sqlite3 *db){
+    char *sql = "SELECT id FROM objets WHERE class = 'train' ORDER BY RANDOM() LIMIT 1";
+    sqlite3_stmt *stmt;
+    int rc = sqlite3_prepare_v2(db, sql, -1, &stmt, 0);
+    if (rc != SQLITE_OK) {
+        fprintf(stderr, "Impossible de préparer la requête: %s\n", sqlite3_errmsg(db));
+        return -1;
+    }
+    rc = sqlite3_step(stmt);
+    if (rc != SQLITE_ROW) {
+        fprintf(stderr, "Impossible d'exécuter la requête: %s\n", sqlite3_errmsg(db));
+        return -1;
+    }
+    int id = sqlite3_column_int(stmt, 0);
+    sqlite3_finalize(stmt);
+    return id;
+}
+//permet de retourner un piece aléatoirement
+int get_piece(sqlite3 *db){
+    char *sql = "SELECT id FROM objets WHERE class = 'piece' ORDER BY RANDOM() LIMIT 1";
+    sqlite3_stmt *stmt;
+    int rc = sqlite3_prepare_v2(db, sql, -1, &stmt, 0);
+    if (rc != SQLITE_OK) {
+        fprintf(stderr, "Impossible de préparer la requête: %s\n", sqlite3_errmsg(db));
+        return -1;
+    }
+    rc = sqlite3_step(stmt);
+    if (rc != SQLITE_ROW) {
+        fprintf(stderr, "Impossible d'exécuter la requête: %s\n", sqlite3_errmsg(db));
+        return -1;
+    }
+    int id = sqlite3_column_int(stmt, 0);
+    sqlite3_finalize(stmt);
+    return id;
+}
+//permet de récuperer un clignotant aléatoirement
+int get_clignotant(sqlite3 *db){
+    char *sql = "SELECT id FROM objets WHERE class = 'clignotant' ORDER BY RANDOM() LIMIT 1";
+    sqlite3_stmt *stmt;
+    int rc = sqlite3_prepare_v2(db, sql, -1, &stmt, 0);
+    if (rc != SQLITE_OK) {
+        fprintf(stderr, "Impossible de préparer la requête: %s\n", sqlite3_errmsg(db));
+        return -1;
+    }
+    rc = sqlite3_step(stmt);
+    if (rc != SQLITE_ROW) {
+        fprintf(stderr, "Impossible d'exécuter la requête: %s\n", sqlite3_errmsg(db));
+        return -1;
+    }
+    int id = sqlite3_column_int(stmt, 0);
+    sqlite3_finalize(stmt);
+    return id;
+}
+//permet de récuperer un nenuphare aléatoirement
+int get_nenuphar(sqlite3 *db){
+    char *sql = "SELECT id FROM objets WHERE class = 'nenuphar' ORDER BY RANDOM() LIMIT 1";
+    sqlite3_stmt *stmt;
+    int rc = sqlite3_prepare_v2(db, sql, -1, &stmt, 0);
+    if (rc != SQLITE_OK) {
+        fprintf(stderr, "Impossible de préparer la requête: %s\n", sqlite3_errmsg(db));
+        return -1;
+    }
+    rc = sqlite3_step(stmt);
+    if (rc != SQLITE_ROW) {
+        fprintf(stderr, "Impossible d'exécuter la requête: %s\n", sqlite3_errmsg(db));
+        return -1;
+    }
+    int id = sqlite3_column_int(stmt, 0);
+    sqlite3_finalize(stmt);
+    return id;
+}
+
 //permet de recupérer le fichier objet grâce à l'id de la map et l'id de l'objet
 char *get_fichier_objet(sqlite3 *db, const int map_id, const int objet_id) {
     char *sql = "SELECT fichier FROM map_objets WHERE map_id = ? AND objet_id = ?";
@@ -337,4 +429,10 @@ char *get_fichier_objet(sqlite3 *db, const int map_id, const int objet_id) {
     sqlite3_finalize(stmt);
     return result;
 }
+
+
+int len(const int id){
+    return 0;
+}
+
 
