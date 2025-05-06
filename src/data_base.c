@@ -316,25 +316,6 @@ int get_map_id(sqlite3 *db, const char *nom) {
     return id;
 }
 
-//permet de récuperer un objet de type herbe aléatoirement
-int get_herbe(sqlite3 *db){
-    char *sql = "SELECT id FROM objets WHERE class = 'herbe' ORDER BY RANDOM() LIMIT 1";
-    sqlite3_stmt *stmt;
-    int rc = sqlite3_prepare_v2(db, sql, -1, &stmt, 0);
-    if (rc != SQLITE_OK) {
-        fprintf(stderr, "Impossible de préparer la requête: %s\n", sqlite3_errmsg(db));
-        return -1;
-    }
-    rc = sqlite3_step(stmt);
-    if (rc != SQLITE_ROW) {
-        fprintf(stderr, "Impossible d'exécuter la requête: %s\n", sqlite3_errmsg(db));
-        return -1;
-    }
-    int id = sqlite3_column_int(stmt, 0);
-    sqlite3_finalize(stmt);
-    return id;
-}
-
 //permet de retourner un train aléatoirement
 int get_train(sqlite3 *db){
     char *sql = "SELECT id FROM objets WHERE class = 'train' ORDER BY RANDOM() LIMIT 1";
@@ -430,7 +411,38 @@ char *get_fichier_objet(sqlite3 *db, const int map_id, const int objet_id) {
     return result;
 }
 
+//permet de recuperer le fichier son d'un objet
+char *get_fichier_son_objet(sqlite3 *db, const int objet_id, const int map_id) {
+    char *sql = "SELECT fichier FROM son_objets WHERE objet_id = ? AND map_id = ?";
+    sqlite3_stmt *stmt;
+    int rc = sqlite3_prepare_v2(db, sql, -1, &stmt, 0);
+    
+    if (rc != SQLITE_OK) {
+        fprintf(stderr, "Impossible de préparer la requête: %s\n", sqlite3_errmsg(db));
+        return NULL;
+    }
+    
+    sqlite3_bind_int(stmt, 1, objet_id);
+    sqlite3_bind_int(stmt, 2, map_id);
+    
+    rc = sqlite3_step(stmt);
+    
+    if (rc != SQLITE_ROW) {
+        fprintf(stderr, "Impossible d'exécuter la requête ou aucun son trouvé pour objet_id=%d et map_id=%d: %s\n", 
+                objet_id, map_id, sqlite3_errmsg(db));
+        sqlite3_finalize(stmt);
+        return NULL;
+    }
+    
+    const char *fichier = (const char *)sqlite3_column_text(stmt, 0);
+    char *result = strdup(fichier);
+    
+    sqlite3_finalize(stmt);
+    return result;
+}
 
+
+//permet de récuperer la taille d'un objet
 int len(const int id){
     return 0;
 }

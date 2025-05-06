@@ -317,26 +317,47 @@ void test_get_fichier_objet() {
     printf("Test get_fichier_objet: OK\n");
 }
 
-//test get_herbe
-void test_get_herbe() {
+//test get_fichier_son_objet
+void test_get_fichier_son_objet() {
     reinitialiser_base_de_donnees();
     sqlite3 *db = ouvrir_connection(DB_NAME);
-    ajouter_objets(db, "herbe1", "herbe");
-    ajouter_objets(db, "herbe2", "herbe");
-    int id = get_herbe(db);
-    assert(id > 0);
+    
+    // Ajouter une map et un objet
+    ajouter_maps(db, "map_test_son", "map_file_son.png");
+    ajouter_objets(db, "objet_test_son", "vehicle");
+    
+    // Récupérer les IDs
+    int map_id = get_map_id(db, "map_test_son");
+    
+    // Récupérer l'ID de l'objet
     sqlite3_stmt *stmt;
-    int rc = sqlite3_prepare_v2(db, "SELECT class FROM objets WHERE id = ?", -1, &stmt, 0);
+    int rc = sqlite3_prepare_v2(db, "SELECT id FROM objets WHERE nom = 'objet_test_son'", -1, &stmt, 0);
     assert(rc == SQLITE_OK);
-    sqlite3_bind_int(stmt, 1, id);
     rc = sqlite3_step(stmt);
     assert(rc == SQLITE_ROW);
-    const char* class = (const char*)sqlite3_column_text(stmt, 0);
-    assert(strcmp(class, "herbe") == 0);
+    int objet_id = sqlite3_column_int(stmt, 0);
     sqlite3_finalize(stmt);
+    
+    // Ajouter une entrée dans la table son_objets
+    char *sql = "INSERT INTO son_objets (objet_id, map_id, nom, fichier) VALUES (?, ?, 'klaxon', 'klaxon.wav')";
+    rc = sqlite3_prepare_v2(db, sql, -1, &stmt, 0);
+    assert(rc == SQLITE_OK);
+    sqlite3_bind_int(stmt, 1, objet_id);
+    sqlite3_bind_int(stmt, 2, map_id);
+    rc = sqlite3_step(stmt);
+    assert(rc == SQLITE_DONE);
+    sqlite3_finalize(stmt);
+    
+    // Tester get_fichier_son_objet
+    char *fichier = get_fichier_son_objet(db, objet_id, map_id);
+    assert(fichier != NULL);
+    assert(strcmp(fichier, "klaxon.wav") == 0);
+    
+    free(fichier); // attention il faut bien free parce qu'on utilise strdup dans la fonction
     fermer_connection(db);
-    printf("Test get_herbe: OK\n");
+    printf("Test get_fichier_son_objet: OK\n");
 }
+
 //test get_train   
 void test_get_train() {
     reinitialiser_base_de_donnees();
@@ -437,11 +458,11 @@ int main() {
     test_get_obstacle();
     test_get_map_id();
     test_get_fichier_objet();
-    test_get_herbe();
     test_get_train();
     test_get_clignotant();
     test_get_nenuphar();
     test_get_piece();
+    test_get_fichier_son_objet();
     remove(DB_NAME);
     return 0;
 }

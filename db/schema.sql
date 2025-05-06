@@ -45,6 +45,20 @@ CREATE TABLE IF NOT EXISTS map_objets (
     FOREIGN KEY (objet_id) REFERENCES objets(id) ON DELETE CASCADE
 );
 
+
+-- création de la table son_objets
+CREATE TABLE IF NOT EXISTS son_objets (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    objet_id INTEGER NOT NULL,
+    map_id INTEGER NOT NULL,
+    nom TEXT NOT NULL,
+    fichier TEXT NOT NULL,
+    FOREIGN KEY (objet_id) REFERENCES objets(id) ON DELETE CASCADE,
+    FOREIGN KEY (map_id) REFERENCES maps(id) ON DELETE CASCADE
+);
+
+
+
 --ajout des données objets
 INSERT OR IGNORE INTO objets (id, nom, class, score) VALUES
 (0, 'voiture_bleu', 'vehicle', 0),
@@ -70,11 +84,11 @@ INSERT OR IGNORE INTO objets (id, nom, class, score) VALUES
 (20, 'troncL2', 'trunk', 0),
 (21, 'troncL1', 'trunk', 100),
 (22, 'nenuphar', 'nenuphar', 0),
-(23, 'rocher', 'herbe', 0),
-(24, 'souche_arbre', 'herbe', 0),
-(25, 'arbreT1', 'herbe', 0),
-(26, 'arbreT2', 'herbe', 0),
-(27, 'arbreT3', 'herbe', 0),
+(23, 'rocher', 'obstacle', 0),
+(24, 'souche_arbre', 'obstacle', 0),
+(25, 'arbreT1', 'obstacle', 0),
+(26, 'arbreT2', 'obstacle', 0),
+(27, 'arbreT3', 'obstacle', 0),
 (28, 'piece', 'piece', 0);
 
 -- Réinitialisation de la séquence d'autoincrement pour qu'elle continue après la dernière valeur
