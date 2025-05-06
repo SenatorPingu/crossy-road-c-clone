@@ -1,26 +1,9 @@
-#include "ia.h"
+#include "ia_1.h"
 #include <stdlib.h>
 #include <stdio.h>
 #include <stdbool.h>
 #include <limits.h>
 
-// Structure pour représenter un nœud dans l'algorithme A*
-typedef struct Node {
-    coord position;
-    int ticks;         // Le temps écoulé depuis le début de la recherche
-    int g;             // Coût du chemin depuis le départ
-    int h;             // Estimation heuristique jusqu'à l'objectif
-    int f;             // Score total (g + h)
-    int direction;     // Direction prise pour arriver à ce nœud
-    struct Node *parent;
-} Node;
-
-// Structure pour la liste ouverte/fermée
-typedef struct {
-    Node **nodes;
-    int capacity;
-    int size;
-} NodeList;
 
 // Calcul de la distance de Manhattan entre deux coordonnées
 int heuristique(coord a, coord b) {
@@ -155,7 +138,7 @@ int *reconstruct_path(Node *node, int *path_length) {
     return path;
 }
 
-// Algorithme A* adapté pour un environnement dynamique
+// Algorithme A* modifié pour s'approcher au maximum de l'objectif dans la limite des ticks
 int *find_path(map *gameMap, coord start, coord goal, int max_ticks, int *path_length) {
     // Création des listes ouverte et fermée
     NodeList *openList = create_node_list(100);
@@ -164,6 +147,10 @@ int *find_path(map *gameMap, coord start, coord goal, int max_ticks, int *path_l
     // Nœud de départ
     Node *startNode = create_node(start, 0, 0, heuristique(start, goal), -1, NULL);
     add_to_list(openList, startNode);
+    
+    // Pour garder trace du meilleur nœud trouvé (le plus proche de l'objectif)
+    Node *best_node = startNode;
+    int min_distance = heuristique(start, goal);
     
     while (openList->size > 0) {
         // Récupère le nœud avec le plus petit score f
@@ -178,6 +165,13 @@ int *find_path(map *gameMap, coord start, coord goal, int max_ticks, int *path_l
             free_node_list(closedList);
             
             return path;
+        }
+        
+        // Vérifie si ce nœud est plus proche de l'objectif que le meilleur trouvé jusqu'à présent
+        int current_distance = heuristique(current->position, goal);
+        if (current_distance < min_distance) {
+            min_distance = current_distance;
+            best_node = current;
         }
         
         // Ajoute le nœud à la liste fermée
@@ -236,46 +230,55 @@ int *find_path(map *gameMap, coord start, coord goal, int max_ticks, int *path_l
         }
     }
     
-    // Pas de chemin trouvé
+    // Si on n'a pas atteint l'objectif exact mais qu'on a trouvé un nœud qui s'en rapproche
+    if (best_node != startNode) {
+        int *path = reconstruct_path(best_node, path_length);
+        free_node_list(openList);
+        free_node_list(closedList);
+        return path;
+    }
+    
+    // Pas de chemin trouvé du tout
     *path_length = 0;
     free_node_list(openList);
     free_node_list(closedList);
     return NULL;
 }
 
-// Fonction principale de l'IA pour décider du prochain mouvement
-int next_move(map *gameMap) {
-    // Définit l'objectif (par exemple, avancer le plus possible vers le haut)
-    coord goal = {WIDTH / 2, 0};
+
+
+void play_ia(map *gameMap) {
+    int ticks_max = 50;
+    int path_index = 0;
+    int *path = NULL;
+    int path_length = 0;
     
-    int path_length;
-    int *path = find_path(gameMap, gameMap->player, goal, 50, &path_length);
-    
-    int move = -1;
-    if (path != NULL && path_length > 0) {
-        move = path[0];
-        free(path);
-    }
-    
-    // Si pas de chemin trouvé, essaie d'attendre ou de faire un mouvement simple
-    if (move == -1) {
-        // Essaie les directions dans un ordre de priorité
-        int directions[] = {NORD, EST, OUEST, SUD};
-        for (int i = 0; i < 4; i++) {
-            if (is_valid_move(gameMap, gameMap->player, directions[i], 0)) {
-                move = directions[i];
+    while (1) {
+        // Recalculer le chemin si nécessaire
+        if (path_index >= path_length) {
+            if (path != NULL) {
+                free(path);
+            }
+            
+            coord goal = {WIDTH / 2, 0};
+            path = find_path(gameMap, gameMap->player, goal, ticks_max, &path_length);
+            
+            if (path == NULL || path_length == 0) {
                 break;
             }
         }
-    }
-    
-    return move;
-}
+        
+        // Exécuter le prochain mouvement
+        int move = path[path_index];
+        path_index++;
 
-void jouer_ia(map *gameMap) {
-    int move = next_move(gameMap);
-    if (move != -1) {
-        play(gameMap, move);
+        if (move != -1) {
+            play(gameMap, move);
+        }
+        
+    // Libérer la mémoire
+    if (path != NULL) {
+        free(path);
     }
 }
 
