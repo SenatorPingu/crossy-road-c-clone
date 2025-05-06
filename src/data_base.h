@@ -20,6 +20,7 @@ char *get_fichier_objet(sqlite3 *db, const int map_id, const int objet_id);
 int get_obstacle(sqlite3 *db);
 int get_vehicle(sqlite3 *db);
 int get_trunk(sqlite3 *db, int score);
+int get_len(int id);
 #endif
 
 

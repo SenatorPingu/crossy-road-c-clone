@@ -45,7 +45,7 @@ void place_items(int* line, bool obstacle,int surface, int score){
     }
 
     //fermeture de la connexion
-    fermer_connection(FICHIER_SQL);
+    fermer_connection(db);
 }
 
 //génère un chunk suivant une surface 
