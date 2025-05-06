@@ -8,14 +8,15 @@ stages:
   - build
   - test
 
-# Utilisation d'une image Docker avec GCC
-image: gcc:latest
+image: debian:stable
 
 # Installation des dépendances nécessaires
 before_script:
   - apt-get update -qq
+  - apt-get install -y -qq build-essential make pkg-config
   - apt-get install -y -qq sqlite3 libsqlite3-dev
-  - apt-get install -y -qq make
+  - apt-get install -y -qq libsdl2-dev libsdl2-image-dev
+  - apt-get install -y -qq libncurses-dev
 
 # Compilation du projet
 build:
@@ -33,9 +34,7 @@ build:
 test:
   stage: test
   script:
-    - echo "Exécution des tests de base de données..."
-    - ./test_data_base
-    - echo "Exécution des tests de map..."
-    - ./map_test
+    - echo "Exécution des tests..."
+    - make test
   dependencies:
     - build

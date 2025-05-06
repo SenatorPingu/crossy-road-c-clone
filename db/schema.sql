@@ -45,4 +45,39 @@ CREATE TABLE IF NOT EXISTS map_objets (
     FOREIGN KEY (objet_id) REFERENCES objets(id) ON DELETE CASCADE
 );
 
---ajout des objets/map/skins/
+--ajout des données objets
+INSERT OR IGNORE INTO objets (id, nom, class, score) VALUES
+(0, 'voiture_bleu', 'vehicle', 0),
+(1, 'voiture_verte', 'vehicle', 0),
+(2, 'voiture_orange', 'vehicle', 0),
+(3, 'voiture_violette', 'vehicle', 0),
+(4, 'voiture_violette', 'vehicle', 0),
+(5, 'voiture_police', 'vehicle', 0),
+(6, 'camion_rouge', 'vehicle', 0),
+(7, 'camion_bleu', 'vehicle', 0),
+(8, 'train', 'train', 0),
+(9, 'taxi', 'vehicle', 0),
+(10, 'voiture_course', 'vehicle', 0),
+(11, 'herbe1', 'terrain_herbe', 0),
+(12, 'herbe2', 'terrain_herbe', 0),
+(13, 'routeT1', 'terrain_route', 0),
+(14, 'routeT2', 'terrain_route', 0),
+(15, 'routeT3', 'terrain_route', 0),
+(16, 'riviere', 'terrain_eau', 0),
+(17, 'voie_ferree', 'terrain_train', 0),
+(18, 'feu_clignotant', 'clignotant', 0),
+(19, 'troncL3', 'trunk', 0),
+(20, 'troncL2', 'trunk', 0),
+(21, 'troncL1', 'trunk', 100),
+(22, 'nenuphar', 'nenuphar', 0),
+(23, 'rocher', 'herbe', 0),
+(24, 'souche_arbre', 'herbe', 0),
+(25, 'arbreT1', 'herbe', 0),
+(26, 'arbreT2', 'herbe', 0),
+(27, 'arbreT3', 'herbe', 0),
+(28, 'piece', 'piece', 0);
+
+-- Réinitialisation de la séquence d'autoincrement pour qu'elle continue après la dernière valeur
+UPDATE sqlite_sequence SET seq = 28 WHERE name = 'objets';
+
+--faire de même pour maps, skins, joeurs_skins, map_objets, partie
