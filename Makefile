@@ -32,7 +32,6 @@ CFLAGS  += $(shell pkg-config --cflags SDL2_image)
 LDFLAGS += $(shell pkg-config --libs   SDL2_image)
 # Pour inclure CGLM - (GL Mathematics for C)
 CFLAGS += -I./thirdparty/
-LDFLAGS += -I./thirdparty/
 
 # Par défaut
 all: $(MAIN_TARGET) $(TESTS_TARGETS)
