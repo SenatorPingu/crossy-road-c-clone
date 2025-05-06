@@ -114,9 +114,12 @@ int play(map *gameMap, int direction)
     if (is_blocked(gameMap, next, 0))
         return 0; // Mouvement impossible
 
+    // Score provisoire (pour le test)
+    int score = get_global_coordinate(next, gameMap).y * WIDTH + get_global_coordinate(next, gameMap).y;
+
     // Si le joueur avance vers le haut (NORD) et atteint le haut de l'écran, on fait défiler la map
     if (direction == NORD && next.y == 0) {
-        one_roll(gameMap);
+        one_roll(gameMap, score);
         // Le joueur reste sur la même ligne visuelle
         // (il ne descend pas, la map défile)
     } else {
