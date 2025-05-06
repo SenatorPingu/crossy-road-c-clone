@@ -93,6 +93,9 @@ int GLCheckErrorStatus(const char* function, int line) {
 
 #define GLCheck(x) { GLClearAllErrors(); x; GLCheckErrorStatus(#x, __LINE__); }
 
+// Globals
+float u_Offset = 0.0f;
+
 // Vertex Array Object (VAO)
 GLuint vertexArrayObject = 0;
 // Vertex Buffer Object (VBO)
@@ -242,6 +245,13 @@ void PreDraw(void) {
     glClear(GL_DEPTH_BUFFER_BIT | GL_COLOR_BUFFER_BIT); // Réinitialisation écran
 
     glUseProgram(graphicsPipelineShaderProgram);
+    
+    GLint location = glGetUniformLocation(graphicsPipelineShaderProgram, "u_Offset");
+    if (location >= 0) {
+        glUniform1f(location, u_Offset);
+    } else {
+        printf("Error while trying to get a location for a uniform.\n");
+    }
 }
 
 void Draw(void) {
@@ -278,24 +288,29 @@ int main(void) {
     CreateGraphicsPipeline();
 
     /// Boucle d'événement ///
-    SDL_Event event;
     int running = 1;
 
     while (running) {
+        SDL_Event event; // Rentré dans la boucle pour éviter des memory leaks ? /!\ A vérifier...
+        
         if (SDL_PollEvent(&event)) {
             switch (event.type) {
             case SDL_QUIT:
                 running = 0;
                 break;
             case SDL_KEYDOWN:
-                if (!event.key.repeat) {
+                //if (!event.key.repeat) {
                     switch (event.key.keysym.sym) {
-                    case SDLK_DOWN:
-                        printf("Hi key down was pressed\n");
+                    case SDLK_RIGHT:
+                        u_Offset += 0.1f;
+                        break;
+                    case SDLK_LEFT:
+                        u_Offset -= 0.1f;
                         break;
                     }
+                    printf("%f\n", u_Offset);
                     break;
-                }
+                //}
                 
             /// Gestion des autres événements ///
             default:

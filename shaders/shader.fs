@@ -2,6 +2,8 @@
 
 in vec3 v_vertexColors;
 
+uniform float u_Offset; // uniform variable
+
 out vec4 color;
 
 void main(void)
