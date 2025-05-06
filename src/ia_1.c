@@ -209,16 +209,14 @@ int *find_path(map *gameMap, coord start, coord goal, int max_ticks, int *path_l
         }
     }
     
-    // Si on n'a pas atteint l'objectif exact mais qu'on a trouvé un nœud qui s'en rapproche
-    if (best_node != startNode) {
+    if (best_node != startNode) {//approximation
         int *path = reconstruct_path(best_node, path_length);
         free_node_list(openList);
         free_node_list(closedList);
         return path;
     }
     
-    // Pas de chemin trouvé du tout
-    *path_length = 0;
+    *path_length = 0; // Aucun chemin trouvé
     free_node_list(openList);
     free_node_list(closedList);
     return NULL;
