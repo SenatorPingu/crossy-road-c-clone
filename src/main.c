@@ -72,6 +72,25 @@ void InitializeProgram(void) {
     // }
 }
 
+// Recherche et Gestion d'erreurs - OpenGL
+void GLClearAllErrors(void) {
+    while (glGetError() != GL_NO_ERROR) {}
+}
+
+int GLCheckErrorStatus(const char* function, int line) {
+    GLenum error;
+    while ((error = glGetError())) {
+        printf("OpenGL Error: %d\nLine : %d\nFunction: %s\n\n",
+                error,
+                line,
+                function);
+        return 1;
+    }
+    return 0;
+}
+
+#define GLCheck(x) { GLClearAllErrors(); x; GLCheckErrorStatus(#x, __LINE__); }
+
 // Vertex Array Object (VAO)
 GLuint vertexArrayObject = 0;
 // Vertex Buffer Object (VBO)
