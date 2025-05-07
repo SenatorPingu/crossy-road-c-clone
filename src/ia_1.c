@@ -1,9 +1,4 @@
 #include "ia_1.h"
-#include <stdlib.h>
-#include <stdio.h>
-#include <stdbool.h>
-#include <limits.h>
-
 
 // fonction h avec la distance de Manhattan
 int heuristique(coord a, coord b) {

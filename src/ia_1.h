@@ -1,14 +1,18 @@
 #ifndef IA_1_H
 #define IA_1_H
 #include "regles.h"
+#include <stdlib.h>
+#include <stdio.h>
+#include <stdbool.h>
+#include <limits.h>
 // Structure pour représenter un nœud dans l'algorithme A*
 typedef struct Node {
     coord position;
-    int ticks;         // Le temps écoulé depuis le début de la recherche
-    int g;             // Coût du chemin depuis le départ
-    int h;             // Estimation heuristique jusqu'à l'objectif
-    int f;             // Score total (g + h)
-    int direction;     // Direction prise pour arriver à ce nœud
+    int ticks;         
+    int g;             
+    int h;             
+    int f;             
+    int direction;    
     struct Node *parent;
 } Node;
 
