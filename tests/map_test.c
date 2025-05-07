@@ -20,9 +20,9 @@ void test_init_map_and_free() {
 
 void test_one_roll() {
     map* m = init_map();
-    int old_surface = m->surfaces[0];
+    int old_surface = m->surfaces[1];
     one_roll(m, 0);
-    assert(m->surfaces[LENGTH-1] != old_surface || LENGTH == 1);
+    assert(m->surfaces[0] == old_surface || LENGTH == 1);
     free_map(m);
 }
 
