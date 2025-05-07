@@ -3,6 +3,7 @@
 #include <stdio.h>
 #include "gl.h"
 #include <cglm/cglm.h>
+#include <time.h>
 
 /* Note pour le groupe :
 Mis à part les commentaires qui sont en français,
@@ -250,36 +251,44 @@ void PreDraw(void) {
 
     glUseProgram(graphicsPipelineShaderProgram);
     
-    // MatrixModelTransformation - Local coords
-    mat4 translate;
-    glm_mat4_identity(translate);
-    vec3 offset = {0.0f, 0.0f, u_Offset};
-    glm_translate(translate, offset);
-
     /* /!\ On peut avoir de l'ortho ou de la perspective !!!!
     Se renseigner plus, si ça se trouve on peut passer de l'un à l'autre
     d'un coup de matrice. /!\ */
     // Pour ce premier essai, je tente la perspective avec le tuto
 
+    /// MatrixModelTransformation - Local coords & Rotation
+    // Coordonnées locales
+    mat4 mModel;
+    glm_mat4_identity(mModel);
+    double clockOffset = (double) (1000 * clock() / CLOCKS_PER_SEC / 2.5f);   
+    float yOffset = (float) (sin(clockOffset));// (float) sin((double) SDL_GetTicks());
+    vec3 offset = {0.0f, 0.25f*yOffset, u_Offset};
+    glm_translate(mModel, offset);
+
+    // Rotation - Tournons, tournons...
+    float rotAngle = glm_rad(2.f*clockOffset);
+    vec3 yAxis = {0.0f, 1.0f, 0.0f};
+    glm_rotate(mModel, rotAngle, yAxis);
+
     // Donne une "location" pour la matrice du modèle
     GLint modelMatrixLocation = glGetUniformLocation(graphicsPipelineShaderProgram, "u_ModelMatrix");
     if (modelMatrixLocation >= 0) {
-        glUniformMatrix4fv(modelMatrixLocation, 1, GL_FALSE, &translate[0][0]);
+        glUniformMatrix4fv(modelMatrixLocation, 1, GL_FALSE, &mModel[0][0]);
     } else {
         printf("Error while trying to get a location for a uniform.\n");
     }
 
     // ProjectionMatrix - Ici, on a une Perspective
-    mat4 perspective;
+    mat4 mPerspective;
     float fov = glm_rad(45.0f);
     glm_perspective(fov, aspectRatio,
                     nearVisionLimit, farVisionLimit,
-                    perspective);
+                    mPerspective);
 
     // Donne une "location" pour la matrice de perspective
     GLint projectionMatrixLocation = glGetUniformLocation(graphicsPipelineShaderProgram, "u_Projection");
     if (projectionMatrixLocation >= 0) {
-        glUniformMatrix4fv(projectionMatrixLocation, 1, GL_FALSE, &perspective[0][0]);
+        glUniformMatrix4fv(projectionMatrixLocation, 1, GL_FALSE, &mPerspective[0][0]);
     } else {
         printf("Error while trying to get a location for a uniform.\n");
     }
@@ -339,7 +348,7 @@ int main(void) {
                         u_Offset -= 0.1f;
                         break;
                     }
-                    printf("%f\n", u_Offset);
+                    //printf("%f\n", u_Offset);
                     break;
                 //}
                 

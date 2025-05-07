@@ -24,6 +24,7 @@ LDFLAGS += -fsanitize=address
 
 # Libs
 LIBS = -lsqlite3
+LIBS += -lm # Librairie math.h
 CFLAGS += $(LIBS)
 LDFLAGS += $(LIBS)
 CFLAGS  += $(shell pkg-config --cflags sdl2)
