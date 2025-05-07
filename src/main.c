@@ -246,6 +246,7 @@ void PreDraw(void) {
 
     glUseProgram(graphicsPipelineShaderProgram);
     
+    // Donne une "location" pour la matrice du modèle
     GLint location = glGetUniformLocation(graphicsPipelineShaderProgram, "u_Offset");
     if (location >= 0) {
         glUniform1f(location, u_Offset);
