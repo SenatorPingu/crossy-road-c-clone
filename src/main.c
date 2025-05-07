@@ -282,6 +282,13 @@ void PreDraw(void) {
     vec3 yAxis = {0.0f, 1.0f, 0.0f};
     glm_rotate(mModel, rotAngle, yAxis);
 
+    // Changement d'échelle (Scale) - Etirons, compressons...
+    float squishXOffset = (float) (sin(clockOffset/30+17));
+    float squishYOffset = (float) (sin(clockOffset/50+42));
+    float squishZOffset = (float) (sin(clockOffset/25));
+    vec3 scaleVec = {squishXOffset*squishXOffset, squishYOffset*squishYOffset, squishZOffset*squishZOffset};
+    glm_scale(mModel, scaleVec);
+
     // Donne une "location" pour la matrice du modèle
     GLint modelMatrixLocation = glGetUniformLocation(graphicsPipelineShaderProgram, "u_ModelMatrix");
     if (modelMatrixLocation >= 0) {
@@ -292,7 +299,7 @@ void PreDraw(void) {
 
     // ProjectionMatrix - Ici, on a une Perspective
     mat4 mPerspective;
-    float fov = glm_rad(45.0f);
+    float fov = glm_rad(90.0f);
     glm_perspective(fov, aspectRatio,
                     nearVisionLimit, farVisionLimit,
                     mPerspective);
