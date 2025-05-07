@@ -447,4 +447,86 @@ int len(const int id){
     return 0;
 }
 
+void afficher_base_de_donnees(const char* db_name) {
+    sqlite3* db = ouvrir_connection(db_name);
+    if (!db) {
+        printf("Erreur: Impossible d'ouvrir la base de données %s\n", db_name);
+        return;
+    }
+    
+    typedef struct {
+        const char* nom;
+        const char* requete;
+    } TableInfo;
+    
+    TableInfo tables[] = {
+        {"SKINS", "SELECT id, nom, prix, fichier FROM skins"},
+        {"JOUEUR_SKINS", "SELECT skin_id FROM joueur_skins"},
+        {"PARTIES", "SELECT id, score, argent_gagne, date FROM partie ORDER BY date DESC"},
+        {"MAPS", "SELECT id, nom, fichier FROM maps"},
+        {"OBJETS", "SELECT id, nom, class, score FROM objets"},
+        {"MAP_OBJETS", "SELECT id, map_id, objet_id, fichier FROM map_objets"},
+        {"SON_OBJETS", "SELECT id, objet_id, map_id, nom, fichier FROM son_objets"}
+    };
+    
+    for (int i = 0; i < sizeof(tables)/sizeof(TableInfo); i++) {
+        sqlite3_stmt* stmt;
+        int rc;
+        
+        printf("\n\n===== TABLE %s =====\n", tables[i].nom);
+        rc = sqlite3_prepare_v2(db, tables[i].requete, -1, &stmt, NULL);
+        
+        if (rc != SQLITE_OK) {
+            printf("Erreur SQL: %s\n", sqlite3_errmsg(db));
+            continue;
+        }
+        
+        int col_count = sqlite3_column_count(stmt);
+        for (int j = 0; j < col_count; j++) {
+            printf("%-15s", sqlite3_column_name(stmt, j));
+        }
+        printf("\n");
+        
+        for (int j = 0; j < col_count; j++) {
+            printf("---------------");
+        }
+        printf("\n");
+        
+        int row_count = 0;
+        while ((rc = sqlite3_step(stmt)) == SQLITE_ROW) {
+            row_count++;
+            for (int j = 0; j < col_count; j++) {
+                switch (sqlite3_column_type(stmt, j)) {
+                    case SQLITE_INTEGER:
+                        printf("%-15d", sqlite3_column_int(stmt, j));
+                        break;
+                    case SQLITE_FLOAT:
+                        printf("%-15.2f", sqlite3_column_double(stmt, j));
+                        break;
+                    case SQLITE_TEXT:
+                        printf("%-15s", sqlite3_column_text(stmt, j));
+                        break;
+                    case SQLITE_NULL:
+                        printf("%-15s", "NULL");
+                        break;
+                    default:
+                        printf("%-15s", "?");
+                }
+            }
+            printf("\n");
+        }
+        
+        printf("\n%d enregistrement(s) trouvé(s)\n", row_count);
+        
+        sqlite3_finalize(stmt);
+    }
+    
+    printf("\n\n===== STATISTIQUES =====\n");
+    printf("Meilleur score: %d\n", meilleur_score(db));
+    printf("Argent total: %d\n", argent_joueur(db)); 
+    printf("Nombre de parties jouées: %d\n", nombre_parties(db));
+    
+    fermer_connection(db);
+}
+
 
