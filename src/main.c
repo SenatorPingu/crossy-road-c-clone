@@ -16,6 +16,10 @@ SDL_Window *window;
 SDL_GLContext openGLContext;
 const int WIDTH = 1280;  // 1280 - 640 -
 const int HEIGHT = 720; //  720 - 480 -
+float aspectRatio = ((float) WIDTH)/((float) HEIGHT);
+
+float nearVisionLimit = 0.01f;
+float farVisionLimit = 10.0f; 
 
 // Secondaire
 void openGL_info(void) {
@@ -246,15 +250,36 @@ void PreDraw(void) {
 
     glUseProgram(graphicsPipelineShaderProgram);
     
+    // MatrixModelTransformation - Local coords
     mat4 translate;
     glm_mat4_identity(translate);
-    vec3 offset = {u_Offset, 0.0f, 0.0f};
+    vec3 offset = {0.0f, 0.0f, u_Offset};
     glm_translate(translate, offset);
+
+    /* /!\ On peut avoir de l'ortho ou de la perspective !!!!
+    Se renseigner plus, si ça se trouve on peut passer de l'un à l'autre
+    d'un coup de matrice. /!\ */
+    // Pour ce premier essai, je tente la perspective avec le tuto
 
     // Donne une "location" pour la matrice du modèle
     GLint modelMatrixLocation = glGetUniformLocation(graphicsPipelineShaderProgram, "u_ModelMatrix");
     if (modelMatrixLocation >= 0) {
         glUniformMatrix4fv(modelMatrixLocation, 1, GL_FALSE, &translate[0][0]);
+    } else {
+        printf("Error while trying to get a location for a uniform.\n");
+    }
+
+    // ProjectionMatrix - Ici, on a une Perspective
+    mat4 perspective;
+    float fov = glm_rad(45.0f);
+    glm_perspective(fov, aspectRatio,
+                    nearVisionLimit, farVisionLimit,
+                    perspective);
+
+    // Donne une "location" pour la matrice de perspective
+    GLint projectionMatrixLocation = glGetUniformLocation(graphicsPipelineShaderProgram, "u_Projection");
+    if (projectionMatrixLocation >= 0) {
+        glUniformMatrix4fv(projectionMatrixLocation, 1, GL_FALSE, &perspective[0][0]);
     } else {
         printf("Error while trying to get a location for a uniform.\n");
     }
