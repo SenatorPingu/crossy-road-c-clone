@@ -3,12 +3,13 @@
 layout(location=0) in vec3 pos;
 layout(location=1) in vec3 vertexColors;
 
-uniform float u_Offset; // uniform variable
+uniform mat4 u_ModelMatrix; // uniform variable
 
 out vec3 v_vertexColors;
 
 void main(void)
 {
-    gl_Position = vec4(pos.x + u_Offset, pos.y, pos.z, 1.0f);
+    vec4 newPos = u_ModelMatrix * vec4(pos, 1.0f);
+    gl_Position = vec4(newPos.x, newPos.y, newPos.z, 1.0f);
     v_vertexColors = vertexColors;
 }

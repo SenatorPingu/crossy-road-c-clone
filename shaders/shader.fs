@@ -2,7 +2,7 @@
 
 in vec3 v_vertexColors;
 
-uniform float u_Offset; // uniform variable
+uniform mat4 u_ModelMatrix; // uniform variable
 
 out vec4 color;
 

@@ -14,8 +14,8 @@ les fonctions SDL qui le sont aussi et les tutoriels suivis */
 // Fenêtre & OpenGL
 SDL_Window *window;
 SDL_GLContext openGLContext;
-const int WIDTH = 640;  // 1280 - 640 -
-const int HEIGHT = 480; //  720 - 480 -
+const int WIDTH = 1280;  // 1280 - 640 -
+const int HEIGHT = 720; //  720 - 480 -
 
 // Secondaire
 void openGL_info(void) {
@@ -246,10 +246,15 @@ void PreDraw(void) {
 
     glUseProgram(graphicsPipelineShaderProgram);
     
+    mat4 translate;
+    glm_mat4_identity(translate);
+    vec3 offset = {u_Offset, 0.0f, 0.0f};
+    glm_translate(translate, offset);
+
     // Donne une "location" pour la matrice du modèle
-    GLint location = glGetUniformLocation(graphicsPipelineShaderProgram, "u_Offset");
-    if (location >= 0) {
-        glUniform1f(location, u_Offset);
+    GLint modelMatrixLocation = glGetUniformLocation(graphicsPipelineShaderProgram, "u_ModelMatrix");
+    if (modelMatrixLocation >= 0) {
+        glUniformMatrix4fv(modelMatrixLocation, 1, GL_FALSE, &translate[0][0]);
     } else {
         printf("Error while trying to get a location for a uniform.\n");
     }
