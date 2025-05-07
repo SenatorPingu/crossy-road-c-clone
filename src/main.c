@@ -37,7 +37,7 @@ void InitializeProgram(void) {
         SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "Error in init: %s", SDL_GetError());
         exit(-1);
     }
-    // atexit(SDL_Quit);
+    atexit(SDL_Quit);
 
     // Configuration des attributs OpenGL
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 4);
@@ -283,10 +283,12 @@ void PreDraw(void) {
     glm_rotate(mModel, rotAngle, yAxis);
 
     // Changement d'échelle (Scale) - Etirons, compressons...
+    /* Fin du fun.
     float squishXOffset = (float) (sin(clockOffset/30+17));
     float squishYOffset = (float) (sin(clockOffset/50+42));
     float squishZOffset = (float) (sin(clockOffset/25));
-    vec3 scaleVec = {squishXOffset*squishXOffset, squishYOffset*squishYOffset, squishZOffset*squishZOffset};
+    vec3 scaleVec = {squishXOffset*squishXOffset, squishYOffset*squishYOffset, squishZOffset*squishZOffset}; */
+    vec3 scaleVec = {1.0f, 1.0f, 1.0f};
     glm_scale(mModel, scaleVec);
 
     // Donne une "location" pour la matrice du modèle
@@ -299,7 +301,7 @@ void PreDraw(void) {
 
     // ProjectionMatrix - Ici, on a une Perspective
     mat4 mPerspective;
-    float fov = glm_rad(90.0f);
+    float fov = glm_rad(45.0f);
     glm_perspective(fov, aspectRatio,
                     nearVisionLimit, farVisionLimit,
                     mPerspective);
@@ -315,10 +317,12 @@ void PreDraw(void) {
 
 void Draw(void) {
     glBindVertexArray(vertexArrayObject);
-    glBindBuffer(GL_ARRAY_BUFFER, vertexBufferObject);
 
+    // Rendu graphique des Elements (EBO)
     glDrawElements(GL_TRIANGLES, 36, GL_UNSIGNED_INT, 0);
-    //glDrawArrays(GL_TRIANGLES, 0, 6); Old for now
+
+    // Afin d'arrêter d'utiliser la graphicPipeline actuelle 
+    glUseProgram(0);
 }
 
 void CR_Rendering(void) {
