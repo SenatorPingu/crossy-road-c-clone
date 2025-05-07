@@ -20,7 +20,7 @@ const int HEIGHT = 720; //  720 - 480 -
 float aspectRatio = ((float) WIDTH)/((float) HEIGHT);
 
 float nearVisionLimit = 0.01f;
-float farVisionLimit = 10.0f; 
+float farVisionLimit = 50.0f; 
 
 // Secondaire
 void openGL_info(void) {
@@ -112,21 +112,32 @@ void VertexSpecification(void) {
     // CPU
     const GLfloat vertexProperties[] = {
         //x      y      z     r     g     b
+        // Face avant
         // Vertex 0 - (Bottom-Left)
-        -0.5f, -0.5f,  0.0f, 1.0f, 0.0f, 0.0f,
+        -0.5f, -0.5f,  0.5f, 1.0f, 0.0f, 0.0f,
         // Vertex 1 - (Bottom-Right)
-         0.5f, -0.5f,  0.0f, 0.0f, 1.0f, 0.0f,
+         0.5f, -0.5f,  0.5f, 0.0f, 1.0f, 0.0f,
         // Vertex 2 - (Top-left)
-        -0.5f,  0.5f,  0.0f, 0.0f, 0.0f, 1.0f, 
+        -0.5f,  0.5f,  0.5f, 0.0f, 0.0f, 1.0f, 
         // Vertex 3 - (Top-right)
-         0.5f,  0.5f,  0.0f, 1.0f, 0.0f, 0.0f
+         0.5f,  0.5f,  0.5f, 1.0f, 0.0f, 0.0f,
+
+        /// Face arrière
+        // Vertex 4 - (Bottom-Left)
+        -0.5f, -0.5f, -0.5f, 0.0f, 1.0f, 0.0f,
+        // Vertex 5 - (Bottom-Right)
+         0.5f, -0.5f, -0.5f, 1.0f, 0.0f, 0.0f,
+        // Vertex 6 - (Top-left)
+        -0.5f,  0.5f, -0.5f, 1.0f, 0.0f, 0.0f, 
+        // Vertex 7 - (Top-right)
+         0.5f,  0.5f, -0.5f, 0.0f, 0.0f, 1.0f
     };
     /* La règle de la main droite va bientôt faire son retour
     car elle va déterminer le "sens" des faces des triangles
     */
 
     // Element Buffer Object Data
-    const GLuint elementBufferData[] = {2,0,1, 3,2,1};
+    const GLuint elementBufferData[] = {2,0,1, 3,2,1, 5,4,6, 5,6,7, 1,5,3, 3,5,7, 0,2,4, 2,6,4, 2,3,6, 3,7,6, 4,1,0, 1,4,5};
 
     // GPU
     glGenVertexArrays(1, &vertexArrayObject);
@@ -241,7 +252,8 @@ void CreateGraphicsPipeline(void) {
 }
 
 void PreDraw(void) {
-    glDisable(GL_DEPTH_TEST);
+    glEnable(GL_DEPTH_TEST);
+    //glDisable(GL_DEPTH_TEST);
     glDisable(GL_CULL_FACE);
 
     glViewport(0, 0, WIDTH, HEIGHT);
@@ -260,8 +272,8 @@ void PreDraw(void) {
     // Coordonnées locales
     mat4 mModel;
     glm_mat4_identity(mModel);
-    double clockOffset = (double) (1000 * clock() / CLOCKS_PER_SEC / 2.5f);   
-    float yOffset = (float) (sin(clockOffset));// (float) sin((double) SDL_GetTicks());
+    double clockOffset = (double) (1000 * clock() / CLOCKS_PER_SEC);   
+    float yOffset = (float) (sin(clockOffset/20));// (float) sin((double) SDL_GetTicks());
     vec3 offset = {0.0f, 0.25f*yOffset, u_Offset};
     glm_translate(mModel, offset);
 
@@ -298,7 +310,7 @@ void Draw(void) {
     glBindVertexArray(vertexArrayObject);
     glBindBuffer(GL_ARRAY_BUFFER, vertexBufferObject);
 
-    glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, 0);
+    glDrawElements(GL_TRIANGLES, 36, GL_UNSIGNED_INT, 0);
     //glDrawArrays(GL_TRIANGLES, 0, 6); Old for now
 }
 
