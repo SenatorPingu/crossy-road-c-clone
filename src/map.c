@@ -146,6 +146,7 @@ void one_roll(map* m, int score) {
         m->objects[i] = m->objects[i + 1];
     }
     m->objects[LENGTH - 1] = c;
+    m->offset_chunk = m->offset_chunk + 1; 
 }
 
 //fonction auxiliaire pour afficher un tableau d'int (int*)
