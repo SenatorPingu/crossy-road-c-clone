@@ -17,7 +17,7 @@ void place_items(int* line, bool obstacle,int surface, int score){
     init_seed();
 
     //ouverture de la connexion à la db
-    sqlite3* db = ouvrir_connection(FICHIER_SQL);
+    sqlite3* db = ouvrir_connection(DB_NAME);
 
     //on place des obstacles (voiture, arbre, )
     if(obstacle && surface != RAILS){
@@ -171,7 +171,7 @@ void move_objects_chunk(chunk *c, int surface, int score){
     init_seed();
 
     //ouverture connexion db
-    sqlite3 *db = ouvrir_connection(FICHIER_SQL);
+    sqlite3 *db = ouvrir_connection(DB_NAME);
 
     //deplacement vers la droite
     if(c->velocity>0){
