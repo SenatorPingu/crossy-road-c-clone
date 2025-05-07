@@ -5,12 +5,16 @@
 #include <cglm/cglm.h>
 #include <time.h>
 
+#include "camera.h"
+
 /* Note pour le groupe :
 Mis à part les commentaires qui sont en français,
 les noms de fonctions seront en anglais par cohérence avec
 les fonctions SDL qui le sont aussi et les tutoriels suivis */
 
 //// Mise en place ////
+camera *cam0;
+float camSpeed = 0.1f;
 
 // Fenêtre & OpenGL
 SDL_Window *window;
@@ -71,6 +75,9 @@ void InitializeProgram(void) {
 
     openGL_info(); // Temporaire
 
+    // Initialisation de la caméra 0
+    cam0 = create_default_cam();
+
     // SDL_Renderer *renderer;
     // renderer = SDL_CreateRenderer(window, -1, SDL_RENDERER_ACCELERATED);
     // if (!renderer) {
@@ -120,7 +127,7 @@ void VertexSpecification(void) {
         // Vertex 2 - (Top-left)
         -0.5f,  0.5f,  0.5f, 0.0f, 0.0f, 1.0f, 
         // Vertex 3 - (Top-right)
-         0.5f,  0.5f,  0.5f, 1.0f, 0.0f, 0.0f,
+         0.5f,  0.5f,  0.5f, 1.0f, 1.0f, 0.0f,
 
         /// Face arrière
         // Vertex 4 - (Bottom-Left)
@@ -128,7 +135,7 @@ void VertexSpecification(void) {
         // Vertex 5 - (Bottom-Right)
          0.5f, -0.5f, -0.5f, 1.0f, 0.0f, 0.0f,
         // Vertex 6 - (Top-left)
-        -0.5f,  0.5f, -0.5f, 1.0f, 0.0f, 0.0f, 
+        -0.5f,  0.5f, -0.5f, 1.0f, 1.0f, 0.0f, 
         // Vertex 7 - (Top-right)
          0.5f,  0.5f, -0.5f, 0.0f, 0.0f, 1.0f
     };
@@ -274,7 +281,7 @@ void PreDraw(void) {
     glm_mat4_identity(mModel);
     double clockOffset = (double) (1000 * clock() / CLOCKS_PER_SEC);   
     float yOffset = (float) (sin(clockOffset/20));// (float) sin((double) SDL_GetTicks());
-    vec3 offset = {0.0f, 0.25f*yOffset, u_Offset};
+    vec3 offset = {0.0f, 0.25f*yOffset, -3.0f};
     glm_translate(mModel, offset);
 
     // Rotation - Tournons, tournons...
@@ -297,6 +304,18 @@ void PreDraw(void) {
         glUniformMatrix4fv(modelMatrixLocation, 1, GL_FALSE, &mModel[0][0]);
     } else {
         printf("Error while trying to get a location for a uniform.\n");
+    }
+
+    // Mise en place de la caméra
+    mat4 mView;
+    getViewMatrix(cam0, &mView);
+
+    // Donne une "location" pour la matrice de vue caméra
+    GLint viewMatrixLocation = glGetUniformLocation(graphicsPipelineShaderProgram, "u_ViewMatrix");
+    if (viewMatrixLocation >= 0) {
+        glUniformMatrix4fv(viewMatrixLocation, 1, GL_FALSE, &mView[0][0]);
+    } else {
+        printf("Error while trying to get a location for a uniform (u_ViewMatrix).\n");
     }
 
     // ProjectionMatrix - Ici, on a une Perspective
@@ -334,6 +353,8 @@ void CR_Rendering(void) {
 }
 
 void CleanUp(void) {
+    destroy_camera(cam0);
+
     SDL_GL_DeleteContext(openGLContext);
     SDL_DestroyWindow(window);
     SDL_Quit();
@@ -364,14 +385,19 @@ int main(void) {
             case SDL_KEYDOWN:
                 //if (!event.key.repeat) {
                     switch (event.key.keysym.sym) {
+                    case SDLK_UP:
+                        camMoveForward(cam0, camSpeed);
+                        break;
+                    case SDLK_DOWN:
+                        camMoveBackward(cam0, camSpeed);
+                        break;
                     case SDLK_RIGHT:
-                        u_Offset += 0.1f;
+                        //u_Offset += 0.1f;
                         break;
                     case SDLK_LEFT:
-                        u_Offset -= 0.1f;
+                        //u_Offset -= 0.1f;
                         break;
                     }
-                    //printf("%f\n", u_Offset);
                     break;
                 //}
                 

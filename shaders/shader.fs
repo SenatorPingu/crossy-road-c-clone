@@ -2,7 +2,9 @@
 
 in vec3 v_vertexColors;
 
-uniform mat4 u_ModelMatrix; // uniform variable
+// Uniform variables
+uniform mat4 u_ModelMatrix;
+uniform mat4 u_ViewMatrix;
 uniform mat4 u_Projection;
 
 out vec4 color;
