@@ -31,51 +31,59 @@ int is_valid(map *gameMap, coord co, int ticks)
     {
         return blocked;
     }
-    else if (gameMap->surfaces[co.y] == RIVER)
+    else
     {
-        if (gameMap->chunks[co.y]->objects[co.x] == 0)
+        // On vérifie que la case en amont est libre pour la prediction
+        int objectpos = co.x - gameMap->chunks[co.y]->velocity * ticks;
+        if (objectpos < 0 || objectpos >= WIDTH)
         {
-            return deadly;
+            return uknown;
         }
-        else
+        else if (gameMap->surfaces[co.y] == RIVER)
         {
-            return pass;
+            if (gameMap->chunks[co.y]->objects[objectpos] == 0)
+            {
+                return deadly;
+            }
+            else
+            {
+                return pass;
+            }
+        }
+        else if (gameMap->surfaces[co.y] == ROAD)
+        {
+            if (gameMap->chunks[co.y]->objects[objectpos] != 0)
+            {
+                return deadly;
+            }
+            else
+            {
+                return pass;
+            }
+        }
+        else if (gameMap->surfaces[co.y] == LAWN)
+        {
+            if (gameMap->chunks[co.y]->objects[objectpos] != 0)
+            {
+                return blocked;
+            }
+            else
+            {
+                return pass;
+            }
+        }
+        else if (gameMap->surfaces[co.y] == RAILS)
+        {
+            if (gameMap->chunks[co.y]->objects[objectpos] != 0)
+            {
+                return deadly;
+            }
+            else
+            {
+                return pass;
+            }
         }
     }
-    else if (gameMap->surfaces[co.y] == ROAD)
-    {
-        if (gameMap->chunks[co.y]->objects[co.x] != 0)
-        {
-            return deadly;
-        }
-        else
-        {
-            return pass;
-        }
-    }
-    else if (gameMap->surfaces[co.y] == LAWN)
-    {
-        if (gameMap->chunks[co.y]->objects[co.x] != 0)
-        {
-            return blocked;
-        }
-        else
-        {
-            return pass;
-        }
-    }
-    else if (gameMap->surfaces[co.y] == RAILS)
-    {
-        if (gameMap->chunks[co.y]->objects[co.x] != 0)
-        {
-            return deadly;
-        }
-        else
-        {
-            return pass;
-        }
-    }
-
     return pass;
 }
 
