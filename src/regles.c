@@ -55,7 +55,14 @@ int is_valid(map *gameMap, coord co, int ticks)
     }
     else if (gameMap->surfaces[co.y] == LAWN)
     {
-        return pass;
+        if (gameMap->chunks[co.y]->objects[co.x] != 0)
+        {
+            return blocked;
+        }
+        else
+        {
+            return pass;
+        }
     }
     else if (gameMap->surfaces[co.y] == RAILS)
     {
@@ -68,7 +75,7 @@ int is_valid(map *gameMap, coord co, int ticks)
             return pass;
         }
     }
-   
+
     return pass;
 }
 
@@ -98,12 +105,22 @@ int play(map *gameMap, int direction)
 {
     // Calculer la nouvelle position potentielle du joueur
     coord next = gameMap->player;
-    switch (direction) {
-        case NORD:  next.y--; break;
-        case SUD:   next.y++; break;
-        case EST:   next.x++; break;
-        case OUEST: next.x--; break;
-        default: return 0;
+    switch (direction)
+    {
+    case NORD:
+        next.y--;
+        break;
+    case SUD:
+        next.y++;
+        break;
+    case EST:
+        next.x++;
+        break;
+    case OUEST:
+        next.x--;
+        break;
+    default:
+        return 0;
     }
     // Vérifier les limites de la map
     if (next.x < 0 || next.x >= WIDTH || next.y < 0 || next.y >= LENGTH)
@@ -121,11 +138,14 @@ int play(map *gameMap, int direction)
     int score = get_global_coordinate(next, gameMap).y * WIDTH + get_global_coordinate(next, gameMap).y;
 
     // Si le joueur avance vers le haut (NORD) et atteint le haut de l'écran, on fait défiler la map
-    if (direction == NORD && next.y == 0) {
+    if (direction == NORD && next.y == 0)
+    {
         one_roll(gameMap, score);
         // Le joueur reste sur la même ligne visuelle
         // (il ne descend pas, la map défile)
-    } else {
+    }
+    else
+    {
         // Déplacement normal
         gameMap->player = next;
     }

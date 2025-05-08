@@ -111,7 +111,7 @@ int main() {
                 mvprintw(LENGTH + 3, 2, "Deplacement impossible ! Appuyez sur une touche pour continuer.");
                 refresh(); // Ajout de refresh pour mettre à jour l'écran
             }
-            if (res) {
+            if (res >= 0) {
                 score++;
             } else {
                 // Si le déplacement n'est pas possible, vérifier si le joueur est mort
