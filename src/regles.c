@@ -4,6 +4,11 @@
 #include "conventions.h"
 #include "map.h"
 
+#define uknown -1
+#define deadly 0
+#define pass 1
+#define blocked 2
+
 coord get_global_coordinate(coord co, map *gameMap)
 {
     coord globalCoord;
@@ -20,53 +25,51 @@ coord get_local_coordinate(coord co, map *gameMap)
     return localCoord;
 }
 
-int is_deadly(map *gameMap, coord co, int ticks)
-{
-    if (co.x < 0 || co.x >= WIDTH || co.y < 0 || co.y >= LENGTH)
-    {
-        return 0;
-    }
-    else if (gameMap->objects[co.y]->velocity * ticks + co.x >= 0 && gameMap->objects[co.y]->velocity * ticks + co.x < WIDTH)
-    {
-        if (gameMap->objects[co.y]->objects[gameMap->objects[co.y]->velocity * ticks + co.x] != 0)
-            return 1;
-        else
-            return 0;
-    }
-    else
-    {
-        return 2;
-    }
-    return 0;
-}
-
-int is_blocked(map *gameMap, coord co, int ticks)
-{
-    if (co.x < 0 || co.x >= WIDTH || co.y < 0 || co.y >= LENGTH)
-    {
-        return 0;
-    }
-    else if (gameMap->objects[co.y]->velocity * ticks + co.x >= 0 && gameMap->objects[co.y]->velocity * ticks + co.x < WIDTH)
-    {
-        if (gameMap->objects[co.y]->objects[gameMap->objects[co.y]->velocity * ticks + co.x] != 0)
-            return 1;
-        else
-            return 0;
-    }
-    else
-    {
-        return 2;
-    }
-    return 0;
-}
-
 int is_valid(map *gameMap, coord co, int ticks)
 {
     if (co.x < 0 || co.x >= WIDTH || co.y < 0 || co.y >= LENGTH)
-        return 0;
-    if (is_deadly(gameMap, co, ticks) || is_blocked(gameMap, co, ticks))
-        return 0;
-    return 1;
+    {
+        return blocked;
+    }
+    else if (gameMap->surfaces[co.y] == RIVER)
+    {
+        if (gameMap->chunks[co.y]->objects[co.x] == 0)
+        {
+            return deadly;
+        }
+        else
+        {
+            return pass;
+        }
+    }
+    else if (gameMap->surfaces[co.y] == ROAD)
+    {
+        if (gameMap->chunks[co.y]->objects[co.x] != 0)
+        {
+            return deadly;
+        }
+        else
+        {
+            return pass;
+        }
+    }
+    else if (gameMap->surfaces[co.y] == LAWN)
+    {
+        return pass;
+    }
+    else if (gameMap->surfaces[co.y] == RAILS)
+    {
+        if (gameMap->chunks[co.y]->objects[co.x] != 0)
+        {
+            return deadly;
+        }
+        else
+        {
+            return pass;
+        }
+    }
+   
+    return pass;
 }
 
 int is_valid_move(map *gameMap, coord co, int direction, int ticks)
@@ -107,11 +110,11 @@ int play(map *gameMap, int direction)
         return -1; // Mort ou mouvement impossible
 
     // Vérifier si la case est mortelle (obstacle, eau, etc.)
-    if (is_deadly(gameMap, next, 0))
+    if (is_valid(gameMap, next, 0) == deadly)
         return -1; // Mort
 
     // Vérifier si la case est bloquée (arbre, mur, etc.)
-    if (is_blocked(gameMap, next, 0))
+    if (is_valid(gameMap, next, 0) == blocked)
         return 0; // Mouvement impossible
 
     // Score provisoire (pour le test)

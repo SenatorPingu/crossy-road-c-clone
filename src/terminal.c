@@ -15,10 +15,10 @@ void afficher_map_ncurses(map *m) {
             if (m->player.x == x && m->player.y == y) {
                 c = '@';
                 color = 8; // joueur très visible
-            } else if (m->objects[y]->objects[x] != 0) {
+            } else if (m->chunks[y]->objects[x] != 0) {
                 c = '#'; // Obstacle
                 color = 1;
-            } else if (m->objects[y]->powerups[x] != 0) {
+            } else if (m->chunks[y]->powerups[x] != 0) {
                 c = '*'; // Powerup
                 color = 2;
             } else {
