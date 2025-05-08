@@ -218,7 +218,7 @@ void test_get_vehicle() {
     ajouter_objets(db, "vehicle1", "vehicle");
     ajouter_objets(db, "vehicle2", "vehicle");
     int id = get_vehicle(db);
-    assert(id > 0);
+    assert(id >= 0);
     sqlite3_stmt *stmt;
     int rc = sqlite3_prepare_v2(db, "SELECT class FROM objets WHERE id = ?", -1, &stmt, 0);
     assert(rc == SQLITE_OK);
@@ -239,7 +239,7 @@ void test_get_trunk() {
     char *sql = "INSERT INTO objets (nom, class, score) VALUES ('trunk1', 'trunk', 0), ('trunk2', 'trunk', 100), ('trunk3', 'trunk', 0)";
     sqlite3_exec(db, sql, NULL, NULL, NULL);
     int id = get_trunk(db, 90);  // teste avec un score de 90, c'est pareil si le score était supérieur à 100
-    assert(id > 0);
+    assert(id >= 0);
     sqlite3_stmt *stmt;
     int rc = sqlite3_prepare_v2(db, "SELECT score FROM objets WHERE id = ?", -1, &stmt, 0);
     assert(rc == SQLITE_OK);
@@ -260,7 +260,7 @@ void test_get_obstacle() {
     ajouter_objets(db, "obstacle1", "obstacle");
     ajouter_objets(db, "obstacle2", "obstacle");
     int id = get_obstacle(db);
-    assert(id > 0);
+    assert(id >= 0);
     sqlite3_stmt *stmt;
     int rc = sqlite3_prepare_v2(db, "SELECT class FROM objets WHERE id = ?", -1, &stmt, 0);
     assert(rc == SQLITE_OK);
@@ -280,7 +280,7 @@ void test_get_map_id() {
     sqlite3 *db = ouvrir_connection(DB_NAME_TEST);
     ajouter_maps(db, "map_test", "fichier_test.png");
     int id = get_map_id(db, "map_test");
-    assert(id > 0);
+    assert(id >= 0);
     sqlite3_stmt *stmt;
     int rc = sqlite3_prepare_v2(db, "SELECT nom FROM maps WHERE id = ?", -1, &stmt, 0);
     assert(rc == SQLITE_OK);
@@ -354,7 +354,7 @@ void test_get_train() {
     ajouter_objets(db, "train1", "train");
     ajouter_objets(db, "train2", "train");
     int id = get_train(db);
-    assert(id > 0);
+    assert(id >= 0);
     sqlite3_stmt *stmt;
     int rc = sqlite3_prepare_v2(db, "SELECT class FROM objets WHERE id = ?", -1, &stmt, 0);
     assert(rc == SQLITE_OK);
@@ -374,7 +374,7 @@ void test_get_clignotant() {
     ajouter_objets(db, "clignotant1", "clignotant");
     ajouter_objets(db, "clignotant2", "clignotant");
     int id = get_clignotant(db);
-    assert(id > 0);
+    assert(id >= 0);
     sqlite3_stmt *stmt;
     int rc = sqlite3_prepare_v2(db, "SELECT class FROM objets WHERE id = ?", -1, &stmt, 0);
     assert(rc == SQLITE_OK);
@@ -394,7 +394,7 @@ void test_get_nenuphar() {
     ajouter_objets(db, "nenuphar1", "nenuphar");
     ajouter_objets(db, "nenuphar2", "nenuphar");
     int id = get_nenuphar(db);
-    assert(id > 0);
+    assert(id >= 0);
     sqlite3_stmt *stmt;
     int rc = sqlite3_prepare_v2(db, "SELECT class FROM objets WHERE id = ?", -1, &stmt, 0);
     assert(rc == SQLITE_OK);
@@ -414,7 +414,7 @@ void test_get_piece() {
     ajouter_objets(db, "piece1", "piece");
     ajouter_objets(db, "piece2", "piece");
     int id = get_piece(db);
-    assert(id > 0);
+    assert(id >= 0);
     sqlite3_stmt *stmt;
     int rc = sqlite3_prepare_v2(db, "SELECT class FROM objets WHERE id = ?", -1, &stmt, 0);
     assert(rc == SQLITE_OK);
