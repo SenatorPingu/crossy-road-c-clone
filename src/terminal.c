@@ -1,6 +1,7 @@
 #include <ncurses.h>
 #include <stdlib.h>
 #include <string.h>
+#include <unistd.h>
 #include "conventions.h"
 #include "map.h"
 #include "regles.h"
@@ -95,6 +96,7 @@ int main()
     noecho();
     keypad(stdscr, TRUE);
     start_color();
+    timeout(1000); // getch attend 1 seconde (1000 ms)
 
     if (has_colors())
     {
@@ -116,8 +118,12 @@ int main()
     // Boucle principale du jeu
     while (!game_over)
     {
-        // clear();
-        //  Affichage HUD
+        // Déplacement automatique des objets à chaque tick
+        move_objects(m, score);
+
+        clear(); // Rafraîchir l'affichage
+
+        // Affichage HUD
         attron(A_BOLD);
         mvprintw(0, 2, "Crossy Road - Fleches pour bouger, Q pour quitter");
         attroff(A_BOLD);
@@ -170,17 +176,15 @@ int main()
         if (direction != -1)
         {
             int res = play(m, direction);
-            // Si le déplacement est possible, on incrémente le score
             if (res == -1)
             {
-                // Si le joueur est mort, on affiche un message et on sort de la boucle
                 mvprintw(LENGTH + 3, 2, "Vous etes mort ! Appuyez sur une touche pour quitter.");
-                refresh(); // Ajout de refresh pour mettre à jour l'écran
+                refresh();
             }
             else if (res == 0)
             {
                 mvprintw(LENGTH + 3, 2, "Deplacement impossible ! Appuyez sur une touche pour continuer.");
-                refresh(); // Ajout de refresh pour mettre à jour l'écran
+                refresh();
             }
             if (res >= 0)
             {
@@ -188,8 +192,6 @@ int main()
             }
             else
             {
-                // Si le déplacement n'est pas possible, vérifier si le joueur est mort
-                // On considère ici que play retourne 0 si le joueur meurt ou ne peut pas bouger
                 attron(COLOR_PAIR(3));
                 mvprintw(LENGTH + 2, 2, "Game Over! Appuyez sur une touche pour quitter.");
                 attroff(COLOR_PAIR(3));
@@ -198,6 +200,7 @@ int main()
                 game_over = 1;
             }
         }
+        // usleep(1000000); // Pas nécessaire avec timeout(1000)
     }
 
     // Libération de la mémoire
