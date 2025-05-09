@@ -7,8 +7,11 @@
 //la largeur de la map
 #define WIDTH 27
 
+// largeur exploitable
+#define WIDTH_EXPLOITABLE 15
+
 //probabilité d'apparition d'un obstacle
-#define PROBA_OBSTACLES 33
+#define PROBA_OBSTACLES 15
 
 //probabilité d'apparition d'un power-up
 #define PROBA_POWERUP 5

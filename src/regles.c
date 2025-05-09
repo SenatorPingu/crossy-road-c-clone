@@ -4,7 +4,7 @@
 #include "conventions.h"
 #include "map.h"
 
-#define uknown -1
+#define unknown -1
 #define deadly 0
 #define pass 1
 #define blocked 2
@@ -27,7 +27,11 @@ coord get_local_coordinate(coord co, map *gameMap)
 
 int is_valid(map *gameMap, coord co, int ticks)
 {
-    if (co.x < 0 || co.x >= WIDTH || co.y < 0 || co.y >= LENGTH)
+    if (co.y <= START.y - 3)
+    {
+        return deadly;
+    }
+    else if (co.x < WIDTH / 2 - WIDTH_EXPLOITABLE || co.x >= WIDTH / 2 + WIDTH_EXPLOITABLE || co.y < 0 || co.y >= LENGTH)
     {
         return blocked;
     }
@@ -37,7 +41,7 @@ int is_valid(map *gameMap, coord co, int ticks)
         int objectpos = co.x - gameMap->chunks[co.y]->velocity * ticks;
         if (objectpos < 0 || objectpos >= WIDTH)
         {
-            return uknown;
+            return unknown;
         }
         else if (gameMap->surfaces[co.y] == RIVER)
         {
