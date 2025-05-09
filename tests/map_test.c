@@ -13,7 +13,7 @@ void test_generate_chunk() {
 void test_init_map_and_free() {
     map* m = init_map();
     assert(m != NULL);
-    assert(m->objects != NULL);
+    assert(m->chunks != NULL);
     assert(m->surfaces != NULL);
     free_map(m);
 }
@@ -21,14 +21,14 @@ void test_init_map_and_free() {
 void test_one_roll() {
     map* m = init_map();
     int old_surface = m->surfaces[1];
-    one_roll(m, 0);
+    one_roll(m, m->score);
     assert(m->surfaces[0] == old_surface || LENGTH == 1);
     free_map(m);
 }
 
 void test_move_objects() {
     map* m = init_map();
-    move_objects(m, 0);
+    move_objects(m, m->score);
     free_map(m);
 }
 

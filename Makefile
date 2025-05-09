@@ -43,10 +43,10 @@ $(TESTS_TARGETS): %: $(TESTS_DIR)/%.o $(SRCS_OBJS)
 	$(CC) $^ $(LDFLAGS) -o $@
 
 # Compilation - Object files
-$(SRCS_DIR)/%.o: $(SRCS_DIR)/%.c
+$(SRCS_DIR)/%.o: $(SRCS_DIR)/%.c $(SRCS_DIR)/%.h
 	$(CC) $(CFLAGS) -c $< -o $@
 
-$(TESTS_DIR)/%.o: $(TESTS_DIR)/%.c
+$(TESTS_DIR)/%.o: $(TESTS_DIR)/%.c $(TESTS_DIR)/%.h
 	$(CC) $(CFLAGS) -c $< -o $@
 
 # Lancements

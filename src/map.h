@@ -23,6 +23,7 @@ typedef struct map {
     chunk** chunks;
     coord player;
     int offset_chunk;
+    int score;
 }map;
 
 //position les items au hasard

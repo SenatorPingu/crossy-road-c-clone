@@ -32,11 +32,13 @@ void afficher_map_ncurses(map *m) {
                 }
             }
             if (color > 0) attron(COLOR_PAIR(color));
-            mvaddch(y + 1, x + 1, c);
+            // Inverser l'affichage verticalement
+            mvaddch((LENGTH - 1 - y) + 1, x + 1, c);
             if (color > 0) attroff(COLOR_PAIR(color));
         }
     }
 }
+
 
 int main() {
     // Initialize ncurses

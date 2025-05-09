@@ -122,6 +122,8 @@ map* init_map(){
     m->chunks = chunks;
     m->player = START;  //constante définie dans map.h
     m->surfaces = surfaces;
+    m->offset_chunk = 0;
+    m->score = 0;
 
     return m;
 }
@@ -146,7 +148,7 @@ void one_roll(map* m, int score) {
         m->chunks[i] = m->chunks[i + 1];
     }
     m->chunks[LENGTH - 1] = c;
-    m->offset_chunk = m->offset_chunk + 1; 
+    m->offset_chunk = m->offset_chunk + 1;
 }
 
 //fonction auxiliaire pour afficher un tableau d'int (int*)

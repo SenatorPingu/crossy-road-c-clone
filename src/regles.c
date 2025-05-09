@@ -109,6 +109,52 @@ int is_valid_move(map *gameMap, coord co, int direction, int ticks)
     return is_valid(gameMap, co, ticks);
 }
 
+coord *directions_to_coords(map *gameMap, int *directions, int len)
+{
+    coord *coords = malloc(len * sizeof(coord));
+    if (coords == NULL)
+    {
+        fprintf(stderr, "Erreur d'allocation mémoire pour les coordonnées\n");
+        return NULL;
+    }
+    coords[0] = gameMap->player;
+
+    for (int i = 1; i < len; i++)
+    {
+        coords[i] = coords[i - 1];
+        switch (directions[i])
+        {
+        case NORD:
+            coords[i].y--;
+            break;
+        case SUD:
+            coords[i].y++;
+            break;
+        case EST:
+            coords[i].x++;
+            break;
+        case OUEST:
+            coords[i].x--;
+            break;
+        default:
+            free(coords);
+            return NULL;
+        }
+    }
+    return coords;
+}
+
+// On donne le chemin pour obtimiser le score espéré
+int score(map *gameMap, coord *co, int len)
+{
+    int score = gameMap->score + co[len - 1].y - gameMap->player.y;
+    for (int i = 0; i < len; i++)
+    {
+        score += gameMap->chunks[co[i].y]->powerups[co[i].x];
+    }
+    return score;
+}
+
 int play(map *gameMap, int direction)
 {
     // Calculer la nouvelle position potentielle du joueur
@@ -116,10 +162,10 @@ int play(map *gameMap, int direction)
     switch (direction)
     {
     case NORD:
-        next.y--;
+        next.y++;
         break;
     case SUD:
-        next.y++;
+        next.y--;
         break;
     case EST:
         next.x++;
@@ -142,15 +188,16 @@ int play(map *gameMap, int direction)
     if (is_valid(gameMap, next, 0) == blocked)
         return 0; // Mouvement impossible
 
-    // Score provisoire (pour le test)
-    int score = get_global_coordinate(next, gameMap).y * WIDTH + get_global_coordinate(next, gameMap).y;
+    if (next.y == START.y - 3)
+    {
+        // si le joueur descend vers le bas (SUD) et atteint le bas de l'écran il meurt
+        return -1; // Mort
+    }
 
     // Si le joueur avance vers le haut (NORD) et atteint le haut de l'écran, on fait défiler la map
-    if (direction == NORD && next.y == 0)
+    if (direction == NORD && next.y == START.y)
     {
-        one_roll(gameMap, score);
-        // Le joueur reste sur la même ligne visuelle
-        // (il ne descend pas, la map défile)
+        one_roll(gameMap, gameMap->score);
     }
     else
     {
