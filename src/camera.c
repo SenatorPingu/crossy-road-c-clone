@@ -60,6 +60,16 @@ void camMoveBackward(camera* cam, float speed) {
     glm_vec3_add(cam->cEye, offset, cam->cEye);
 }
 
-void camMoveLeft(camera* cam, float speed);
-void camMoveRight(camera* cam, float speed);
+void camMoveLeft(camera* cam, float speed) {
+    vec3 rightVector;
+    glm_vec3_crossn(cam->cViewDirection, cam->cUpVector, rightVector);
+    glm_vec3_scale(rightVector, -speed, rightVector);
+    glm_vec3_add(cam->cEye, rightVector, cam->cEye);
+}
 
+void camMoveRight(camera* cam, float speed) {
+    vec3 rightVector;
+    glm_vec3_crossn(cam->cViewDirection, cam->cUpVector, rightVector);
+    glm_vec3_scale(rightVector, speed, rightVector);
+    glm_vec3_add(cam->cEye, rightVector, cam->cEye);
+}

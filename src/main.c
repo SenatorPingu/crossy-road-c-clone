@@ -76,7 +76,11 @@ void InitializeProgram(void) {
     openGL_info(); // Temporaire
 
     // Initialisation de la caméra 0
-    cam0 = create_default_cam();
+    //cam0 = create_default_cam();
+    vec3 camEye0 = {0.0f, 2.0f, 0.0f};
+    vec3 camViewDir0 = {0.0f, -0.5f, -1.0f};
+    vec3 camUpVect = {0.0f, 1.0f, 0.0f};
+    cam0 = create_camera(&camEye0, &camViewDir0, &camUpVect);
 
     // SDL_Renderer *renderer;
     // renderer = SDL_CreateRenderer(window, -1, SDL_RENDERER_ACCELERATED);
@@ -416,10 +420,13 @@ int main(void) {
                         camMoveBackward(cam0, camSpeed);
                         break;
                     case SDLK_RIGHT:
-                        //u_Offset += 0.1f;
+                        camMoveRight(cam0, camSpeed);
                         break;
                     case SDLK_LEFT:
-                        //u_Offset -= 0.1f;
+                        camMoveLeft(cam0, camSpeed);
+                        break;
+                    case SDLK_x:
+                        running = 0;
                         break;
                     }
                     break;
