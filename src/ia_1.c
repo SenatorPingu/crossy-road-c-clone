@@ -132,7 +132,6 @@ int *reconstruct_path(Node *node, int *path_length) {
 
 // Algorithme A*(avec ticks et approximation)
 int *find_path(map *gameMap, coord start, coord goal, int max_ticks, int *path_length) {
-
     NodeList *openList = create_node_list(100);
     NodeList *closedList = create_node_list(1000);
     
@@ -250,6 +249,5 @@ void play_ia(map *gameMap) {
         free(path);
     }
 }
-
 
 
