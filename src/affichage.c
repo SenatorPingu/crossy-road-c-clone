@@ -1,4 +1,6 @@
 #include "affichage.h"
+#include "map.h"
+#include <ncurses.h>
 
 // Affiche la map dans le terminal avec ncurses
 void afficher_map_ncurses(map *m)
