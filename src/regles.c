@@ -181,11 +181,11 @@ int play(map *gameMap, int direction)
         return -1; // Mort ou mouvement impossible
 
     // Vérifier si la case est mortelle (obstacle, eau, etc.)
-    if (is_valid(gameMap, next, 0) == deadly)
+    if (is_valid(gameMap, next, 1) == deadly)
         return -1; // Mort
 
     // Vérifier si la case est bloquée (arbre, mur, etc.)
-    if (is_valid(gameMap, next, 0) == blocked)
+    if (is_valid(gameMap, next, 1) == blocked)
         return 0; // Mouvement impossible
 
     if (next.y == START.y - 3)
