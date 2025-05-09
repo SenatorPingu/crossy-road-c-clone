@@ -23,7 +23,7 @@ CFLAGS  += -fsanitize=address -fno-omit-frame-pointer
 LDFLAGS += -fsanitize=address
 
 # Libs
-LIBS = -lsqlite3
+LIBS = -lsqlite3 -lncurses
 CFLAGS += $(LIBS)
 LDFLAGS += $(LIBS)
 CFLAGS  += $(shell pkg-config --cflags sdl2)
