@@ -14,7 +14,7 @@ les fonctions SDL qui le sont aussi et les tutoriels suivis */
 
 //// Mise en place ////
 camera *cam0;
-float camSpeed = 0.1f;
+float camSpeed = 0.25f;
 
 // Fenêtre & OpenGL
 SDL_Window *window;
@@ -279,8 +279,20 @@ void PreDraw(void) {
     // Coordonnées locales
     mat4 mModel;
     glm_mat4_identity(mModel);
+    vec3 offset = {0.0f, 0.25f, -3.0f};
+    glm_translate(mModel, offset);
+
+    // Rotation - Tournons, tournons...
+    float rotAngle = glm_rad(2.f*25.f);
+    vec3 yAxis = {0.0f, 1.0f, 0.0f};
+    glm_rotate(mModel, rotAngle, yAxis);
+    
+    /* Fin du fun.
+    Coordonnées locales
+    mat4 mModel;
+    glm_mat4_identity(mModel);
     double clockOffset = (double) (1000 * clock() / CLOCKS_PER_SEC);   
-    float yOffset = (float) (sin(clockOffset/20));// (float) sin((double) SDL_GetTicks());
+    float yOffset = (float) (sin(clockOffset/20));
     vec3 offset = {0.0f, 0.25f*yOffset, -3.0f};
     glm_translate(mModel, offset);
 
@@ -290,7 +302,6 @@ void PreDraw(void) {
     glm_rotate(mModel, rotAngle, yAxis);
 
     // Changement d'échelle (Scale) - Etirons, compressons...
-    /* Fin du fun.
     float squishXOffset = (float) (sin(clockOffset/30+17));
     float squishYOffset = (float) (sin(clockOffset/50+42));
     float squishZOffset = (float) (sin(clockOffset/25));
@@ -372,15 +383,28 @@ int main(void) {
     CreateGraphicsPipeline();
 
     /// Boucle d'événement ///
+    // Blocage de la souris
+    SDL_WarpMouseInWindow(window, WIDTH/2, HEIGHT/2);
+    SDL_SetRelativeMouseMode(SDL_TRUE);
+
     int running = 1;
 
     while (running) {
         SDL_Event event; // Rentré dans la boucle pour éviter des memory leaks ? /!\ A vérifier...
         
+        // Variable pour la position de la souris
+        static int mouseX = WIDTH/2;
+        static int mouseY = HEIGHT/2;
+
         if (SDL_PollEvent(&event)) {
             switch (event.type) {
             case SDL_QUIT:
                 running = 0;
+                break;
+            case SDL_MOUSEMOTION:
+                mouseX += event.motion.xrel;
+                mouseY += event.motion.yrel;
+                mouseLook(cam0, mouseX, mouseY);
                 break;
             case SDL_KEYDOWN:
                 //if (!event.key.repeat) {

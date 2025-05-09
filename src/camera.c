@@ -1,5 +1,6 @@
 #include "camera.h"
 #include <stdlib.h>
+#include <printf.h>
 
 camera *create_camera(vec3 *eye, vec3 *viewDir, vec3 *upVect) {
     camera *new_cam = (camera*) malloc(sizeof(camera));
@@ -12,7 +13,7 @@ camera *create_camera(vec3 *eye, vec3 *viewDir, vec3 *upVect) {
 camera *create_default_cam(void) {
     vec3 eye = {0.0f, 0.0f, 0.0f};
     vec3 viewDir = {0.0f, 0.0f, -1.0f};
-    vec3 upVect = {0.0f, 1.0f, 1.0f};
+    vec3 upVect = {0.0f, 1.0f, 0.0f};
     return create_camera(&eye, &viewDir, &upVect); // Je peux utiliser & car je copie par la suite
 }
 
@@ -21,18 +22,44 @@ void destroy_camera(camera *cam) {
 }
 
 void getViewMatrix(camera* cam, mat4 *viewMatrixDest) {
-    glm_lookat(cam->cEye, cam->cViewDirection, cam->cUpVector, *viewMatrixDest);
+    vec3 eyePlusViewDir;
+    glm_vec3_add(cam->cEye, cam->cViewDirection, eyePlusViewDir);
+    glm_lookat(cam->cEye, eyePlusViewDir, cam->cUpVector, *viewMatrixDest);
+}
+
+void mouseLook(camera* cam, int mouseX, int mouseY) {
+    vec2 currentCamPos = {mouseX, mouseY};
+    
+    //printf("X: %d, Y: %d\n", mouseX, mouseY);
+
+    static int firstLook = 1;
+    if (firstLook) {
+        glm_vec2_copy(currentCamPos, cam->oldMousePos);
+        firstLook = 0;
+    }
+    
+    vec2 mouseDelta;
+    glm_vec2_sub(cam->oldMousePos, currentCamPos, mouseDelta);
+    //printf("Mouse delta:\nx: %f, y:%f\n",mouseDelta[0], mouseDelta[1]);
+    glm_vec3_rotate(cam->cViewDirection, glm_rad(mouseDelta[0]/2.0f), cam->cUpVector);
+    glm_normalize(cam->cViewDirection); // Normaliser le vecteur de direction.
+
+    // Store because this is now the old pos.
+    glm_vec2_copy(currentCamPos, cam->oldMousePos);
 }
 
 void camMoveForward(camera* cam, float speed) {
-    vec3 offset = {0.0f, 0.0f, -speed};
+    vec3 offset;
+    glm_vec3_scale(cam->cViewDirection, speed, offset);
     glm_vec3_add(cam->cEye, offset, cam->cEye);
 }
 
 void camMoveBackward(camera* cam, float speed) {
-    vec3 offset = {0.0f, 0.0f, speed};
+    vec3 offset;
+    glm_vec3_scale(cam->cViewDirection, -speed, offset);
     glm_vec3_add(cam->cEye, offset, cam->cEye);
 }
+
 void camMoveLeft(camera* cam, float speed);
 void camMoveRight(camera* cam, float speed);
 
