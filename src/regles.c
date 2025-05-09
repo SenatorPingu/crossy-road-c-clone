@@ -31,7 +31,7 @@ int is_valid(map *gameMap, coord co, int ticks)
     {
         return deadly;
     }
-    else if (co.x < WIDTH / 2 - WIDTH_EXPLOITABLE || co.x >= WIDTH / 2 + WIDTH_EXPLOITABLE || co.y < 0 || co.y >= LENGTH)
+    else if (co.x < (WIDTH - WIDTH_EXPLOITABLE) / 2 || co.x >= (WIDTH + WIDTH_EXPLOITABLE) / 2 || co.y < 0 || co.y >= LENGTH)
     {
         return blocked;
     }
@@ -180,9 +180,9 @@ int play(map *gameMap, int direction)
     default:
         return 0;
     }
-    // Vérifier les limites de la map
-    if (next.x < 0 || next.x >= WIDTH || next.y < 0 || next.y >= LENGTH)
-        return -1; // Mort ou mouvement impossible
+    // Vérifier les limites de la zone exploitable (couloir central)
+    if (next.x < (WIDTH - WIDTH_EXPLOITABLE) / 2 || next.x >= (WIDTH + WIDTH_EXPLOITABLE) / 2 || next.y < 0 || next.y >= LENGTH)
+        return 0; // Mouvement impossible
 
     // Vérifier si la case est mortelle (obstacle, eau, etc.)
     if (is_valid(gameMap, next, 1) == deadly)
