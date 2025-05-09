@@ -119,7 +119,7 @@ int main()
         // clear();
         //  Affichage HUD
         attron(A_BOLD);
-        mvprintw(0, 2, "Crossy Road - Flèches pour bouger, Q pour quitter");
+        mvprintw(0, 2, "Crossy Road - Fleches pour bouger, Q pour quitter");
         attroff(A_BOLD);
         mvprintw(1, 2, "Score: %d", score);
 

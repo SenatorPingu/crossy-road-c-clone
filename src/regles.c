@@ -195,7 +195,7 @@ int play(map *gameMap, int direction)
     }
 
     // Si le joueur avance vers le haut (NORD) et atteint le haut de l'écran, on fait défiler la map
-    if (direction == NORD && next.y == START.y)
+    if (direction == NORD && next.y > START.y)
     {
         one_roll(gameMap, gameMap->score);
     }
