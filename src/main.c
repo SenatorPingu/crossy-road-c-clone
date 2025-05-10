@@ -108,7 +108,7 @@ int GLCheckErrorStatus(const char* function, int line) {
 
 #define GLCheck(x) { GLClearAllErrors(); x; GLCheckErrorStatus(#x, __LINE__); }
 
-void VertexSpecification(Mesh3D *mesh) {
+void MeshSpecification(Mesh3D *mesh) {
     // CPU
     const GLfloat vertexProperties[] = {
         //x      y      z     r     g     b
@@ -164,6 +164,73 @@ void VertexSpecification(Mesh3D *mesh) {
     glBindVertexArray(0);
     glDisableVertexAttribArray(0);
     glDisableVertexAttribArray(1);
+}
+
+void MeshUpdate(Mesh3D *mesh) {
+    glEnable(GL_DEPTH_TEST);
+    glDisable(GL_CULL_FACE);
+
+    glViewport(0, 0, gApp->scrWidth, gApp->scrHeight);
+    glClearColor(0.5f, 0.25f, 1.0f, 1.0f);
+
+    glClear(GL_DEPTH_BUFFER_BIT | GL_COLOR_BUFFER_BIT); // Réinitialisation écran
+
+    glUseProgram(mesh->meshPipeline);
+    
+    /* /!\ On peut avoir de l'ortho ou de la perspective !!!!
+    Se renseigner plus, si ça se trouve on peut passer de l'un à l'autre
+    d'un coup de matrice. /!\ */
+    // Pour ce premier essai, je tente la perspective avec le tuto
+
+    /// MatrixModelTransformation - Local coords & Rotation
+    // Coordonnées locales
+    mat4 mModel;
+    glm_mat4_identity(mModel);
+    vec3 offset = {0.0f, 0.25f, -3.0f};
+    glm_translate(mModel, offset);
+
+    // Rotation - Tournons, tournons...
+    float rotAngle = glm_rad(2.f*25.f);
+    vec3 yAxis = {0.0f, 1.0f, 0.0f};
+    glm_rotate(mModel, rotAngle, yAxis);
+    
+    // Changement d'échelle (Scale) - Etirons, compressons...
+    vec3 scaleVec = {1.0f, 1.0f, 1.0f};
+    glm_scale(mModel, scaleVec);
+
+    // Donne une "location" pour la matrice du modèle
+    GLint modelMatrixLocation = glGetUniformLocation(mesh->meshPipeline, "u_ModelMatrix");
+    if (modelMatrixLocation >= 0) {
+        glUniformMatrix4fv(modelMatrixLocation, 1, GL_FALSE, &mModel[0][0]);
+    } else {
+        printf("Error while trying to get a location for a uniform.\n");
+    }
+
+    // Mise en place de la caméra
+    mat4 mView;
+    getViewMatrix(gApp->cam, &mView);
+
+    // Donne une "location" pour la matrice de vue caméra
+    GLint viewMatrixLocation = glGetUniformLocation(mesh->meshPipeline, "u_ViewMatrix");
+    if (viewMatrixLocation >= 0) {
+        glUniformMatrix4fv(viewMatrixLocation, 1, GL_FALSE, &mView[0][0]);
+    } else {
+        printf("Error while trying to get a location for a uniform (u_ViewMatrix).\n");
+    }
+
+    // ProjectionMatrix - Ici, on a une Perspective
+    mat4 mPerspective;
+    glm_perspective(gApp->cam->fov, gApp->aspectRatio,
+                    gApp->cam->nearVisionLimit, gApp->cam->farVisionLimit,
+                    mPerspective);
+
+    // Donne une "location" pour la matrice de projection
+    GLint projectionMatrixLocation = glGetUniformLocation(mesh->meshPipeline, "u_Projection");
+    if (projectionMatrixLocation >= 0) {
+        glUniformMatrix4fv(projectionMatrixLocation, 1, GL_FALSE, &mPerspective[0][0]);
+    } else {
+        printf("Error while trying to get a location for a uniform.\n");
+    }
 }
 
 // Program Object (Shaders)
@@ -251,94 +318,13 @@ void CreateGraphicsPipeline(void) {
     free((void *) fragmentShaderSource);
 }
 
-void PreDraw(void) {
-    glEnable(GL_DEPTH_TEST);
-    //glDisable(GL_DEPTH_TEST);
-    glDisable(GL_CULL_FACE);
-
-    glViewport(0, 0, gApp->scrWidth, gApp->scrHeight);
-    glClearColor(0.5f, 0.25f, 1.0f, 1.0f);
-
-    glClear(GL_DEPTH_BUFFER_BIT | GL_COLOR_BUFFER_BIT); // Réinitialisation écran
-
-    glUseProgram(gApp->graphicsPipelineShaderProgram);
-    
-    /* /!\ On peut avoir de l'ortho ou de la perspective !!!!
-    Se renseigner plus, si ça se trouve on peut passer de l'un à l'autre
-    d'un coup de matrice. /!\ */
-    // Pour ce premier essai, je tente la perspective avec le tuto
-
-    /// MatrixModelTransformation - Local coords & Rotation
-    // Coordonnées locales
-    mat4 mModel;
-    glm_mat4_identity(mModel);
-    vec3 offset = {0.0f, 0.25f, -3.0f};
-    glm_translate(mModel, offset);
-
-    // Rotation - Tournons, tournons...
-    float rotAngle = glm_rad(2.f*25.f);
-    vec3 yAxis = {0.0f, 1.0f, 0.0f};
-    glm_rotate(mModel, rotAngle, yAxis);
-    
-    /* Fin du fun.
-    Coordonnées locales
-    mat4 mModel;
-    glm_mat4_identity(mModel);
-    double clockOffset = (double) (1000 * clock() / CLOCKS_PER_SEC);   
-    float yOffset = (float) (sin(clockOffset/20));
-    vec3 offset = {0.0f, 0.25f*yOffset, -3.0f};
-    glm_translate(mModel, offset);
-
-    // Rotation - Tournons, tournons...
-    float rotAngle = glm_rad(2.f*clockOffset);
-    vec3 yAxis = {0.0f, 1.0f, 0.0f};
-    glm_rotate(mModel, rotAngle, yAxis);
-
-    // Changement d'échelle (Scale) - Etirons, compressons...
-    float squishXOffset = (float) (sin(clockOffset/30+17));
-    float squishYOffset = (float) (sin(clockOffset/50+42));
-    float squishZOffset = (float) (sin(clockOffset/25));
-    vec3 scaleVec = {squishXOffset*squishXOffset, squishYOffset*squishYOffset, squishZOffset*squishZOffset}; */
-    vec3 scaleVec = {1.0f, 1.0f, 1.0f};
-    glm_scale(mModel, scaleVec);
-
-    // Donne une "location" pour la matrice du modèle
-    GLint modelMatrixLocation = glGetUniformLocation(gApp->graphicsPipelineShaderProgram, "u_ModelMatrix");
-    if (modelMatrixLocation >= 0) {
-        glUniformMatrix4fv(modelMatrixLocation, 1, GL_FALSE, &mModel[0][0]);
-    } else {
-        printf("Error while trying to get a location for a uniform.\n");
+void MeshDraw(Mesh3D *mesh) {
+    // Protection anti-NULL
+    if (mesh == NULL) {
+        return;
     }
 
-    // Mise en place de la caméra
-    mat4 mView;
-    getViewMatrix(gApp->cam, &mView);
-
-    // Donne une "location" pour la matrice de vue caméra
-    GLint viewMatrixLocation = glGetUniformLocation(gApp->graphicsPipelineShaderProgram, "u_ViewMatrix");
-    if (viewMatrixLocation >= 0) {
-        glUniformMatrix4fv(viewMatrixLocation, 1, GL_FALSE, &mView[0][0]);
-    } else {
-        printf("Error while trying to get a location for a uniform (u_ViewMatrix).\n");
-    }
-
-    // ProjectionMatrix - Ici, on a une Perspective
-    mat4 mPerspective;
-    glm_perspective(gApp->cam->fov, gApp->aspectRatio,
-                    gApp->cam->nearVisionLimit, gApp->cam->farVisionLimit,
-                    mPerspective);
-
-    // Donne une "location" pour la matrice de projection
-    GLint projectionMatrixLocation = glGetUniformLocation(gApp->graphicsPipelineShaderProgram, "u_Projection");
-    if (projectionMatrixLocation >= 0) {
-        glUniformMatrix4fv(projectionMatrixLocation, 1, GL_FALSE, &mPerspective[0][0]);
-    } else {
-        printf("Error while trying to get a location for a uniform.\n");
-    }
-}
-
-void Draw(void) {
-    glBindVertexArray(gMesh1->vertexArrayObject);
+    glBindVertexArray(mesh->vertexArrayObject);
 
     // Rendu graphique des Elements (EBO)
     glDrawElements(GL_TRIANGLES, 36, GL_UNSIGNED_INT, 0);
@@ -348,8 +334,8 @@ void Draw(void) {
 }
 
 void CR_Rendering(void) {
-    PreDraw();
-    Draw();
+    MeshUpdate(gMesh1);
+    MeshDraw(gMesh1);
 
     // Mise à jour de l'écran
     SDL_GL_SwapWindow(gApp->window);
@@ -360,8 +346,7 @@ void CleanUp(void) {
     destroy_Application(gApp);
 
     // Supression des objects d'OpenGL
-    glDeleteBuffers(1, &gMesh1->vertexBufferObject);
-    glDeleteVertexArrays(1, &gMesh1->vertexArrayObject);
+    mesh_specification_deletion(gMesh1);
 
     // SDL Quit - Dernière chose à faire
     SDL_Quit();
@@ -376,10 +361,13 @@ int main(void) {
     InitializeProgram(gApp);
 
     /// VertexSpecification ///
-    VertexSpecification(gMesh1);
+    MeshSpecification(gMesh1);
 
     /// CreateGraphicsPipeline ///
     CreateGraphicsPipeline();
+
+    /// Lien meshes et pipeline ///
+    set_mesh_pipeline(gMesh1, gApp->graphicsPipelineShaderProgram);
 
     /// Boucle d'événement ///
     // Blocage de la souris
