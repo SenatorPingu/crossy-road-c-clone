@@ -1,7 +1,12 @@
-#include <cglm/cglm.h>
-
 #ifndef CAMERA_H
 #define CAMERA_H
+
+#include <cglm/cglm.h>
+
+#define DEF_CAM_SPEED 0.25f
+#define DEF_FOV glm_rad(45.0f)
+#define DEF_NEAR_VISION_LIMIT 0.01f
+#define DEF_FAR_VISION_LIMIT 50.0f
 
 typedef struct _camera {
     vec3 cEye;
@@ -9,18 +14,23 @@ typedef struct _camera {
     vec3 cUpVector;
 
     vec2 oldMousePos;
+
+    float camSpeed;
+    float fov;
+    float nearVisionLimit;
+    float farVisionLimit; 
 } camera;
 
-camera *create_camera(vec3 *eye, vec3 *viewDir, vec3 *upVect);
+camera *create_camera(vec3 *eye, vec3 *viewDir, vec3 *upVect, float camSpeed, float fov, float nearVisLim, float farVisLim);
 camera *create_default_cam(void);
 void destroy_camera(camera *cam);
 
 void getViewMatrix(camera* cam, mat4 *viewMatrixDest);
 
 void mouseLook(camera* cam, int mouseX, int mouseY);
-void camMoveForward(camera* cam, float speed);
-void camMoveBackward(camera* cam, float speed);
-void camMoveLeft(camera* cam, float speed);
-void camMoveRight(camera* cam, float speed);
+void camMoveForward(camera* cam);
+void camMoveBackward(camera* cam);
+void camMoveLeft(camera* cam);
+void camMoveRight(camera* cam);
 
 #endif

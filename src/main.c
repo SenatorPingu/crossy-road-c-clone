@@ -5,6 +5,8 @@
 #include <cglm/cglm.h>
 #include <time.h>
 
+#include "app_elem.h"
+#include "shader.h"
 #include "camera.h"
 
 /* Note pour le groupe :
@@ -13,18 +15,12 @@ les noms de fonctions seront en anglais par cohérence avec
 les fonctions SDL qui le sont aussi et les tutoriels suivis */
 
 //// Mise en place ////
-camera *cam0;
-float camSpeed = 0.25f;
+// Variables globales
+App *gApp;
+Mesh3D *gMesh1;
 
-// Fenêtre & OpenGL
-SDL_Window *window;
-SDL_GLContext openGLContext;
-const int WIDTH = 1280;  // 1280 - 640 -
-const int HEIGHT = 720; //  720 - 480 -
-float aspectRatio = ((float) WIDTH)/((float) HEIGHT);
-
-float nearVisionLimit = 0.01f;
-float farVisionLimit = 50.0f; 
+//const int WIDTH = 1280;  // 1280 - 640 -
+//const int HEIGHT = 720; //  720 - 480 -
 
 // Secondaire
 void openGL_info(void) {
@@ -36,7 +32,7 @@ void openGL_info(void) {
 //
 
 // Initialisation
-void InitializeProgram(void) {
+void InitializeProgram(App* app) {
     if (SDL_Init(SDL_INIT_EVERYTHING)) {
         SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "Error in init: %s", SDL_GetError());
         exit(-1);
@@ -51,18 +47,21 @@ void InitializeProgram(void) {
     SDL_GL_SetAttribute(SDL_GL_DOUBLEBUFFER, 1);
     SDL_GL_SetAttribute(SDL_GL_DEPTH_SIZE, 24); // Fixé à 24 bits - A voir plus tard
 
+    // Initialisation de l'application
+    gMesh1 = create_mesh();
+
     // Fenêtrage
-    window = SDL_CreateWindow("Demo tuto SDL/OpenGL",
-                SDL_WINDOWPOS_UNDEFINED, SDL_WINDOWPOS_UNDEFINED,
-                WIDTH, HEIGHT,
-                SDL_WINDOW_OPENGL);
-    if (!window) {
+    app->window = SDL_CreateWindow("Demo tuto SDL/OpenGL",
+                                    SDL_WINDOWPOS_UNDEFINED, SDL_WINDOWPOS_UNDEFINED,
+                                    app->scrWidth, app->scrHeight,
+                                    SDL_WINDOW_OPENGL);
+    if (!app->window) {
         SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "Error in window init: %s", SDL_GetError());
         exit(-1);
     }
 
-    openGLContext = SDL_GL_CreateContext(window);
-    if (!openGLContext) {
+    app->openGLContext = SDL_GL_CreateContext(app->window);
+    if (!app->openGLContext) {
         SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "Error in openGL context creation: %s", SDL_GetError());
         exit(-1);
     }
@@ -80,7 +79,7 @@ void InitializeProgram(void) {
     vec3 camEye0 = {0.0f, 2.0f, 0.0f};
     vec3 camViewDir0 = {0.0f, -0.75f, -1.0f};
     vec3 camUpVect = {0.0f, 1.0f, 0.0f};
-    cam0 = create_camera(&camEye0, &camViewDir0, &camUpVect);
+    app->cam = create_camera(&camEye0, &camViewDir0, &camUpVect, DEF_CAM_SPEED, DEF_FOV, DEF_NEAR_VISION_LIMIT, DEF_FAR_VISION_LIMIT);
 
     // SDL_Renderer *renderer;
     // renderer = SDL_CreateRenderer(window, -1, SDL_RENDERER_ACCELERATED);
@@ -109,17 +108,7 @@ int GLCheckErrorStatus(const char* function, int line) {
 
 #define GLCheck(x) { GLClearAllErrors(); x; GLCheckErrorStatus(#x, __LINE__); }
 
-// Globals
-float u_Offset = 0.0f;
-
-// Vertex Array Object (VAO)
-GLuint vertexArrayObject = 0;
-// Vertex Buffer Object (VBO)
-GLuint vertexBufferObject = 0;
-// Element Buffer Object (EBO)
-GLuint elementBufferObject = 0;
-
-void VertexSpecification(void) {
+void VertexSpecification(Mesh3D *mesh) {
     // CPU
     const GLfloat vertexProperties[] = {
         //x      y      z     r     g     b
@@ -151,12 +140,12 @@ void VertexSpecification(void) {
     const GLuint elementBufferData[] = {2,0,1, 3,2,1, 5,4,6, 5,6,7, 1,5,3, 3,5,7, 0,2,4, 2,6,4, 2,3,6, 3,7,6, 4,1,0, 1,4,5};
 
     // GPU
-    glGenVertexArrays(1, &vertexArrayObject);
-    glBindVertexArray(vertexArrayObject);
+    glGenVertexArrays(1, &mesh->vertexArrayObject);
+    glBindVertexArray(mesh->vertexArrayObject);
 
     // Génération des Vertex Buffer Object (VBOs)
-    glGenBuffers(1, &vertexBufferObject);
-    glBindBuffer(GL_ARRAY_BUFFER, vertexBufferObject);
+    glGenBuffers(1, &mesh->vertexBufferObject);
+    glBindBuffer(GL_ARRAY_BUFFER, mesh->vertexBufferObject);
     glBufferData(GL_ARRAY_BUFFER, sizeof(vertexProperties), vertexProperties, GL_STATIC_DRAW);
 
     // Propriété - Position
@@ -167,8 +156,8 @@ void VertexSpecification(void) {
     glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, sizeof(GLfloat)*6, (GLvoid*) (sizeof(GLfloat)*3));
 
     // Génération de l'Element Buffer Object (EBO)
-    glGenBuffers(1, &elementBufferObject);
-    glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, elementBufferObject);
+    glGenBuffers(1, &mesh->elementBufferObject);
+    glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, mesh->elementBufferObject);
     glBufferData(GL_ELEMENT_ARRAY_BUFFER, sizeof(elementBufferData), elementBufferData, GL_STATIC_DRAW);
 
     // Fin - Unbind & Disable
@@ -178,8 +167,6 @@ void VertexSpecification(void) {
 }
 
 // Program Object (Shaders)
-GLuint graphicsPipelineShaderProgram = 0;
-
 const char *LoadShaderAsString(char *filename) {
     // Ouverture du fichier et vérification
     FILE *f = fopen(filename, "r");
@@ -245,7 +232,9 @@ GLuint CreateShaderProgram(const char* vertexshaderSource, const char* fragments
     glValidateProgram(programObject);
 
     // Suppression - Libération
-    // /!\ Incertain /!\ --> glDetachShader, glDeleteShader
+    glDetachShader(programObject, vertexShader);
+    glDetachShader(programObject, fragmentShader);
+
     glDeleteShader(vertexShader);
     glDeleteShader(fragmentShader);
 
@@ -256,7 +245,7 @@ void CreateGraphicsPipeline(void) {
     const char *vertexShaderSource = LoadShaderAsString("shaders/shader.vs");
     const char *fragmentShaderSource = LoadShaderAsString("shaders/shader.fs");
 
-    graphicsPipelineShaderProgram = CreateShaderProgram(vertexShaderSource, fragmentShaderSource);
+    gApp->graphicsPipelineShaderProgram = CreateShaderProgram(vertexShaderSource, fragmentShaderSource);
 
     free((void *) vertexShaderSource); // (void *) pour retirer un warning
     free((void *) fragmentShaderSource);
@@ -267,12 +256,12 @@ void PreDraw(void) {
     //glDisable(GL_DEPTH_TEST);
     glDisable(GL_CULL_FACE);
 
-    glViewport(0, 0, WIDTH, HEIGHT);
+    glViewport(0, 0, gApp->scrWidth, gApp->scrHeight);
     glClearColor(0.5f, 0.25f, 1.0f, 1.0f);
 
     glClear(GL_DEPTH_BUFFER_BIT | GL_COLOR_BUFFER_BIT); // Réinitialisation écran
 
-    glUseProgram(graphicsPipelineShaderProgram);
+    glUseProgram(gApp->graphicsPipelineShaderProgram);
     
     /* /!\ On peut avoir de l'ortho ou de la perspective !!!!
     Se renseigner plus, si ça se trouve on peut passer de l'un à l'autre
@@ -314,7 +303,7 @@ void PreDraw(void) {
     glm_scale(mModel, scaleVec);
 
     // Donne une "location" pour la matrice du modèle
-    GLint modelMatrixLocation = glGetUniformLocation(graphicsPipelineShaderProgram, "u_ModelMatrix");
+    GLint modelMatrixLocation = glGetUniformLocation(gApp->graphicsPipelineShaderProgram, "u_ModelMatrix");
     if (modelMatrixLocation >= 0) {
         glUniformMatrix4fv(modelMatrixLocation, 1, GL_FALSE, &mModel[0][0]);
     } else {
@@ -323,10 +312,10 @@ void PreDraw(void) {
 
     // Mise en place de la caméra
     mat4 mView;
-    getViewMatrix(cam0, &mView);
+    getViewMatrix(gApp->cam, &mView);
 
     // Donne une "location" pour la matrice de vue caméra
-    GLint viewMatrixLocation = glGetUniformLocation(graphicsPipelineShaderProgram, "u_ViewMatrix");
+    GLint viewMatrixLocation = glGetUniformLocation(gApp->graphicsPipelineShaderProgram, "u_ViewMatrix");
     if (viewMatrixLocation >= 0) {
         glUniformMatrix4fv(viewMatrixLocation, 1, GL_FALSE, &mView[0][0]);
     } else {
@@ -335,13 +324,12 @@ void PreDraw(void) {
 
     // ProjectionMatrix - Ici, on a une Perspective
     mat4 mPerspective;
-    float fov = glm_rad(45.0f);
-    glm_perspective(fov, aspectRatio,
-                    nearVisionLimit, farVisionLimit,
+    glm_perspective(gApp->cam->fov, gApp->aspectRatio,
+                    gApp->cam->nearVisionLimit, gApp->cam->farVisionLimit,
                     mPerspective);
 
-    // Donne une "location" pour la matrice de perspective
-    GLint projectionMatrixLocation = glGetUniformLocation(graphicsPipelineShaderProgram, "u_Projection");
+    // Donne une "location" pour la matrice de projection
+    GLint projectionMatrixLocation = glGetUniformLocation(gApp->graphicsPipelineShaderProgram, "u_Projection");
     if (projectionMatrixLocation >= 0) {
         glUniformMatrix4fv(projectionMatrixLocation, 1, GL_FALSE, &mPerspective[0][0]);
     } else {
@@ -350,7 +338,7 @@ void PreDraw(void) {
 }
 
 void Draw(void) {
-    glBindVertexArray(vertexArrayObject);
+    glBindVertexArray(gMesh1->vertexArrayObject);
 
     // Rendu graphique des Elements (EBO)
     glDrawElements(GL_TRIANGLES, 36, GL_UNSIGNED_INT, 0);
@@ -364,69 +352,72 @@ void CR_Rendering(void) {
     Draw();
 
     // Mise à jour de l'écran
-    SDL_GL_SwapWindow(window);
+    SDL_GL_SwapWindow(gApp->window);
 }
 
 void CleanUp(void) {
-    destroy_camera(cam0);
+    // Suppression de notre application
+    destroy_Application(gApp);
 
-    SDL_GL_DeleteContext(openGLContext);
-    SDL_DestroyWindow(window);
+    // Supression des objects d'OpenGL
+    glDeleteBuffers(1, &gMesh1->vertexBufferObject);
+    glDeleteVertexArrays(1, &gMesh1->vertexArrayObject);
+
+    // SDL Quit - Dernière chose à faire
     SDL_Quit();
 }
 
 //// Main ////
 int main(void) {
+    // Démarrage de l'application
+    gApp = create_Application(1280, 720);
+
     /// Initialisation SDL, OpenGL et autres ///
-    InitializeProgram();
+    InitializeProgram(gApp);
 
     /// VertexSpecification ///
-    VertexSpecification();
+    VertexSpecification(gMesh1);
 
     /// CreateGraphicsPipeline ///
     CreateGraphicsPipeline();
 
     /// Boucle d'événement ///
     // Blocage de la souris
-    SDL_WarpMouseInWindow(window, WIDTH/2, HEIGHT/2);
+    SDL_WarpMouseInWindow(gApp->window, gApp->scrWidth/2, gApp->scrHeight/2);
     SDL_SetRelativeMouseMode(SDL_TRUE);
 
-    int running = 1;
-
-    while (running) {
+    int mouseX = gApp->scrWidth/2;
+    int mouseY = gApp->scrHeight/2;
+    while (gApp->running) {
         SDL_Event event; // Rentré dans la boucle pour éviter des memory leaks ? /!\ A vérifier...
-        
-        // Variable pour la position de la souris
-        static int mouseX = WIDTH/2;
-        static int mouseY = HEIGHT/2;
 
         if (SDL_PollEvent(&event)) {
             switch (event.type) {
             case SDL_QUIT:
-                running = 0;
+                gApp->running = 0;
                 break;
             case SDL_MOUSEMOTION:
                 mouseX += event.motion.xrel;
                 mouseY += event.motion.yrel;
-                mouseLook(cam0, mouseX, mouseY);
+                mouseLook(gApp->cam, mouseX, mouseY);
                 break;
             case SDL_KEYDOWN:
                 //if (!event.key.repeat) {
                     switch (event.key.keysym.sym) {
                     case SDLK_UP:
-                        camMoveForward(cam0, camSpeed);
+                        camMoveForward(gApp->cam);
                         break;
                     case SDLK_DOWN:
-                        camMoveBackward(cam0, camSpeed);
+                        camMoveBackward(gApp->cam);
                         break;
                     case SDLK_RIGHT:
-                        camMoveRight(cam0, camSpeed);
+                        camMoveRight(gApp->cam);
                         break;
                     case SDLK_LEFT:
-                        camMoveLeft(cam0, camSpeed);
+                        camMoveLeft(gApp->cam);
                         break;
                     case SDLK_x:
-                        running = 0;
+                        gApp->running = 0;
                         break;
                     }
                     break;

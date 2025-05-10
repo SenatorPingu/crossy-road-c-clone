@@ -2,11 +2,18 @@
 #include <stdlib.h>
 #include <printf.h>
 
-camera *create_camera(vec3 *eye, vec3 *viewDir, vec3 *upVect) {
+camera *create_camera(vec3 *eye, vec3 *viewDir, vec3 *upVect, float camSpeed, float fov, float nearVisLim, float farVisLim) {
     camera *new_cam = (camera*) malloc(sizeof(camera));
+    
     glm_vec3_copy(*eye, new_cam->cEye);
     glm_vec3_copy(*viewDir, new_cam->cViewDirection);
     glm_vec3_copy(*upVect, new_cam->cUpVector);
+
+    new_cam->camSpeed = camSpeed;
+    new_cam->fov = fov;
+    new_cam->nearVisionLimit = nearVisLim;
+    new_cam->farVisionLimit = farVisLim;
+
     return new_cam;
 }
 
@@ -14,7 +21,8 @@ camera *create_default_cam(void) {
     vec3 eye = {0.0f, 0.0f, 0.0f};
     vec3 viewDir = {0.0f, 0.0f, -1.0f};
     vec3 upVect = {0.0f, 1.0f, 0.0f};
-    return create_camera(&eye, &viewDir, &upVect); // Je peux utiliser & car je copie par la suite
+    
+    return create_camera(&eye, &viewDir, &upVect, DEF_CAM_SPEED, DEF_FOV, DEF_NEAR_VISION_LIMIT, DEF_FAR_VISION_LIMIT); // Je peux utiliser & car je copie par la suite
 }
 
 void destroy_camera(camera *cam) {
@@ -48,28 +56,28 @@ void mouseLook(camera* cam, int mouseX, int mouseY) {
     glm_vec2_copy(currentCamPos, cam->oldMousePos);
 }
 
-void camMoveForward(camera* cam, float speed) {
+void camMoveForward(camera* cam) {
     vec3 offset;
-    glm_vec3_scale(cam->cViewDirection, speed, offset);
+    glm_vec3_scale(cam->cViewDirection, cam->camSpeed, offset);
     glm_vec3_add(cam->cEye, offset, cam->cEye);
 }
 
-void camMoveBackward(camera* cam, float speed) {
+void camMoveBackward(camera* cam) {
     vec3 offset;
-    glm_vec3_scale(cam->cViewDirection, -speed, offset);
+    glm_vec3_scale(cam->cViewDirection, -(cam->camSpeed), offset);
     glm_vec3_add(cam->cEye, offset, cam->cEye);
 }
 
-void camMoveLeft(camera* cam, float speed) {
+void camMoveLeft(camera* cam) {
     vec3 rightVector;
     glm_vec3_crossn(cam->cViewDirection, cam->cUpVector, rightVector);
-    glm_vec3_scale(rightVector, -speed, rightVector);
+    glm_vec3_scale(rightVector, -(cam->camSpeed), rightVector);
     glm_vec3_add(cam->cEye, rightVector, cam->cEye);
 }
 
-void camMoveRight(camera* cam, float speed) {
+void camMoveRight(camera* cam) {
     vec3 rightVector;
     glm_vec3_crossn(cam->cViewDirection, cam->cUpVector, rightVector);
-    glm_vec3_scale(rightVector, speed, rightVector);
+    glm_vec3_scale(rightVector, cam->camSpeed, rightVector);
     glm_vec3_add(cam->cEye, rightVector, cam->cEye);
 }
