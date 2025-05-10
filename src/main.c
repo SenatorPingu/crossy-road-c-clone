@@ -168,10 +168,6 @@ void MeshSpecification(Mesh3D *mesh) {
     glDisableVertexAttribArray(1);
 }
 
-void MeshUpdate(Mesh3D *mesh) {
-    
-}
-
 GLint FindUniformLocation(GLuint pipeline, const GLchar *name) {
     GLint location = glGetUniformLocation(pipeline, name);
     if (location < 0) {
@@ -335,10 +331,7 @@ void CR_Rendering(void) {
 
     glClear(GL_DEPTH_BUFFER_BIT | GL_COLOR_BUFFER_BIT); // Réinitialisation écran
 
-    MeshUpdate(gMesh1);
     MeshDraw(gMesh1);
-
-    MeshUpdate(gMesh2);
     MeshDraw(gMesh2);
 
     // Mise à jour de l'écran
