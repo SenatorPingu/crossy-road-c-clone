@@ -66,6 +66,7 @@ clean:
 	rm -f $(MAIN_OBJS) $(MAIN_TARGET) $(SRCS_OBJS) $(SRCS_TARGETS) $(TESTS_OBJS) $(TESTS_TARGETS)
 	rm -f terminal
 	rm -f *.exe
+	rm -f *.dSYM
 
 # PHONY
 .PHONY: all run test clean
