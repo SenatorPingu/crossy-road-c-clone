@@ -35,6 +35,16 @@ void getViewMatrix(camera* cam, mat4 *viewMatrixDest) {
     glm_lookat(cam->cEye, eyePlusViewDir, cam->cUpVector, *viewMatrixDest);
 }
 
+void setProjectionMatrix(camera *cam, float aspectRatio) {
+    glm_perspective(cam->fov, aspectRatio,
+        cam->nearVisionLimit, cam->farVisionLimit,
+        cam->projectionMatrix);
+}
+
+void getProjectionMatrix(camera *cam, mat4 *projMatrixDest) {
+    glm_mat4_copy(cam->projectionMatrix, *projMatrixDest);
+}
+
 void mouseLook(camera* cam, int mouseX, int mouseY) {
     vec2 currentCamPos = {mouseX, mouseY};
     

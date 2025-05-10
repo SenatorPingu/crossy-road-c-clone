@@ -82,6 +82,7 @@ void InitializeProgram(App* app) {
     vec3 camViewDir0 = {0.0f, -0.75f, -1.0f};
     vec3 camUpVect = {0.0f, 1.0f, 0.0f};
     app->cam = create_camera(&camEye0, &camViewDir0, &camUpVect, DEF_CAM_SPEED, DEF_FOV, DEF_NEAR_VISION_LIMIT, DEF_FAR_VISION_LIMIT);
+    setProjectionMatrix(app->cam, app->aspectRatio);
 
     // SDL_Renderer *renderer;
     // renderer = SDL_CreateRenderer(window, -1, SDL_RENDERER_ACCELERATED);
@@ -219,9 +220,7 @@ void MeshDraw(Mesh3D *mesh) {
 
     // ProjectionMatrix - Ici, on a une Perspective
     mat4 mPerspective;
-    glm_perspective(gApp->cam->fov, gApp->aspectRatio,
-                    gApp->cam->nearVisionLimit, gApp->cam->farVisionLimit,
-                    mPerspective);
+    getProjectionMatrix(gApp->cam, &mPerspective);
 
     // Donne une "location" pour la matrice de projection
     GLint projectionMatrixLocation = FindUniformLocation(gApp->graphicsPipelineShaderProgram, "u_Projection");

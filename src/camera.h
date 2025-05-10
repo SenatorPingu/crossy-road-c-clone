@@ -18,7 +18,9 @@ typedef struct _camera {
     float camSpeed;
     float fov;
     float nearVisionLimit;
-    float farVisionLimit; 
+    float farVisionLimit;
+
+    mat4 projectionMatrix;
 } camera;
 
 camera *create_camera(vec3 *eye, vec3 *viewDir, vec3 *upVect, float camSpeed, float fov, float nearVisLim, float farVisLim);
@@ -26,6 +28,8 @@ camera *create_default_cam(void);
 void destroy_camera(camera *cam);
 
 void getViewMatrix(camera* cam, mat4 *viewMatrixDest);
+void setProjectionMatrix(camera *cam, float aspectRatio);
+void getProjectionMatrix(camera *cam, mat4 *projMatrixDest);
 
 void mouseLook(camera* cam, int mouseX, int mouseY);
 void camMoveForward(camera* cam);
