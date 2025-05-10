@@ -78,7 +78,7 @@ void InitializeProgram(void) {
     // Initialisation de la caméra 0
     //cam0 = create_default_cam();
     vec3 camEye0 = {0.0f, 2.0f, 0.0f};
-    vec3 camViewDir0 = {0.0f, -0.5f, -1.0f};
+    vec3 camViewDir0 = {0.0f, -0.75f, -1.0f};
     vec3 camUpVect = {0.0f, 1.0f, 0.0f};
     cam0 = create_camera(&camEye0, &camViewDir0, &camUpVect);
 
@@ -161,10 +161,10 @@ void VertexSpecification(void) {
 
     // Propriété - Position
     glEnableVertexAttribArray(0);
-    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, sizeof(GL_FLOAT)*6, NULL);
+    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, sizeof(GLfloat)*6, NULL);
     // Propriété - Couleur
     glEnableVertexAttribArray(1);
-    glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, sizeof(GL_FLOAT)*6, (GLvoid*) (sizeof(GL_FLOAT)*3));
+    glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, sizeof(GLfloat)*6, (GLvoid*) (sizeof(GLfloat)*3));
 
     // Génération de l'Element Buffer Object (EBO)
     glGenBuffers(1, &elementBufferObject);
@@ -221,9 +221,9 @@ GLuint CompileShader(GLuint type, const char* source) {
     glShaderSource(shaderObject, 1, &source, NULL);
     glCompileShader(shaderObject);
 
-    int success;
+    GLint success;
     glGetShaderiv(shaderObject, GL_COMPILE_STATUS, &success);
-    if (!success) {
+    if (success == GL_FALSE) {
         SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "Error in shaderObject compilation: %s", SDL_GetError());
         exit(-1);
     }
