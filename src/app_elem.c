@@ -49,11 +49,18 @@ Mesh3D *create_mesh(void) {
 
     new_mesh->meshPipeline = (GLuint) 0;
 
+    glm_vec3_zero(new_mesh->mTransformV);
+
     return new_mesh;
 }
 
+void mesh_specification_deletion(Mesh3D *mesh) {
+    glDeleteBuffers(1, &mesh->vertexBufferObject);
+    glDeleteVertexArrays(1, &mesh->vertexArrayObject);
+}
+
 void destroy_mesh(Mesh3D *mesh) {
-    // Pour le moment, rien de supplémentaire est malloc-é donc seul la libération du mesh est nécessaire
+    mesh_specification_deletion(mesh);
     free(mesh);
 }
 
@@ -61,7 +68,6 @@ void set_mesh_pipeline(Mesh3D *mesh, GLuint mPipeline) {
     mesh->meshPipeline = mPipeline;
 }
 
-void mesh_specification_deletion(Mesh3D *mesh) {
-    glDeleteBuffers(1, &mesh->vertexBufferObject);
-    glDeleteVertexArrays(1, &mesh->vertexArrayObject);
+void mesh_transform(Mesh3D *mesh, vec3 *vect_transform) {
+    glm_vec3_copy(*vect_transform, mesh->mTransformV);
 }

@@ -42,6 +42,7 @@ typedef struct _Mesh3D {
     GLuint meshPipeline;
 
     // Propriétés "transformatives" de l'objet
+    vec3 mTransformV;
     float u_Offset;
 } Mesh3D;
 
@@ -50,5 +51,6 @@ void destroy_mesh(Mesh3D *mesh);
 
 void set_mesh_pipeline(Mesh3D *mesh, GLuint mPipeline);
 void mesh_specification_deletion(Mesh3D *mesh);
+void mesh_transform(Mesh3D *mesh, vec3 *vect_transform);
 
 #endif

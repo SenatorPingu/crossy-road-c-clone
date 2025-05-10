@@ -18,6 +18,7 @@ les fonctions SDL qui le sont aussi et les tutoriels suivis */
 // Variables globales
 App *gApp;
 Mesh3D *gMesh1;
+Mesh3D *gMesh2;
 
 //const int WIDTH = 1280;  // 1280 - 640 -
 //const int HEIGHT = 720; //  720 - 480 -
@@ -47,8 +48,9 @@ void InitializeProgram(App* app) {
     SDL_GL_SetAttribute(SDL_GL_DOUBLEBUFFER, 1);
     SDL_GL_SetAttribute(SDL_GL_DEPTH_SIZE, 24); // Fixé à 24 bits - A voir plus tard
 
-    // Initialisation de l'application
+    // Initialisation des meshes
     gMesh1 = create_mesh();
+    gMesh2 = create_mesh();
 
     // Fenêtrage
     app->window = SDL_CreateWindow("Demo tuto SDL/OpenGL",
@@ -167,14 +169,6 @@ void MeshSpecification(Mesh3D *mesh) {
 }
 
 void MeshUpdate(Mesh3D *mesh) {
-    glEnable(GL_DEPTH_TEST);
-    glDisable(GL_CULL_FACE);
-
-    glViewport(0, 0, gApp->scrWidth, gApp->scrHeight);
-    glClearColor(0.5f, 0.25f, 1.0f, 1.0f);
-
-    glClear(GL_DEPTH_BUFFER_BIT | GL_COLOR_BUFFER_BIT); // Réinitialisation écran
-
     glUseProgram(mesh->meshPipeline);
     
     /* /!\ On peut avoir de l'ortho ou de la perspective !!!!
@@ -186,8 +180,8 @@ void MeshUpdate(Mesh3D *mesh) {
     // Coordonnées locales
     mat4 mModel;
     glm_mat4_identity(mModel);
-    vec3 offset = {0.0f, 0.25f, -3.0f};
-    glm_translate(mModel, offset);
+    //vec3 offset = {0.0f, 0.25f, -3.0f};
+    glm_translate(mModel, mesh->mTransformV);
 
     // Rotation - Tournons, tournons...
     float rotAngle = glm_rad(2.f*25.f);
@@ -334,8 +328,19 @@ void MeshDraw(Mesh3D *mesh) {
 }
 
 void CR_Rendering(void) {
+    glEnable(GL_DEPTH_TEST);
+    glEnable(GL_CULL_FACE);
+
+    glViewport(0, 0, gApp->scrWidth, gApp->scrHeight);
+    glClearColor(0.5f, 0.25f, 1.0f, 1.0f);
+
+    glClear(GL_DEPTH_BUFFER_BIT | GL_COLOR_BUFFER_BIT); // Réinitialisation écran
+
     MeshUpdate(gMesh1);
     MeshDraw(gMesh1);
+
+    MeshUpdate(gMesh2);
+    MeshDraw(gMesh2);
 
     // Mise à jour de l'écran
     SDL_GL_SwapWindow(gApp->window);
@@ -346,7 +351,8 @@ void CleanUp(void) {
     destroy_Application(gApp);
 
     // Supression des objects d'OpenGL
-    mesh_specification_deletion(gMesh1);
+    destroy_mesh(gMesh1);
+    destroy_mesh(gMesh2);
 
     // SDL Quit - Dernière chose à faire
     SDL_Quit();
@@ -361,13 +367,19 @@ int main(void) {
     InitializeProgram(gApp);
 
     /// VertexSpecification ///
+    vec3 offset = {0.0f, 0.0f, -2.0f};
     MeshSpecification(gMesh1);
+    mesh_transform(gMesh1, &offset);
+    MeshSpecification(gMesh2);
+    glm_vec3_scale(offset, 2.0f, offset);
+    mesh_transform(gMesh2, &offset);
 
     /// CreateGraphicsPipeline ///
     CreateGraphicsPipeline();
 
     /// Lien meshes et pipeline ///
     set_mesh_pipeline(gMesh1, gApp->graphicsPipelineShaderProgram);
+    set_mesh_pipeline(gMesh2, gApp->graphicsPipelineShaderProgram);
 
     /// Boucle d'événement ///
     // Blocage de la souris
