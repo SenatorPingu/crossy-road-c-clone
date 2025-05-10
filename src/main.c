@@ -169,6 +169,24 @@ void MeshSpecification(Mesh3D *mesh) {
 }
 
 void MeshUpdate(Mesh3D *mesh) {
+    
+}
+
+GLint FindUniformLocation(GLuint pipeline, const GLchar *name) {
+    GLint location = glGetUniformLocation(pipeline, name);
+    if (location < 0) {
+        SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "Error while trying to get a location for the uniform %s : %s", name, SDL_GetError());
+    }
+
+    return location;
+}
+
+void MeshDraw(Mesh3D *mesh) {
+    // Protection anti-NULL
+    if (mesh == NULL) {
+        return;
+    }
+
     glUseProgram(mesh->meshPipeline);
     
     /* /!\ On peut avoir de l'ortho ou de la perspective !!!!
@@ -180,7 +198,6 @@ void MeshUpdate(Mesh3D *mesh) {
     // Coordonnées locales
     mat4 mModel;
     glm_mat4_identity(mModel);
-    //vec3 offset = {0.0f, 0.25f, -3.0f};
     glm_translate(mModel, mesh->mTransformV);
 
     // Rotation - Tournons, tournons...
@@ -193,24 +210,16 @@ void MeshUpdate(Mesh3D *mesh) {
     glm_scale(mModel, scaleVec);
 
     // Donne une "location" pour la matrice du modèle
-    GLint modelMatrixLocation = glGetUniformLocation(mesh->meshPipeline, "u_ModelMatrix");
-    if (modelMatrixLocation >= 0) {
-        glUniformMatrix4fv(modelMatrixLocation, 1, GL_FALSE, &mModel[0][0]);
-    } else {
-        printf("Error while trying to get a location for a uniform.\n");
-    }
+    GLint modelMatrixLocation = FindUniformLocation(gApp->graphicsPipelineShaderProgram, "u_ModelMatrix");
+    glUniformMatrix4fv(modelMatrixLocation, 1, GL_FALSE, &mModel[0][0]);
 
     // Mise en place de la caméra
     mat4 mView;
     getViewMatrix(gApp->cam, &mView);
 
     // Donne une "location" pour la matrice de vue caméra
-    GLint viewMatrixLocation = glGetUniformLocation(mesh->meshPipeline, "u_ViewMatrix");
-    if (viewMatrixLocation >= 0) {
-        glUniformMatrix4fv(viewMatrixLocation, 1, GL_FALSE, &mView[0][0]);
-    } else {
-        printf("Error while trying to get a location for a uniform (u_ViewMatrix).\n");
-    }
+    GLint viewMatrixLocation = FindUniformLocation(gApp->graphicsPipelineShaderProgram, "u_ViewMatrix");
+    glUniformMatrix4fv(viewMatrixLocation, 1, GL_FALSE, &mView[0][0]);
 
     // ProjectionMatrix - Ici, on a une Perspective
     mat4 mPerspective;
@@ -219,12 +228,17 @@ void MeshUpdate(Mesh3D *mesh) {
                     mPerspective);
 
     // Donne une "location" pour la matrice de projection
-    GLint projectionMatrixLocation = glGetUniformLocation(mesh->meshPipeline, "u_Projection");
-    if (projectionMatrixLocation >= 0) {
-        glUniformMatrix4fv(projectionMatrixLocation, 1, GL_FALSE, &mPerspective[0][0]);
-    } else {
-        printf("Error while trying to get a location for a uniform.\n");
-    }
+    GLint projectionMatrixLocation = FindUniformLocation(gApp->graphicsPipelineShaderProgram, "u_Projection");
+    glUniformMatrix4fv(projectionMatrixLocation, 1, GL_FALSE, &mPerspective[0][0]);
+    
+    /// On sépare du code précédent ///
+    glBindVertexArray(mesh->vertexArrayObject);
+
+    // Rendu graphique des Elements (EBO)
+    glDrawElements(GL_TRIANGLES, 36, GL_UNSIGNED_INT, 0);
+
+    // Afin d'arrêter d'utiliser la graphicPipeline actuelle 
+    glUseProgram(0);
 }
 
 // Program Object (Shaders)
@@ -312,21 +326,6 @@ void CreateGraphicsPipeline(void) {
     free((void *) fragmentShaderSource);
 }
 
-void MeshDraw(Mesh3D *mesh) {
-    // Protection anti-NULL
-    if (mesh == NULL) {
-        return;
-    }
-
-    glBindVertexArray(mesh->vertexArrayObject);
-
-    // Rendu graphique des Elements (EBO)
-    glDrawElements(GL_TRIANGLES, 36, GL_UNSIGNED_INT, 0);
-
-    // Afin d'arrêter d'utiliser la graphicPipeline actuelle 
-    glUseProgram(0);
-}
-
 void CR_Rendering(void) {
     glEnable(GL_DEPTH_TEST);
     glEnable(GL_CULL_FACE);
@@ -367,7 +366,7 @@ int main(void) {
     InitializeProgram(gApp);
 
     /// VertexSpecification ///
-    vec3 offset = {0.0f, 0.0f, -2.0f};
+    vec3 offset = {0.0f, 0.0f, -3.0f};
     MeshSpecification(gMesh1);
     mesh_transform(gMesh1, &offset);
     MeshSpecification(gMesh2);
@@ -388,6 +387,7 @@ int main(void) {
 
     int mouseX = gApp->scrWidth/2;
     int mouseY = gApp->scrHeight/2;
+
     while (gApp->running) {
         SDL_Event event; // Rentré dans la boucle pour éviter des memory leaks ? /!\ A vérifier...
 

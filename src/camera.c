@@ -38,8 +38,6 @@ void getViewMatrix(camera* cam, mat4 *viewMatrixDest) {
 void mouseLook(camera* cam, int mouseX, int mouseY) {
     vec2 currentCamPos = {mouseX, mouseY};
     
-    //printf("X: %d, Y: %d\n", mouseX, mouseY);
-
     static int firstLook = 1;
     if (firstLook) {
         glm_vec2_copy(currentCamPos, cam->oldMousePos);
@@ -48,8 +46,13 @@ void mouseLook(camera* cam, int mouseX, int mouseY) {
     
     vec2 mouseDelta;
     glm_vec2_sub(cam->oldMousePos, currentCamPos, mouseDelta);
-    //printf("Mouse delta:\nx: %f, y:%f\n",mouseDelta[0], mouseDelta[1]);
+
+    vec3 rightVector;
     glm_vec3_rotate(cam->cViewDirection, glm_rad(mouseDelta[0]/2.0f), cam->cUpVector);
+
+    glm_vec3_crossn(cam->cViewDirection, cam->cUpVector, rightVector);
+    glm_vec3_rotate(cam->cViewDirection, glm_rad(mouseDelta[1]/2.0f), rightVector);
+    
     glm_normalize(cam->cViewDirection); // Normaliser le vecteur de direction.
 
     // Store because this is now the old pos.
