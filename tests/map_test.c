@@ -1,21 +1,54 @@
+#include <assert.h>
+#include <stdio.h>
 #include "../src/map.h"
 
-#ifndef TESTS_MAP
-#define TESTS_MAP
-int main(void){
-
-    //test de création de chunk
-    chunk* c = generate_chunk();
-    print_chunk(c);
-
-    //test de création de map
-    map* m = init_map();
-    print_map(m);
-
-    //libération de mémoire (à rajouter)
+void test_generate_chunk() {
+    chunk* c = generate_chunk(0, 0);
+    assert(c != NULL);
+    assert(c->objects != NULL);
+    assert(c->powerups != NULL);
     free_chunk(c);
+}
+
+void test_init_map_and_free() {
+    map* m = init_map();
+    assert(m != NULL);
+    assert(m->chunks != NULL);
+    assert(m->surfaces != NULL);
     free_map(m);
-    printf("toute la mémoire a bien été libérée\n");
+}
+
+void test_one_roll() {
+    map* m = init_map();
+    int old_surface = m->surfaces[1];
+    one_roll(m, m->score);
+    assert(m->surfaces[0] == old_surface || LENGTH == 1);
+    free_map(m);
+}
+
+void test_move_objects() {
+    map* m = init_map();
+    move_objects(m, m->score);
+    free_map(m);
+}
+
+int main(void) {
+    printf("Test generate_chunk...\n");
+    test_generate_chunk();
+    printf("OK\n");
+
+    printf("Test init_map and free_map...\n");
+    test_init_map_and_free();
+    printf("OK\n");
+
+    printf("Test one_roll...\n");
+    test_one_roll();
+    printf("OK\n");
+
+    printf("Test move_objects...\n");
+    test_move_objects();
+    printf("OK\n");
+
+    printf("Tous les tests sont passés !\n");
     return 0;
 }
-#endif

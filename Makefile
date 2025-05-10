@@ -4,7 +4,7 @@ MAIN = $(addsuffix .c, $(addprefix $(SRCS_DIR)/, $(MAIN_TARGET)))
 MAIN_OBJS = $(MAIN:.c=.o)
 
 SRCS_DIR = src
-SRCS_TARGETS = data_base map regles # Ajoutez vos fichiers sources ici !
+SRCS_TARGETS = data_base map regles affichage
 SRCS = $(addsuffix .c, $(addprefix $(SRCS_DIR)/, $(SRCS_TARGETS)))
 SRCS_OBJS = $(SRCS:.c=.o)
 
@@ -23,7 +23,7 @@ CFLAGS  += -fsanitize=address -fno-omit-frame-pointer
 LDFLAGS += -fsanitize=address
 
 # Libs
-LIBS = -lsqlite3
+LIBS = -lsqlite3 -lncurses
 CFLAGS += $(LIBS)
 LDFLAGS += $(LIBS)
 CFLAGS  += $(shell pkg-config --cflags sdl2)
@@ -43,10 +43,10 @@ $(TESTS_TARGETS): %: $(TESTS_DIR)/%.o $(SRCS_OBJS)
 	$(CC) $^ $(LDFLAGS) -o $@
 
 # Compilation - Object files
-$(SRCS_DIR)/%.o: $(SRCS_DIR)/%.c
+$(SRCS_DIR)/%.o: $(SRCS_DIR)/%.c $(SRCS_DIR)/%.h
 	$(CC) $(CFLAGS) -c $< -o $@
 
-$(TESTS_DIR)/%.o: $(TESTS_DIR)/%.c
+$(TESTS_DIR)/%.o: $(TESTS_DIR)/%.c $(TESTS_DIR)/%.h
 	$(CC) $(CFLAGS) -c $< -o $@
 
 # Lancements

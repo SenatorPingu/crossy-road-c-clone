@@ -7,8 +7,11 @@
 //la largeur de la map
 #define WIDTH 27
 
+// largeur exploitable
+#define WIDTH_EXPLOITABLE 15
+
 //probabilité d'apparition d'un obstacle
-#define PROBA_OBSTACLES 33
+#define PROBA_OBSTACLES 15
 
 //probabilité d'apparition d'un power-up
 #define PROBA_POWERUP 5
@@ -35,7 +38,7 @@
 #define RAILS 3
 
 //position de départ du joueur : centré en bas de la map
-#define START ((coord){WIDTH / 2, LENGTH - 4})
+#define START ((coord){WIDTH / 2, 4})
 
 //utilisé pour maintenir les coordonnées du joueur 
 typedef struct coord
