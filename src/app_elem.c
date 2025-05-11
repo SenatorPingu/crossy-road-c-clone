@@ -49,7 +49,7 @@ Mesh3D *create_mesh(void) {
 
     new_mesh->meshPipeline = (GLuint) 0;
 
-    glm_vec3_zero(new_mesh->mTransformV);
+    glm_mat4_identity(new_mesh->mTransformMatrix);
 
     return new_mesh;
 }
@@ -68,6 +68,20 @@ void set_mesh_pipeline(Mesh3D *mesh, GLuint mPipeline) {
     mesh->meshPipeline = mPipeline;
 }
 
-void mesh_transform(Mesh3D *mesh, vec3 *vect_transform) {
-    glm_vec3_copy(*vect_transform, mesh->mTransformV);
+void mesh_translate(Mesh3D *mesh, float x, float y, float z) {
+    // Translation du mesh
+    vec3 vect_translate = {x, y, z};
+    glm_translate(mesh->mTransformMatrix, vect_translate);
+}
+
+void mesh_rotate(Mesh3D *mesh, float rotAngle, vec3 *axis) {
+    // Rotation du mesh - Tournons, tournons...
+    printf("Angle : %f\n", rotAngle);
+    glm_rotate(mesh->mTransformMatrix, rotAngle, *axis);
+}
+
+void mesh_scale(Mesh3D *mesh, float x, float y, float z) {
+    // Changement d'échelle du mesh (Scale) - Etirons, compressons...
+    vec3 vect_scale = {x, y, z};
+    glm_scale(mesh->mTransformMatrix, vect_scale);
 }

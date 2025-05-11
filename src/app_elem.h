@@ -36,14 +36,11 @@ typedef struct _Mesh3D {
     // Element Buffer Object (EBO)
     GLuint elementBufferObject;
 
-    // Matrice du modèle
+    // Matrice du modèle -- Transformation de l'objet
+    mat4 mTransformMatrix;
 
     // Shader
     GLuint meshPipeline;
-
-    // Propriétés "transformatives" de l'objet
-    vec3 mTransformV;
-    float u_Offset;
 } Mesh3D;
 
 Mesh3D *create_mesh(void);
@@ -51,6 +48,9 @@ void destroy_mesh(Mesh3D *mesh);
 
 void set_mesh_pipeline(Mesh3D *mesh, GLuint mPipeline);
 void mesh_specification_deletion(Mesh3D *mesh);
-void mesh_transform(Mesh3D *mesh, vec3 *vect_transform);
+
+void mesh_translate(Mesh3D *mesh, float x, float y, float z);
+void mesh_rotate(Mesh3D *mesh, float rotAngle, vec3 *axis);
+void mesh_scale(Mesh3D *mesh, float x, float y, float z);
 
 #endif

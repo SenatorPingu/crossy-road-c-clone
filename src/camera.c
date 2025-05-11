@@ -36,6 +36,12 @@ void getViewMatrix(camera* cam, mat4 *viewMatrixDest) {
 }
 
 void setProjectionMatrix(camera *cam, float aspectRatio) {
+    /* /!\ On peut avoir de l'ortho ou de la perspective !!!!
+    Se renseigner plus, si ça se trouve on peut passer de l'un à l'autre
+    d'un coup de matrice. /!\ */
+    // Pour ce premier essai, je tente la perspective avec le tuto
+
+
     glm_perspective(cam->fov, aspectRatio,
         cam->nearVisionLimit, cam->farVisionLimit,
         cam->projectionMatrix);

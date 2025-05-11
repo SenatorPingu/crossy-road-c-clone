@@ -185,30 +185,10 @@ void MeshDraw(Mesh3D *mesh) {
     }
 
     glUseProgram(mesh->meshPipeline);
-    
-    /* /!\ On peut avoir de l'ortho ou de la perspective !!!!
-    Se renseigner plus, si ça se trouve on peut passer de l'un à l'autre
-    d'un coup de matrice. /!\ */
-    // Pour ce premier essai, je tente la perspective avec le tuto
-
-    /// MatrixModelTransformation - Local coords & Rotation
-    // Coordonnées locales
-    mat4 mModel;
-    glm_mat4_identity(mModel);
-    glm_translate(mModel, mesh->mTransformV);
-
-    // Rotation - Tournons, tournons...
-    float rotAngle = glm_rad(2.f*25.f);
-    vec3 yAxis = {0.0f, 1.0f, 0.0f};
-    glm_rotate(mModel, rotAngle, yAxis);
-    
-    // Changement d'échelle (Scale) - Etirons, compressons...
-    vec3 scaleVec = {1.0f, 1.0f, 1.0f};
-    glm_scale(mModel, scaleVec);
 
     // Donne une "location" pour la matrice du modèle
     GLint modelMatrixLocation = FindUniformLocation(gApp->graphicsPipelineShaderProgram, "u_ModelMatrix");
-    glUniformMatrix4fv(modelMatrixLocation, 1, GL_FALSE, &mModel[0][0]);
+    glUniformMatrix4fv(modelMatrixLocation, 1, GL_FALSE, &mesh->mTransformMatrix[0][0]);
 
     // Mise en place de la caméra
     mat4 mView;
@@ -330,6 +310,14 @@ void CR_Rendering(void) {
 
     glClear(GL_DEPTH_BUFFER_BIT | GL_COLOR_BUFFER_BIT); // Réinitialisation écran
 
+    // Pour s'amuser un peu
+    static float rotAngle = 0.0f;
+    rotAngle += glm_rad(0.05f);
+    //
+    vec3 yAxis = {0.0f, 1.0f, 0.0f};
+    mesh_rotate(gMesh1, rotAngle, &yAxis);
+    mesh_rotate(gMesh2, -rotAngle, &yAxis);
+
     MeshDraw(gMesh1);
     MeshDraw(gMesh2);
 
@@ -358,12 +346,11 @@ int main(void) {
     InitializeProgram(gApp);
 
     /// VertexSpecification ///
-    vec3 offset = {0.0f, 0.0f, -3.0f};
     MeshSpecification(gMesh1);
-    mesh_transform(gMesh1, &offset);
+    mesh_translate(gMesh1, 0.5f, 0.25f, -3.0f);
+
     MeshSpecification(gMesh2);
-    glm_vec3_scale(offset, 2.0f, offset);
-    mesh_transform(gMesh2, &offset);
+    mesh_translate(gMesh2, -1.0f, -0.5f, -6.0f);
 
     /// CreateGraphicsPipeline ///
     CreateGraphicsPipeline();
