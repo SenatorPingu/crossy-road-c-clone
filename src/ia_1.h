@@ -5,6 +5,7 @@
 #include <stdio.h>
 #include <stdbool.h>
 #include <limits.h>
+#include "affichage.h"
 // Structure pour représenter un nœud dans l'algorithme A*
 typedef struct Node {
     coord position;

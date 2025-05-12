@@ -61,6 +61,10 @@ terminal: src/terminal.c $(SRCS_OBJS)
 	$(CC) $(CFLAGS) -o $@ $^ $(LIBS) -lncurses
 	./terminal
 
+ia: src/ia_1.c $(SRCS_OBJS)
+	$(CC) $(CFLAGS) -o $@ $^ $(LIBS) -lncurses
+	./ia
+
 # Nettoyage
 clean:
 	rm -f $(MAIN_OBJS) $(MAIN_TARGET) $(SRCS_OBJS) $(SRCS_TARGETS) $(TESTS_OBJS) $(TESTS_TARGETS)

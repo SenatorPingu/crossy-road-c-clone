@@ -165,18 +165,25 @@ int *find_path(map *gameMap, coord start, coord goal, int max_ticks, int *path_l
             coord next_pos = current->position;
             int next_ticks = current->ticks + 1;
             int direction = action;
-            
-            if (action >= 0) { //-1 on attend
-                switch (action) {
-                    case NORD: next_pos.y--; break;
-                    case EST:  next_pos.x++; break;
-                    case SUD:  next_pos.y++; break;
-                    case OUEST: next_pos.x--; break;
-                }
+            switch (action) {
+                case NORD:
+                    next_pos.y++;
+                    break;
+                case EST:
+                    next_pos.x++;
+                    break;
+                case SUD:
+                    next_pos.y--;
+                    break;
+                case OUEST:
+                    next_pos.x--;
+                    break;
+                default:
+                    direction = -1; // Attendre
+                    break;
             }
             
-     
-            if (is_valid(gameMap, next_pos, next_ticks)) {
+            if (is_valid(gameMap, next_pos, next_ticks) == 1) {
                 int next_g = current->g + 1; //cout de 1 pour chaque mouvement
                 
                 // Vérifie si le nœud est déjà dans la liste fermée
@@ -216,38 +223,77 @@ int *find_path(map *gameMap, coord start, coord goal, int max_ticks, int *path_l
     return NULL;
 }
 
+void print_path(int *path, int length) {
+    for (int i = 0; i < length; i++) {
+        switch (path[i]) {
+            case NORD: printf("NORD "); break;
+            case EST:  printf("EST "); break;
+            case SUD:  printf("SUD "); break;
+            case OUEST: printf("OUEST "); break;
+            default:   printf("ATTENDRE "); break;
+        }
+    }
+    printf("\n");
+}
 
 
-void play_ia(map *gameMap) {
-    int ticks_max = 50;
+
+int main()
+{
+   
+    // Création de la map
+    map *m = init_map();
+    int game_over = 0;
+    int score = 0;
+    int ticks_max = 500;
     int path_index = 0;
     int *path = NULL;
     int path_length = 0;
-    coord goal = {WIDTH / 2, 0};
-    while (1) {
-        if (path_index >= path_length) { //recalculer le chemin
+
+    // Boucle principale du jeu
+    while (!game_over)
+    {
+        // Déplacement automatique des objets à chaque tick
+        move_objects(m, score);
+
+
+
+        if (path_index >= path_length) {
             if (path != NULL) {
                 free(path);
             }
             path_index = 0;
-            path = find_path(gameMap, gameMap->player, goal, ticks_max, &path_length);
+            path = find_path(m, m->player, GOAL, ticks_max, &path_length);
             
             if (path == NULL || path_length == 0) {
                 break;
             }
+            print_path(path, path_length);
         }
         
         int move = path[path_index];
         path_index++;
 
-        if (move != -1) {
-            play(gameMap, move); //joue le mouvement
+        if (move != ATTENDRE)
+        {
+            int res = play(m, move);
+            if (res == 1)
+            {
+               printf("mouvement reussi\n");
+            }
+            
+            else
+            {
+                game_over = 1;
+            }
         }
     }
-    
-    if (path != NULL) { //liérer la mémoire
+
+    // Libération de la mémoire
+    printf("Sauce barbecue\n");
+    free_map(m);
+    if (path != NULL) {
         free(path);
     }
+    return 0;
 }
-
-
