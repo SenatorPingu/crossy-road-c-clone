@@ -19,6 +19,8 @@ les fonctions SDL qui le sont aussi et les tutoriels suivis */
 App *gApp;
 Mesh3D *gMesh1;
 Mesh3D *gMesh2;
+Mesh3D *gMesh3;
+Mesh3D *gMesh4;
 
 //const int WIDTH = 1280;  // 1280 - 640 -
 //const int HEIGHT = 720; //  720 - 480 -
@@ -51,6 +53,8 @@ void InitializeProgram(App* app) {
     // Initialisation des meshes
     gMesh1 = create_mesh();
     gMesh2 = create_mesh();
+    gMesh3 = create_mesh();
+    gMesh4 = create_mesh();
 
     // Fenêtrage
     app->window = SDL_CreateWindow("Demo tuto SDL/OpenGL",
@@ -312,14 +316,19 @@ void CR_Rendering(void) {
 
     // Pour s'amuser un peu
     static float rotAngle = 0.0f;
-    rotAngle += glm_rad(0.05f);
+    rotAngle += glm_rad(0.025f);
     //
     vec3 yAxis = {0.0f, 1.0f, 0.0f};
+    vec3 zAxis = {0.0f, 0.0f, 1.0f};
     mesh_rotate(gMesh1, rotAngle, &yAxis);
     mesh_rotate(gMesh2, -rotAngle, &yAxis);
+    mesh_rotate(gMesh3, 1.7f*rotAngle, &zAxis);
+    mesh_rotate(gMesh4, -0.3f*rotAngle, &zAxis);
 
     MeshDraw(gMesh1);
     MeshDraw(gMesh2);
+    MeshDraw(gMesh3);
+    MeshDraw(gMesh4);
 
     // Mise à jour de l'écran
     SDL_GL_SwapWindow(gApp->window);
@@ -332,6 +341,8 @@ void CleanUp(void) {
     // Supression des objects d'OpenGL
     destroy_mesh(gMesh1);
     destroy_mesh(gMesh2);
+    destroy_mesh(gMesh3);
+    destroy_mesh(gMesh4);
 
     // SDL Quit - Dernière chose à faire
     SDL_Quit();
@@ -352,12 +363,20 @@ int main(void) {
     MeshSpecification(gMesh2);
     mesh_translate(gMesh2, -1.0f, -0.5f, -6.0f);
 
+    MeshSpecification(gMesh3);
+    mesh_translate(gMesh3, -1.5f, 1.5f, -5.0f);
+
+    MeshSpecification(gMesh4);
+    mesh_translate(gMesh4, 0.0f, -1.0f, -8.0f);
+
     /// CreateGraphicsPipeline ///
     CreateGraphicsPipeline();
 
     /// Lien meshes et pipeline ///
     set_mesh_pipeline(gMesh1, gApp->graphicsPipelineShaderProgram);
     set_mesh_pipeline(gMesh2, gApp->graphicsPipelineShaderProgram);
+    set_mesh_pipeline(gMesh3, gApp->graphicsPipelineShaderProgram);
+    set_mesh_pipeline(gMesh4, gApp->graphicsPipelineShaderProgram);
 
     /// Boucle d'événement ///
     // Blocage de la souris

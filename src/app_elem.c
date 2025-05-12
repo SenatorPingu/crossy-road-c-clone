@@ -76,7 +76,6 @@ void mesh_translate(Mesh3D *mesh, float x, float y, float z) {
 
 void mesh_rotate(Mesh3D *mesh, float rotAngle, vec3 *axis) {
     // Rotation du mesh - Tournons, tournons...
-    printf("Angle : %f\n", rotAngle);
     glm_rotate(mesh->mTransformMatrix, rotAngle, *axis);
 }
 
