@@ -36,6 +36,12 @@ typedef struct _Mesh3D {
     // Element Buffer Object (EBO)
     GLuint elementBufferObject;
 
+    // Information sur le mesh (Vertex, couleur, ...)
+    int vertexCount;
+    int faceCount;
+    const GLfloat *vertexProperties;
+    const GLuint *elementBufferData;
+
     // Matrice du modèle -- Transformation de l'objet
     mat4 mTransformMatrix;
 
@@ -52,5 +58,7 @@ void mesh_specification_deletion(Mesh3D *mesh);
 void mesh_translate(Mesh3D *mesh, float x, float y, float z);
 void mesh_rotate(Mesh3D *mesh, float rotAngle, vec3 *axis);
 void mesh_scale(Mesh3D *mesh, float x, float y, float z);
+
+Mesh3D *loadMeshFromFile(char *filename);
 
 #endif

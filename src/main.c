@@ -21,6 +21,7 @@ Mesh3D *gMesh1;
 Mesh3D *gMesh2;
 Mesh3D *gMesh3;
 Mesh3D *gMesh4;
+Mesh3D *gMesh5;
 
 //const int WIDTH = 1280;  // 1280 - 640 -
 //const int HEIGHT = 720; //  720 - 480 -
@@ -343,6 +344,7 @@ void CleanUp(void) {
     destroy_mesh(gMesh2);
     destroy_mesh(gMesh3);
     destroy_mesh(gMesh4);
+    destroy_mesh(gMesh5);
 
     // SDL Quit - Dernière chose à faire
     SDL_Quit();
@@ -368,6 +370,10 @@ int main(void) {
 
     MeshSpecification(gMesh4);
     mesh_translate(gMesh4, 0.0f, -1.0f, -8.0f);
+
+    gMesh5 = loadMeshFromFile("3D_Assets/plyFiles/Chicken.ply");
+    destroy_mesh(gMesh5);
+    gMesh5 = loadMeshFromFile("3D_Assets/plyFiles/BlueCar.ply");
 
     /// CreateGraphicsPipeline ///
     CreateGraphicsPipeline();
