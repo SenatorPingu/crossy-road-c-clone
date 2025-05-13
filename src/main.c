@@ -154,7 +154,7 @@ void MeshSpecification(Mesh3D *mesh) {
     // Génération des Vertex Buffer Object (VBOs)
     glGenBuffers(1, &mesh->vertexBufferObject);
     glBindBuffer(GL_ARRAY_BUFFER, mesh->vertexBufferObject);
-    glBufferData(GL_ARRAY_BUFFER, (mesh->vertexCount * sizeof(GLfloat)), (const void*) (mesh->vertexProperties), GL_STATIC_DRAW);
+    glBufferData(GL_ARRAY_BUFFER, (6 * mesh->vertexCount * sizeof(GLfloat)), (const void*) (mesh->vertexProperties), GL_STATIC_DRAW);
 
     // Propriété - Position
     glEnableVertexAttribArray(0);
@@ -215,7 +215,7 @@ void MeshDraw(Mesh3D *mesh) {
     glBindVertexArray(mesh->vertexArrayObject);
 
     // Rendu graphique des Elements (EBO)
-    glDrawElements(GL_TRIANGLES, 2*mesh->faceCount, GL_UNSIGNED_INT, 0);
+    glDrawElements(GL_TRIANGLES, 6*mesh->faceCount, GL_UNSIGNED_INT, 0);
 
     // Afin d'arrêter d'utiliser la graphicPipeline actuelle 
     glUseProgram(0);
@@ -372,7 +372,7 @@ int main(void) {
     MeshSpecification(gMesh4);
     mesh_translate(gMesh4, 0.0f, -1.0f, -8.0f);
 
-    gMesh5 = loadMeshFromFile("3D_Assets/plyFiles/Chicken.ply");
+    gMesh5 = loadMeshFromFile("3D_Assets/plyFiles/BlueCar.ply");
     MeshSpecification(gMesh5);
     //gMesh5 = loadMeshFromFile("3D_Assets/plyFiles/BlueCar.ply");
 

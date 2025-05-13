@@ -127,7 +127,6 @@ int main() {
     }
 
     // Libération de la mémoire
-    printf("Sauce barbecue\n");
     free_map(m);
     endwin();
     return 0;
