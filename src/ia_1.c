@@ -179,13 +179,11 @@ int *find_path(map *gameMap, coord start, coord goal, int max_ticks, int *path_l
                     next_pos.x--;
                     break;
                 default:
-                    direction = -1; // Attendre
                     break;
             }
             
-            if (is_valid(gameMap, next_pos, next_ticks) == 1) {
+            if (is_valid(gameMap, next_pos, next_ticks) == 1 && is_valid(gameMap, next_pos, next_ticks + 1) == 1 && is_valid(gameMap, next_pos, next_ticks - 1) == 1) {
                 int next_g = current->g + 1; //cout de 1 pour chaque mouvement
-                
                 // Vérifie si le nœud est déjà dans la liste fermée
                 int closed_idx = node_in_list(closedList, next_pos, next_ticks);
                 if (closed_idx != -1 && next_g >= closedList->nodes[closed_idx]->g) {
@@ -245,7 +243,7 @@ int main()
     map *m = init_map();
     int game_over = 0;
     int score = 0;
-    int ticks_max = 500;
+    int ticks_max = 300;
     int path_index = 0;
     int *path = NULL;
     int path_length = 0;
@@ -285,6 +283,7 @@ int main()
             else
             {
                 game_over = 1;
+                printf("mouvement echoue\n");
             }
         }
     }
