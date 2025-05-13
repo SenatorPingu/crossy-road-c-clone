@@ -2,6 +2,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include "conventions.h"
+#include "data_base.h"
 
 App *create_Application(int width, int height) {
     App *new_app = (App*) malloc(sizeof(App));
@@ -327,7 +328,13 @@ void destroy_CrossyRoadGame(CrossyRoadGame *CRGame) {
     free(CRGame);
 }
 
-void loadRessourcesForGame(CrossyRoadGame *CRGame) {
+void loadRessourcesForGame(sqlite3 *db, CrossyRoadGame *CRGame) {
     // A régler très rapidement
-
+    int nombreTotObjets = 28; // Faire une fonction avec la db
+    
+    CRGame->allObjectsData = (ObjectData**) malloc(nombreTotObjets * sizeof(ObjectData*));
+    CRGame->objectDataCount = nombreTotObjets;
+    for (int i_obj = 0; i_obj < nombreTotObjets; i_obj++) {
+        CRGame->allObjectsData[i_obj] = loadObjectDataFromFile(i_obj, get_fichier_objet(db, -1, i_obj));
+    }
 }

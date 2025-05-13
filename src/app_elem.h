@@ -80,7 +80,7 @@ typedef struct _CrossyRoadGame {
     /* STRUCTURE A COMPLETER AVEC D'AUTRES ELEMENTS SI NECESSAIRE
     /!\ Attention à bien initialiser tout ce beau monde /!\ */
 
-    ObjectData *allObjectsData;
+    ObjectData **allObjectsData;
     int objectDataCount;
 
     Mesh3D *playerModel;
