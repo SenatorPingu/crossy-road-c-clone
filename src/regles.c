@@ -207,6 +207,12 @@ int play(map *gameMap, int direction)
     {
         // Déplacement normal
         gameMap->player = next;
+        if (gameMap->chunks[next.y]->objects[next.x] != 0)
+        {
+            // Si le joueur est sur un powerup, on l'ajoute au score
+            gameMap->score += gameMap->chunks[next.y]->powerups[next.x];
+            gameMap->chunks[next.y]->powerups[next.x] = 0;
+        }
     }
     return 1; // Mouvement réussi
 }
