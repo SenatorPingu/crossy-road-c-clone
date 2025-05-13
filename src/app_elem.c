@@ -335,6 +335,6 @@ void loadRessourcesForGame(sqlite3 *db, CrossyRoadGame *CRGame) {
     CRGame->allObjectsData = (ObjectData**) malloc(nombreTotObjets * sizeof(ObjectData*));
     CRGame->objectDataCount = nombreTotObjets;
     for (int i_obj = 0; i_obj < nombreTotObjets; i_obj++) {
-        CRGame->allObjectsData[i_obj] = loadObjectDataFromFile(i_obj, get_fichier_objet(db, -1, i_obj));
+        CRGame->allObjectsData[i_obj] = loadObjectDataFromFile(i_obj, get_fichier_objet(db, 0, i_obj));
     }
 }
