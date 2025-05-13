@@ -198,39 +198,66 @@ Mesh3D *loadMeshFromFile(char *filename) {
     }
     new_mesh->vertexProperties = vertexProperties;
 
-    freeStack(fracPartStack); // On parsera des entiers juste après donc plus besoin de ceci.
-
     // Récupération des données sur les faces
-    GLuint *elementBufferData = (GLuint*) malloc(2 * new_mesh->faceCount * sizeof(GLuint));
+    GLuint *elementBufferData = (GLuint*) malloc(2 * 3 * new_mesh->faceCount * sizeof(GLuint));
     k = 0;
-    while (k < 2 * new_mesh->faceCount) {
+    int k_EBD = 0;
+    ch = fgetc(f); ch = fgetc(f);
+    GLuint v0 = 0U; GLuint v1 = 0U; GLuint v2 = 0U; GLuint v3 = 0U;
+    while (k < 4*new_mesh->faceCount) {
         ch = fgetc(f);
-        // printf("Caractère : %d, %c\n", ch, ch);
         if (isdigit(ch)) {
-            if (isFillingFloor) {
-                empile((ch-48), floorStack);
-            } else {
-                empile((ch-48), fracPartStack);
-            }
+            empile((ch-48), floorStack);
         } else if (ch == 32 || ch == 10) {
+            // On va d'abord stocker les valeurs puis les placer dans  l'ElementBufferData
+            switch (k%4) {
+            case 0:
+                v0 = (GLuint) (fromFloorStackToF0(floorStack));
+                break;
+            case 1:
+                v1 = (GLuint) (fromFloorStackToF0(floorStack));
+                break;
+            case 2:
+                v2 = (GLuint) (fromFloorStackToF0(floorStack));
+                break;
+            case 3:
+                v3 = (GLuint) (fromFloorStackToF0(floorStack));
+                
+                // On a toutes les valeurs ! On peut les stocker
+                elementBufferData[k_EBD+0] = v3;
+                elementBufferData[k_EBD+1] = v1;
+                elementBufferData[k_EBD+2] = v0;
+
+                elementBufferData[k_EBD+3] = v3;
+                elementBufferData[k_EBD+4] = v2;
+                elementBufferData[k_EBD+5] = v1;
+
+                k_EBD = k_EBD + 6;
+                break;
+            default:
+                break;
+            }
+
             // Il y a un espace ou un retour à la ligne donc un nombre a été lu. Il faut l'ajouter.
-            // printStack(floorStack);
-            // printStack(fracPartStack);
-            vertexProperties[k] = (GLfloat) mult * (fromFloorStackToF0(floorStack) + fromFracPartStackToF1(fracPartStack));
             k++;
 
             // Réinitialisation
             freeStack(floorStack);
             floorStack = createStack();
-        } else if (ch == 46) {
-            // Lecture d'un point ! On change de stack
-            isFillingFloor = 0;
-        } else if (ch == 45) {
-            // Nombre négatif!
-            mult = -1.0f;
+
+            // Décalage lié à la fin de ligne -> Eliminer le "4 "
+            if (ch == 10) {
+                ch = fgetc(f); ch = fgetc(f);
+            }
         }
     }
-    new_mesh->vertexProperties = vertexProperties;
+    new_mesh->elementBufferData = elementBufferData;
+
+    for (int iHelp = 0; iHelp < 6*(new_mesh->faceCount-1); iHelp++) {
+        printf("Triangle 1 : %d, %d, %d - Triangle 2 : %d, %d, %d - Compte : %d\n", 
+                elementBufferData[iHelp], elementBufferData[iHelp+1], elementBufferData[iHelp+2],
+                elementBufferData[iHelp+3], elementBufferData[iHelp+4], elementBufferData[iHelp+5], iHelp);
+    }
 
     // Fermeture du fichier et vérification
     if (fclose(f)) {

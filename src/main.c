@@ -154,7 +154,7 @@ void MeshSpecification(Mesh3D *mesh) {
     // Génération des Vertex Buffer Object (VBOs)
     glGenBuffers(1, &mesh->vertexBufferObject);
     glBindBuffer(GL_ARRAY_BUFFER, mesh->vertexBufferObject);
-    glBufferData(GL_ARRAY_BUFFER, sizeof(vertexProperties), vertexProperties, GL_STATIC_DRAW);
+    glBufferData(GL_ARRAY_BUFFER, (mesh->vertexCount * sizeof(GLfloat)), (const void*) (mesh->vertexProperties), GL_STATIC_DRAW);
 
     // Propriété - Position
     glEnableVertexAttribArray(0);
@@ -166,7 +166,7 @@ void MeshSpecification(Mesh3D *mesh) {
     // Génération de l'Element Buffer Object (EBO)
     glGenBuffers(1, &mesh->elementBufferObject);
     glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, mesh->elementBufferObject);
-    glBufferData(GL_ELEMENT_ARRAY_BUFFER, sizeof(elementBufferData), elementBufferData, GL_STATIC_DRAW);
+    glBufferData(GL_ELEMENT_ARRAY_BUFFER, (2 * 3 * mesh->faceCount * sizeof(GLuint)), (const void*) (mesh->elementBufferData), GL_STATIC_DRAW);
 
     // Fin - Unbind & Disable
     glBindVertexArray(0);
@@ -215,7 +215,7 @@ void MeshDraw(Mesh3D *mesh) {
     glBindVertexArray(mesh->vertexArrayObject);
 
     // Rendu graphique des Elements (EBO)
-    glDrawElements(GL_TRIANGLES, 36, GL_UNSIGNED_INT, 0); // /!\ Remplacer 36 par 2*mesh->faceCount
+    glDrawElements(GL_TRIANGLES, 2*mesh->faceCount, GL_UNSIGNED_INT, 0);
 
     // Afin d'arrêter d'utiliser la graphicPipeline actuelle 
     glUseProgram(0);
@@ -308,7 +308,7 @@ void CreateGraphicsPipeline(void) {
 
 void CR_Rendering(void) {
     glEnable(GL_DEPTH_TEST);
-    glEnable(GL_CULL_FACE);
+    glDisable(GL_CULL_FACE);
 
     glViewport(0, 0, gApp->scrWidth, gApp->scrHeight);
     glClearColor(0.5f, 0.25f, 1.0f, 1.0f);
@@ -330,6 +330,7 @@ void CR_Rendering(void) {
     MeshDraw(gMesh2);
     MeshDraw(gMesh3);
     MeshDraw(gMesh4);
+    MeshDraw(gMesh5);
 
     // Mise à jour de l'écran
     SDL_GL_SwapWindow(gApp->window);
@@ -372,6 +373,7 @@ int main(void) {
     mesh_translate(gMesh4, 0.0f, -1.0f, -8.0f);
 
     gMesh5 = loadMeshFromFile("3D_Assets/plyFiles/Chicken.ply");
+    MeshSpecification(gMesh5);
     //gMesh5 = loadMeshFromFile("3D_Assets/plyFiles/BlueCar.ply");
 
     /// CreateGraphicsPipeline ///
@@ -382,6 +384,7 @@ int main(void) {
     set_mesh_pipeline(gMesh2, gApp->graphicsPipelineShaderProgram);
     set_mesh_pipeline(gMesh3, gApp->graphicsPipelineShaderProgram);
     set_mesh_pipeline(gMesh4, gApp->graphicsPipelineShaderProgram);
+    set_mesh_pipeline(gMesh5, gApp->graphicsPipelineShaderProgram);
 
     /// Boucle d'événement ///
     // Blocage de la souris
