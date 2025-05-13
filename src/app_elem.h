@@ -59,6 +59,36 @@ void mesh_translate(Mesh3D *mesh, float x, float y, float z);
 void mesh_rotate(Mesh3D *mesh, float rotAngle, vec3 *axis);
 void mesh_scale(Mesh3D *mesh, float x, float y, float z);
 
-Mesh3D *loadMeshFromFile(char *filename);
+Mesh3D *loadMeshFromId(int object_id);
+
+typedef struct _ObjectData {
+    int id;
+
+    int vertexCount,faceCount;
+    GLfloat *vertexProperties;
+    GLuint *elementBufferData;
+} ObjectData;
+
+ObjectData *create_objectData(int object_id);
+void destroy_objectData(ObjectData *objData);
+
+ObjectData *loadObjectDataFromFile(char *filename);
+
+typedef struct _CrossyRoadGame {
+    // STRUCTURE A COMPLETER AVEC D'AUTRES ELEMENTS SI NECESSAIRE
+    // /!\ Attention à bien initialiser tout ce beau monde /!\ 
+
+    ObjectData *allObjectsData;
+    int objectDataCount;
+
+    Mesh3D *playerModel;
+    Mesh3D *currentObjects;
+    Mesh3D *map3DTiles;
+} CrossyRoadGame;
+
+CrossyRoadGame* create_CrossyRoadGame(void);
+void destroy_CrossyRoadGame(CrossyRoadGame *CRGame);
+
+void loadRessourcesForGame(CrossyRoadGame *CRGame);
 
 #endif

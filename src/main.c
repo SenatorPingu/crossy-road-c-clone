@@ -8,6 +8,7 @@
 #include "app_elem.h"
 #include "shader.h"
 #include "camera.h"
+#include "conventions.h"
 
 /* Note pour le groupe :
 Mis à part les commentaires qui sont en français,
@@ -117,36 +118,6 @@ int GLCheckErrorStatus(const char* function, int line) {
 #define GLCheck(x) { GLClearAllErrors(); x; GLCheckErrorStatus(#x, __LINE__); }
 
 void MeshSpecification(Mesh3D *mesh) {
-    // CPU
-    const GLfloat vertexProperties[] = {
-        //x      y      z     r     g     b
-        // Face avant
-        // Vertex 0 - (Bottom-Left)
-        -0.5f, -0.5f,  0.5f, 1.0f, 0.0f, 0.0f,
-        // Vertex 1 - (Bottom-Right)
-         0.5f, -0.5f,  0.5f, 0.0f, 1.0f, 0.0f,
-        // Vertex 2 - (Top-left)
-        -0.5f,  0.5f,  0.5f, 0.0f, 0.0f, 1.0f, 
-        // Vertex 3 - (Top-right)
-         0.5f,  0.5f,  0.5f, 1.0f, 1.0f, 0.0f,
-
-        /// Face arrière
-        // Vertex 4 - (Bottom-Left)
-        -0.5f, -0.5f, -0.5f, 0.0f, 1.0f, 0.0f,
-        // Vertex 5 - (Bottom-Right)
-         0.5f, -0.5f, -0.5f, 1.0f, 0.0f, 0.0f,
-        // Vertex 6 - (Top-left)
-        -0.5f,  0.5f, -0.5f, 1.0f, 1.0f, 0.0f, 
-        // Vertex 7 - (Top-right)
-         0.5f,  0.5f, -0.5f, 0.0f, 0.0f, 1.0f
-    };
-    /* La règle de la main droite va bientôt faire son retour
-    car elle va déterminer le "sens" des faces des triangles
-    */
-
-    // Element Buffer Object Data
-    const GLuint elementBufferData[] = {2,0,1, 3,2,1, 5,4,6, 5,6,7, 1,5,3, 3,5,7, 0,2,4, 2,6,4, 2,3,6, 3,7,6, 4,1,0, 1,4,5};
-
     // GPU
     glGenVertexArrays(1, &mesh->vertexArrayObject);
     glBindVertexArray(mesh->vertexArrayObject);
@@ -372,7 +343,7 @@ int main(void) {
     MeshSpecification(gMesh4);
     mesh_translate(gMesh4, 0.0f, -1.0f, -8.0f);
 
-    gMesh5 = loadMeshFromFile("3D_Assets/plyFiles/BlueCar.ply");
+    gMesh5 = loadMeshFromFile("3D_Assets/plyFiles/Chicken.ply");
     MeshSpecification(gMesh5);
     //gMesh5 = loadMeshFromFile("3D_Assets/plyFiles/BlueCar.ply");
 
