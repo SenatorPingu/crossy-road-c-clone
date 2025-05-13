@@ -18,11 +18,8 @@ les fonctions SDL qui le sont aussi et les tutoriels suivis */
 //// Mise en place ////
 // Variables globales
 App *gApp;
+CrossyRoadGame *CRGame;
 Mesh3D *gMesh1;
-Mesh3D *gMesh2;
-Mesh3D *gMesh3;
-Mesh3D *gMesh4;
-Mesh3D *gMesh5;
 
 //const int WIDTH = 1280;  // 1280 - 640 -
 //const int HEIGHT = 720; //  720 - 480 -
@@ -54,9 +51,6 @@ void InitializeProgram(App* app) {
 
     // Initialisation des meshes
     gMesh1 = create_mesh();
-    gMesh2 = create_mesh();
-    gMesh3 = create_mesh();
-    gMesh4 = create_mesh();
 
     // Fenêtrage
     app->window = SDL_CreateWindow("Demo tuto SDL/OpenGL",
@@ -83,19 +77,14 @@ void InitializeProgram(App* app) {
     openGL_info(); // Temporaire
 
     // Initialisation de la caméra 0
-    //cam0 = create_default_cam();
     vec3 camEye0 = {0.0f, 2.0f, 0.0f};
     vec3 camViewDir0 = {0.0f, -0.75f, -1.0f};
     vec3 camUpVect = {0.0f, 1.0f, 0.0f};
     app->cam = create_camera(&camEye0, &camViewDir0, &camUpVect, DEF_CAM_SPEED, DEF_FOV, DEF_NEAR_VISION_LIMIT, DEF_FAR_VISION_LIMIT);
     setProjectionMatrix(app->cam, app->aspectRatio);
 
-    // SDL_Renderer *renderer;
-    // renderer = SDL_CreateRenderer(window, -1, SDL_RENDERER_ACCELERATED);
-    // if (!renderer) {
-    //     SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "Error in renderer init: %s", SDL_GetError());
-    //     exit(-1);
-    // }
+    // Initialisation jeu
+    CRGame = create_CrossyRoadGame();
 }
 
 // Recherche et Gestion d'erreurs - OpenGL
@@ -277,7 +266,7 @@ void CreateGraphicsPipeline(void) {
     free((void *) fragmentShaderSource);
 }
 
-void CR_Rendering(void) {
+void CR_Rendering(CrossyRoadGame *CRGame) {
     glEnable(GL_DEPTH_TEST);
     glDisable(GL_CULL_FACE);
 
@@ -286,22 +275,13 @@ void CR_Rendering(void) {
 
     glClear(GL_DEPTH_BUFFER_BIT | GL_COLOR_BUFFER_BIT); // Réinitialisation écran
 
-    // Pour s'amuser un peu
-    static float rotAngle = 0.0f;
-    rotAngle += glm_rad(0.025f);
-    //
-    vec3 yAxis = {0.0f, 1.0f, 0.0f};
-    vec3 zAxis = {0.0f, 0.0f, 1.0f};
-    mesh_rotate(gMesh1, rotAngle, &yAxis);
-    mesh_rotate(gMesh2, -rotAngle, &yAxis);
-    mesh_rotate(gMesh3, 1.7f*rotAngle, &zAxis);
-    mesh_rotate(gMesh4, -0.3f*rotAngle, &zAxis);
-
+    // Draw the map tiles
+    for (int y = 0; y < LENGTH; y++) {
+        for (int x = 0; x < WIDTH; x++) {
+            MeshDraw(CRGame->map3DTiles[y][x]);
+        }
+    }
     MeshDraw(gMesh1);
-    MeshDraw(gMesh2);
-    MeshDraw(gMesh3);
-    MeshDraw(gMesh4);
-    MeshDraw(gMesh5);
 
     // Mise à jour de l'écran
     SDL_GL_SwapWindow(gApp->window);
@@ -313,10 +293,9 @@ void CleanUp(void) {
 
     // Supression des objects d'OpenGL
     destroy_mesh(gMesh1);
-    destroy_mesh(gMesh2);
-    destroy_mesh(gMesh3);
-    destroy_mesh(gMesh4);
-    destroy_mesh(gMesh5);
+
+    // Suppression de la structure de jeu
+    destroy_CrossyRoadGame(CRGame);
 
     // SDL Quit - Dernière chose à faire
     SDL_Quit();
@@ -334,28 +313,11 @@ int main(void) {
     MeshSpecification(gMesh1);
     mesh_translate(gMesh1, 0.5f, 0.25f, -3.0f);
 
-    MeshSpecification(gMesh2);
-    mesh_translate(gMesh2, -1.0f, -0.5f, -6.0f);
-
-    MeshSpecification(gMesh3);
-    mesh_translate(gMesh3, -1.5f, 1.5f, -5.0f);
-
-    MeshSpecification(gMesh4);
-    mesh_translate(gMesh4, 0.0f, -1.0f, -8.0f);
-
-    gMesh5 = loadMeshFromFile("3D_Assets/plyFiles/Chicken.ply");
-    MeshSpecification(gMesh5);
-    //gMesh5 = loadMeshFromFile("3D_Assets/plyFiles/BlueCar.ply");
-
     /// CreateGraphicsPipeline ///
     CreateGraphicsPipeline();
 
     /// Lien meshes et pipeline ///
     set_mesh_pipeline(gMesh1, gApp->graphicsPipelineShaderProgram);
-    set_mesh_pipeline(gMesh2, gApp->graphicsPipelineShaderProgram);
-    set_mesh_pipeline(gMesh3, gApp->graphicsPipelineShaderProgram);
-    set_mesh_pipeline(gMesh4, gApp->graphicsPipelineShaderProgram);
-    set_mesh_pipeline(gMesh5, gApp->graphicsPipelineShaderProgram);
 
     /// Boucle d'événement ///
     // Blocage de la souris
@@ -411,7 +373,7 @@ int main(void) {
         /// Changement des états du jeu ///
 
         /// Rendu graphique ///
-        CR_Rendering();
+        CR_Rendering(CRGame);
     }
 
     // Zone de libération mémoire avant clôture

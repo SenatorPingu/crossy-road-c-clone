@@ -1,6 +1,7 @@
 #include "app_elem.h"
 #include <stdlib.h>
 #include <string.h>
+#include "conventions.h"
 
 App *create_Application(int width, int height) {
     App *new_app = (App*) malloc(sizeof(App));
@@ -306,12 +307,27 @@ CrossyRoadGame* create_CrossyRoadGame(void) {
     new_CRGame->playerModel = NULL;
     new_CRGame->currentObjects = NULL;
     new_CRGame->map3DTiles = NULL;
+
+    new_CRGame->m = init_map();
+    Mesh3D ***map3DTiles = (Mesh3D***) malloc(LENGTH * sizeof(Mesh3D**));
+    for (int y = 0; y < LENGTH; y++) {
+        map3DTiles[y] = (Mesh3D**) malloc(WIDTH * sizeof(Mesh3D*));
+        for (int x = 0; x < WIDTH; x++) {
+            map3DTiles[y][x] = create_mesh();
+        }
+    }
+
+    return new_CRGame;
 }
 
 void destroy_CrossyRoadGame(CrossyRoadGame *CRGame) {
     // A régler très rapidement
+
+    // Libération de la structure
+    free(CRGame);
 }
 
 void loadRessourcesForGame(CrossyRoadGame *CRGame) {
+    // A régler très rapidement
 
 }

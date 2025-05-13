@@ -5,6 +5,8 @@
 #include "gl.h"
 
 #include "camera.h"
+#include "map.h"
+#include "conventions.h"
 
 typedef struct _App {
     // Taille de la fenêtre d'app
@@ -72,18 +74,24 @@ typedef struct _ObjectData {
 ObjectData *create_objectData(int object_id);
 void destroy_objectData(ObjectData *objData);
 
-ObjectData *loadObjectDataFromFile(char *filename);
+ObjectData *loadObjectDataFromFile(int object_id, char *filename);
 
 typedef struct _CrossyRoadGame {
-    // STRUCTURE A COMPLETER AVEC D'AUTRES ELEMENTS SI NECESSAIRE
-    // /!\ Attention à bien initialiser tout ce beau monde /!\ 
+    /* STRUCTURE A COMPLETER AVEC D'AUTRES ELEMENTS SI NECESSAIRE
+    /!\ Attention à bien initialiser tout ce beau monde /!\ */
 
     ObjectData *allObjectsData;
     int objectDataCount;
 
     Mesh3D *playerModel;
     Mesh3D *currentObjects;
-    Mesh3D *map3DTiles;
+    int maxCurrObjCount;
+
+    map *m;
+    Mesh3D ***map3DTiles;
+
+    // int game_over;
+    // int score;
 } CrossyRoadGame;
 
 CrossyRoadGame* create_CrossyRoadGame(void);
