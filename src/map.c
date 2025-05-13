@@ -209,6 +209,31 @@ int abs(int x){
     return -x;
 }
 
+void rotate_left(int* arr, int len, int n) {
+    if (len <= 1) return;
+
+    if (n == 0) return;
+
+    int* temp = malloc(n * sizeof(int));
+    for (int i = 0; i < n; i++) temp[i] = arr[i];
+    for (int i = 0; i < len - n; i++) arr[i] = arr[i + n];
+    for (int i = 0; i < n; i++) arr[len - n + i] = temp[i];
+    free(temp);
+}
+
+void rotate_right(int* arr, int len, int n) {
+    if (len <= 1) return;
+
+    if (n == 0) return;
+
+    int* temp = malloc(n * sizeof(int));
+    for (int i = 0; i < n; i++) temp[i] = arr[len - n + i];
+    for (int i = len - 1; i >= n; i--) arr[i] = arr[i - n];
+    for (int i = 0; i < n; i++) arr[i] = temp[i];
+
+    free(temp);
+}
+
 //déplace les objets sur un chunk
 void move_objects_chunk(chunk *c, int surface, int score){
     //initialisation aléatoire
@@ -217,50 +242,22 @@ void move_objects_chunk(chunk *c, int surface, int score){
     //ouverture connexion db
     sqlite3 *db = ouvrir_connection(DB_NAME);
 
+    int v = c->velocity;
     //deplacement vers la droite
-    if(c->velocity>0){
-        for(int i=WIDTH-1-abs(c->velocity); i>=0; i--){
-            c->objects[i] = c->objects[i+c->velocity];
-            
-            //si on est sur une rivière les objets se déplacent aussi
-            if(surface == RIVER){
-                c->powerups[i] = c->powerups[i+c->velocity];
-            }
-        }
-        //spawn de nouveaux objets
-        for(int i=WIDTH-1-abs(c->velocity); i<WIDTH; i++){
-            int place = rand()%100;
-            if(place<PROBA_OBSTACLES && i != FORBIDDEN_INDEX){
-                if(surface == ROAD){
-                    c->objects[i] = get_vehicle(db);
-                }
-                if (surface == RIVER){
-                    c->objects[i] = get_trunk(db,score);
-                }
-            }
+    if(v>0){
+        rotate_right(c->objects,WIDTH,v);
+        //si on est sur une rivière les powerups se déplacent aussi
+        if(surface == RIVER){
+            rotate_right(c->powerups,WIDTH,v);
         }
     }
     //deplacement vers la gauche
     else{
-        for(int i=abs(c->velocity); i<WIDTH; i++){
-            c->objects[i] = c->objects[i+c->velocity];
+        rotate_left(c->objects,WIDTH,abs(v));
 
-            //si on est sur une rivière les objets se déplacent aussi
-            if(surface == RIVER){
-                c->powerups[i] = c->powerups[i+c->velocity];
-            }
-        }
-        //spawn de nouveaux objets
-        for(int i=0; i<abs(c->velocity); i++){
-            int place = rand()%100;
-            if(place<PROBA_OBSTACLES && i != FORBIDDEN_INDEX){
-                if(surface == ROAD){
-                    c->objects[i] = get_vehicle(db);
-                }
-                if (surface == RIVER){
-                    c->objects[i] = get_trunk(db,score);
-                }
-            }
+        //si on est sur une rivière les powerups se déplacent aussi
+        if(surface == RIVER){
+            rotate_left(c->powerups,WIDTH,abs(v));
         }
     }
 
