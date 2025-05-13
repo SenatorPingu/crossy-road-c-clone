@@ -189,7 +189,7 @@ void move_objects_chunk(chunk *c, int surface, int score){
         //spawn de nouveaux objets
         for(int i=WIDTH-1-abs(c->velocity); i<WIDTH; i++){
             int place = rand()%100;
-            if(place<PROBA_OBSTACLES && i != FORBIDDEN_INDEX){
+            if(place<1 && i != FORBIDDEN_INDEX){
                 if(surface == ROAD){
                     c->objects[i] = get_vehicle(db);
                 }
@@ -212,7 +212,7 @@ void move_objects_chunk(chunk *c, int surface, int score){
         //spawn de nouveaux objets
         for(int i=0; i<abs(c->velocity); i++){
             int place = rand()%100;
-            if(place<PROBA_OBSTACLES && i != FORBIDDEN_INDEX){
+            if(place<1 && i != FORBIDDEN_INDEX){
                 if(surface == ROAD){
                     c->objects[i] = get_vehicle(db);
                 }
