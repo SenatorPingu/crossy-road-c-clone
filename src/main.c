@@ -215,7 +215,7 @@ void MeshDraw(Mesh3D *mesh) {
     glBindVertexArray(mesh->vertexArrayObject);
 
     // Rendu graphique des Elements (EBO)
-    glDrawElements(GL_TRIANGLES, 36, GL_UNSIGNED_INT, 0);
+    glDrawElements(GL_TRIANGLES, 36, GL_UNSIGNED_INT, 0); // /!\ Remplacer 36 par 2*mesh->faceCount
 
     // Afin d'arrêter d'utiliser la graphicPipeline actuelle 
     glUseProgram(0);
@@ -372,8 +372,7 @@ int main(void) {
     mesh_translate(gMesh4, 0.0f, -1.0f, -8.0f);
 
     gMesh5 = loadMeshFromFile("3D_Assets/plyFiles/Chicken.ply");
-    destroy_mesh(gMesh5);
-    gMesh5 = loadMeshFromFile("3D_Assets/plyFiles/BlueCar.ply");
+    //gMesh5 = loadMeshFromFile("3D_Assets/plyFiles/BlueCar.ply");
 
     /// CreateGraphicsPipeline ///
     CreateGraphicsPipeline();

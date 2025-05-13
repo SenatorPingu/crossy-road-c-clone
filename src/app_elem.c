@@ -121,57 +121,124 @@ Mesh3D *loadMeshFromFile(char *filename) {
 
     // Mise en place. //
     char ch;
+    int isFillingFloor = 1;
+    Stack *floorStack = createStack();
+    Stack *fracPartStack = createStack();
     // Fin de la mise en place. //
 
     // Line 3 - Nombre de vertex
-    for (int i = 0; i < 4; i++) {
+    for (int i = 0; i < 3; i++) { // Déplacement jusqu'à la bonne ligne
         line = fgets(buffer, length, f);
         i_line++;
     }
-    while ((ch = fgetc(f)) != '\n') {
+    while ((ch = fgetc(f)) != '\n') { // Parsing via la stack
         if (isdigit(ch)) {
-            // Ajout à la pile
+            empile((ch-48), floorStack);
         }
     }
-    printf("Line %d - %s\n", i_line, buffer);
-    new_mesh->vertexCount = 0;
+    new_mesh->vertexCount = (int) fromFloorStackToF0(floorStack);
+    printf("Vertex count : %d\n", new_mesh->vertexCount);
+
+    freeStack(floorStack);
+    floorStack = createStack();
 
     // Line 10 - Nombre de faces
-    for (int i = 0; i < 7; i++) {
+    for (int i = 0; i < 6; i++) { // Déplacement jusqu'à la bonne ligne
         line = fgets(buffer, length, f);
         i_line++;
     }
-    printf("Line %d - %s\n", i_line, buffer);
-    new_mesh->faceCount = 0;
-
-    // 
-    while ((line = fgets(buffer, length, f))) {
-        i_line++;
-        printf("Line %d - %s\n", i_line, buffer);
-
-        if (i_line>15) {
-            break;
+    while ((ch = fgetc(f)) != '\n') { // Parsing via la stack
+        if (isdigit(ch)) {
+            empile((ch-48), floorStack);
         }
+    }
+    new_mesh->faceCount = (int) fromFloorStackToF0(floorStack);
+    printf("Face count : %d\n", new_mesh->faceCount);
+
+    freeStack(floorStack);
+    floorStack = createStack();
+
+    // Déplacement jusqu'à la bonne ligne pour la suite... 
+    for (int i = 0; i < 2; i++) { 
+        line = fgets(buffer, length, f);
+        i_line++;
     }
 
     // Récupération des données sur les verteces
-    GLfloat vertexProperties[6 * new_mesh->vertexCount]; // A changer pour en faire des éléments malloc-és
-    //GLfloat *vertexProperties = (GLfloat*) malloc(6 * new_mesh->vertexCount * sizeof(GLfloat));
-    for (int i = 0; i < new_mesh->vertexCount; i++) {
+    GLfloat *vertexProperties = (GLfloat*) malloc(6 * new_mesh->vertexCount * sizeof(GLfloat));
+    int k = 0;
+    float mult = 1.0f;
+    while (k < 6 * new_mesh->vertexCount) {
+        ch = fgetc(f);
+        if (isdigit(ch)) {
+            if (isFillingFloor) {
+                empile((ch-48), floorStack);
+            } else {
+                empile((ch-48), fracPartStack);
+            }
+        } else if (ch == 32 || ch == 10) {
+            // Il y a un espace ou un retour à la ligne donc un nombre a été lu. Il faut l'ajouter.
+            vertexProperties[k] = (GLfloat) mult * (fromFloorStackToF0(floorStack) + fromFracPartStackToF1(fracPartStack));
+            k++;
 
+            // Réinitialisation
+            freeStack(floorStack);
+            freeStack(fracPartStack);
+            floorStack = createStack();
+            fracPartStack = createStack();
+            isFillingFloor = 1;
+            mult = 1.0f;
+        } else if (ch == 46) {
+            // Lecture d'un point ! On change de stack
+            isFillingFloor = 0;
+        } else if (ch == 45) {
+            // Nombre négatif!
+            mult = -1.0f;
+        }
     }
+    new_mesh->vertexProperties = vertexProperties;
+
+    freeStack(fracPartStack); // On parsera des entiers juste après donc plus besoin de ceci.
 
     // Récupération des données sur les faces
-    GLuint elementBufferData[2 * new_mesh->faceCount]; // A changer pour en faire des éléments malloc-és
-    for (int i = 0; i < new_mesh->faceCount; i++) {
-        
+    GLuint *elementBufferData = (GLuint*) malloc(2 * new_mesh->faceCount * sizeof(GLuint));
+    k = 0;
+    while (k < 2 * new_mesh->faceCount) {
+        ch = fgetc(f);
+        // printf("Caractère : %d, %c\n", ch, ch);
+        if (isdigit(ch)) {
+            if (isFillingFloor) {
+                empile((ch-48), floorStack);
+            } else {
+                empile((ch-48), fracPartStack);
+            }
+        } else if (ch == 32 || ch == 10) {
+            // Il y a un espace ou un retour à la ligne donc un nombre a été lu. Il faut l'ajouter.
+            // printStack(floorStack);
+            // printStack(fracPartStack);
+            vertexProperties[k] = (GLfloat) mult * (fromFloorStackToF0(floorStack) + fromFracPartStackToF1(fracPartStack));
+            k++;
+
+            // Réinitialisation
+            freeStack(floorStack);
+            floorStack = createStack();
+        } else if (ch == 46) {
+            // Lecture d'un point ! On change de stack
+            isFillingFloor = 0;
+        } else if (ch == 45) {
+            // Nombre négatif!
+            mult = -1.0f;
+        }
     }
+    new_mesh->vertexProperties = vertexProperties;
 
     // Fermeture du fichier et vérification
     if (fclose(f)) {
         SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "Error when closing a file after loading a mesh : %s", SDL_GetError());
     }
     free(buffer);
+    freeStack(floorStack);
+    freeStack(fracPartStack);
 
     // Retour
     return new_mesh;

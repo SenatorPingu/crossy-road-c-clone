@@ -39,8 +39,8 @@ typedef struct _Mesh3D {
     // Information sur le mesh (Vertex, couleur, ...)
     int vertexCount;
     int faceCount;
-    const GLfloat *vertexProperties;
-    const GLuint *elementBufferData;
+    GLfloat *vertexProperties;
+    GLuint *elementBufferData;
 
     // Matrice du modèle -- Transformation de l'objet
     mat4 mTransformMatrix;
