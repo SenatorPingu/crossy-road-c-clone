@@ -86,7 +86,7 @@ void InitializeProgram(App* app) {
 
     // Initialisation de la db
     // initialiser_base_de_donnees_depuis_fichier("db/crossy_road.db");
-    db = ouvrir_connection("db/crossy_road.db");
+    db = ouvrir_connection(DB_NAME);
 
     // Initialisation jeu
     CRGame = create_CrossyRoadGame(db);
