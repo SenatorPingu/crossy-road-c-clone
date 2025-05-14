@@ -65,37 +65,36 @@ INSERT OR IGNORE INTO objets (id, nom, class, score) VALUES
 (1, 'voiture_verte', 'vehicle', 0),
 (2, 'voiture_orange', 'vehicle', 0),
 (3, 'voiture_violette', 'vehicle', 0),
-(4, 'voiture_violette', 'vehicle', 0),
-(5, 'voiture_police', 'vehicle', 0),
-(6, 'camion_rouge', 'vehicle', 0),
-(7, 'camion_bleu', 'vehicle', 0),
-(8, 'train', 'train', 0),
-(9, 'taxi', 'vehicle', 0),
-(10, 'voiture_course', 'vehicle', 0),
-(11, 'herbe1', 'terrain_herbe', 0),
-(12, 'herbe2', 'terrain_herbe', 0),
-(13, 'routeT1', 'terrain_route', 0),
-(14, 'routeT2', 'terrain_route', 0),
-(15, 'routeT3', 'terrain_route', 0),
-(16, 'riviere', 'terrain_eau', 0),
-(17, 'voie_ferree', 'terrain_train', 0),
-(18, 'feu_clignotant', 'clignotant', 0),
-(19, 'troncL3', 'trunk', 0),
-(20, 'troncL2', 'trunk', 0),
-(21, 'troncL1', 'trunk', 100),
-(22, 'nenuphar', 'nenuphar', 0),
-(23, 'rocher', 'obstacle', 0),
-(24, 'souche_arbre', 'obstacle', 0),
-(25, 'arbreT1', 'obstacle', 0),
-(26, 'arbreT2', 'obstacle', 0),
-(27, 'arbreT3', 'obstacle', 0),
-(28, 'piece', 'piece', 0),
-(29, 'aigle', 'enemy', 0);
-UPDATE sqlite_sequence SET seq = 29 WHERE name = 'objets';
+(4, 'voiture_police', 'vehicle', 0),
+(5, 'camion_rouge', 'vehicle', 0),
+(6, 'camion_bleu', 'vehicle', 0),
+(7, 'train', 'train', 0),
+(8, 'taxi', 'vehicle', 0),
+(9, 'voiture_course', 'vehicle', 0),
+(10, 'herbe1', 'terrain_herbe', 0),
+(11, 'herbe2', 'terrain_herbe', 0),
+(12, 'routeT1', 'terrain_route', 0),
+(13, 'routeT2', 'terrain_route', 0),
+(14, 'routeT3', 'terrain_route', 0),
+(15, 'riviere', 'terrain_eau', 0),
+(16, 'voie_ferree', 'terrain_train', 0),
+(17, 'feu_clignotant', 'clignotant', 0),
+(18, 'troncL3', 'trunk', 0),
+(19, 'troncL2', 'trunk', 0),
+(20, 'troncL1', 'trunk', 100),
+(21, 'nenuphar', 'nenuphar', 0),
+(22, 'rocher', 'obstacle', 0),
+(23, 'souche_arbre', 'obstacle', 0),
+(24, 'arbreT1', 'obstacle', 0),
+(25, 'arbreT2', 'obstacle', 0),
+(26, 'arbreT3', 'obstacle', 0),
+(27, 'piece', 'piece', 0),
+(28, 'aigle', 'enemy', 0);
+UPDATE sqlite_sequence SET seq = 28 WHERE name = 'objets';
 
 -- Ajout de la map par défaut
 INSERT OR IGNORE INTO maps (id, nom, fichier) VALUES
-(0, 'default', '../3D_Assets/AllTiles.gox');
+(0, 'default', '3D_Assets/AllTiles.gox');
 UPDATE sqlite_sequence SET seq = 0 WHERE name = 'maps';
 --ajout des objets de la map
 INSERT OR IGNORE INTO map_objets (map_id, objet_id, fichier) VALUES
@@ -104,11 +103,12 @@ INSERT OR IGNORE INTO map_objets (map_id, objet_id, fichier) VALUES
 (0, 2, '3D_Assets/goxFiles/OrangeCar.gox'),
 (0, 3, '3D_Assets/goxFiles/PurpleCar.gox'),
 (0, 4, '3D_Assets/goxFiles/PoliceCar.gox'),
-(0, 6, '3D_Assets/goxFiles/RedTruck.gox'),
-(0, 7, '3D_Assets/goxFiles/BlueTruck.gox'),
-(0, 8, '3D_Assets/goxFiles/Train.gox'),
-(0, 9, '3D_Assets/goxFiles/Taxi.gox'),
-(0, 10, '3D_Assets/goxFiles/RaceCar.gox'),
+(0, 5, '3D_Assets/goxFiles/RedTruck.gox'),
+(0, 6, '3D_Assets/goxFiles/BlueTruck.gox'),
+(0, 7, '3D_Assets/goxFiles/Train.gox'),
+(0, 8, '3D_Assets/goxFiles/Taxi.gox'),
+(0, 9, '3D_Assets/goxFiles/RaceCar.gox'),
+(0, 10, '3D_Assets/goxFiles/AllTiles.gox'),
 (0, 11, '3D_Assets/goxFiles/AllTiles.gox'),
 (0, 12, '3D_Assets/goxFiles/AllTiles.gox'),
 (0, 13, '3D_Assets/goxFiles/AllTiles.gox'),
@@ -116,22 +116,21 @@ INSERT OR IGNORE INTO map_objets (map_id, objet_id, fichier) VALUES
 (0, 15, '3D_Assets/goxFiles/AllTiles.gox'),
 (0, 16, '3D_Assets/goxFiles/AllTiles.gox'),
 (0, 17, '3D_Assets/goxFiles/AllTiles.gox'),
-(0, 18, '3D_Assets/goxFiles/AllTiles.gox'),
-(0, 19, '3D_Assets/goxFiles/LogL3.gox'),
-(0, 20, '3D_Assets/goxFiles/LogL2.gox'),
-(0, 21, '3D_Assets/goxFiles/LogL1.gox'),
-(0, 22, '3D_Assets/goxFiles/Lilypad.gox'),
-(0, 23, '3D_Assets/goxFiles/Boulder0.gox'),
-(0, 24, '3D_Assets/goxFiles/Stump.gox'),
-(0, 25, '3D_Assets/goxFiles/TreeT1.gox'),
-(0, 26, '3D_Assets/goxFiles/TreeT2.gox'),
-(0, 27, '3D_Assets/goxFiles/TreeT3.gox'),
-(0, 28, '3D_Assets/goxFiles/Coin.gox'),
-(0, 29, '3D_Assets/goxFiles/Eagle.gox');
-UPDATE sqlite_sequence SET seq = 29 WHERE name = 'map_objets';
+(0, 18, '3D_Assets/goxFiles/LogL3.gox'),
+(0, 19, '3D_Assets/goxFiles/LogL2.gox'),
+(0, 20, '3D_Assets/goxFiles/LogL1.gox'),
+(0, 21, '3D_Assets/goxFiles/Lilypad.gox'),
+(0, 22, '3D_Assets/goxFiles/Boulder0.gox'),
+(0, 23, '3D_Assets/goxFiles/Stump.gox'),
+(0, 24, '3D_Assets/goxFiles/TreeT1.gox'),
+(0, 25, '3D_Assets/goxFiles/TreeT2.gox'),
+(0, 26, '3D_Assets/goxFiles/TreeT3.gox'),
+(0, 27, '3D_Assets/goxFiles/Coin.gox'),
+(0, 28, '3D_Assets/goxFiles/Eagle.gox');
+UPDATE sqlite_sequence SET seq = 28 WHERE name = 'map_objets';
 --ajout des skins
 INSERT OR IGNORE INTO skins (id, nom, prix, fichier) VALUES
-(0, 'default', 0, '../3D_Assets/goxFiles/Chicken.gox');
+(0, 'default', 0, '3D_Assets/goxFiles/Chicken.gox');
 UPDATE sqlite_sequence SET seq = 0 WHERE name = 'skins';
 
 --ajout des skins joueurs

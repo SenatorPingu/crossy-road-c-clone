@@ -480,7 +480,7 @@ int main() {
     remove(DB_NAME_TEST);
     sqlite3 *db = ouvrir_connection(DB_NAME);
     char *filename1 = get_fichier_objet(db, 0, 0);
-    char *filename2 = get_fichier_objet(db, 0, 1);
+    char *filename2 = get_fichier_objet(db, 0, 5);
     printf("Filename: %s\n", filename1);
     printf("Filename: %s\n", filename2);
     fermer_connection(db);
