@@ -6,7 +6,7 @@
 #define DEF_CAM_SPEED 0.25f
 #define DEF_FOV glm_rad(45.0f)
 #define DEF_NEAR_VISION_LIMIT 0.01f
-#define DEF_FAR_VISION_LIMIT 50.0f
+#define DEF_FAR_VISION_LIMIT 250.0f
 
 typedef struct _camera {
     vec3 cEye;

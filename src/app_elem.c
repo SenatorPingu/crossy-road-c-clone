@@ -235,7 +235,7 @@ ObjectData *loadObjectDataFromFile(int object_id, char *filename) {
     }
     sscanf(line, "element vertex %d", &count);
     new_objectData->vertexCount = count;
-    printf("Vertex count : %d\n", new_objectData->vertexCount);
+    // printf("Vertex count : %d\n", new_objectData->vertexCount);
 
     // Line 10 - Nombre de faces
     for (int i = 0; i < 7; i++) { // Déplacement jusqu'à la bonne ligne
@@ -243,7 +243,7 @@ ObjectData *loadObjectDataFromFile(int object_id, char *filename) {
     }
     sscanf(line, "element face %d", &count);
     new_objectData->faceCount = count;
-    printf("Face count : %d\n", new_objectData->faceCount);
+    // printf("Face count : %d\n", new_objectData->faceCount);
 
     // Déplacement jusqu'à la bonne ligne pour la suite... 
     for (int i = 0; i < 2; i++) { 
@@ -271,13 +271,13 @@ ObjectData *loadObjectDataFromFile(int object_id, char *filename) {
     for (int i = 0; i < new_objectData->faceCount; i++) {
         line = fgets(buffer, length, f);
         sscanf(line, "4 %d %d %d %d", &v0, &v1, &v2, &v3);
-        elementBufferData[6*i+0] = (GLuint) v3;
+        elementBufferData[6*i+0] = (GLuint) v0;
         elementBufferData[6*i+1] = (GLuint) v1;
-        elementBufferData[6*i+2] = (GLuint) v0;
+        elementBufferData[6*i+2] = (GLuint) v2;
 
-        elementBufferData[6*i+3] = (GLuint) v3;
+        elementBufferData[6*i+3] = (GLuint) v0;
         elementBufferData[6*i+4] = (GLuint) v2;
-        elementBufferData[6*i+5] = (GLuint) v1;
+        elementBufferData[6*i+5] = (GLuint) v3;
     }
     new_objectData->elementBufferData = elementBufferData;
 
@@ -317,9 +317,9 @@ CrossyRoadGame* create_CrossyRoadGame(sqlite3 *db) {
     // Création du personnage
     new_CRGame->playerModel = create_mesh();
     loadObjDataIntoMesh(new_CRGame->allCharacterData, 0, new_CRGame->playerModel);
-    mesh_scale(new_CRGame->playerModel, 0.1f, 0.1f, 0.1f);
+    //mesh_scale(new_CRGame->playerModel, 0.1f, 0.1f, 0.1f);
     vec3 yAxis = {0.0f, 1.0f, 0.0f};
-    mesh_rotate(new_CRGame->playerModel, glm_rad(180.0f), &yAxis);
+    //mesh_rotate(new_CRGame->playerModel, glm_rad(180.0f), &yAxis);
 
     // Génération de la map
     new_CRGame->m = init_map();
@@ -360,7 +360,8 @@ void destroy_CrossyRoadGame(CrossyRoadGame *CRGame) {
         }
         free(CRGame->map3DTiles[y]);
     }
-    free(CRGame->map3DTiles);
+    free(CRGame->map3DTiles); // Matrice des meshs pour la map
+    free_map(CRGame->m); // Matrice de la map
 
     // Libération de la structure
     free(CRGame);
@@ -368,20 +369,22 @@ void destroy_CrossyRoadGame(CrossyRoadGame *CRGame) {
 
 void loadRessourcesForGame(sqlite3 *db, CrossyRoadGame *CRGame) {
     // A régler très rapidement
-    int TotNbCharacters = 1; // Faire une fonction avec la db
-    int TotNbObj = 28; // Faire une fonction avec la db
+    int TotNbCharacters = count_skins(db); // Faire une fonction avec la db
+    int TotNbObj = count_objets(db); // Faire une fonction avec la db
     
+    printf("skins : %d - obj : %d\n", TotNbCharacters, TotNbObj);
+
     // Personnages
     CRGame->objCaracterCount = TotNbCharacters;
     CRGame->allCharacterData = (ObjectData**) malloc(TotNbCharacters * sizeof(ObjectData*));
     for (int i_ch = 0; i_ch < TotNbCharacters; i_ch++) {
-        CRGame->allCharacterData[i_ch] = loadObjectDataFromFile(i_ch, "3D_Assets/Characters/Chicken.ply");
+        CRGame->allCharacterData[i_ch] = loadObjectDataFromFile(i_ch, "3D_Assets/Vehicles/RaceCar.ply");
     }
 
     // Objets
     CRGame->allObjectsData = (ObjectData**) malloc(TotNbObj * sizeof(ObjectData*));
     CRGame->objectDataCount = TotNbObj;
     for (int i_obj = 0; i_obj < TotNbObj; i_obj++) {
-        CRGame->allObjectsData[i_obj] = loadObjectDataFromFile(i_obj, "3D_Assets/plyFiles/BlueCar.ply");
+        CRGame->allObjectsData[i_obj] = loadObjectDataFromFile(i_obj, "3D_Assets/Vehicles/BlueCar.ply"); // get_fichier_objet(db, 0, i_obj)
     }
 }

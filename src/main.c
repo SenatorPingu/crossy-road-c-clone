@@ -277,7 +277,7 @@ void CreateGraphicsPipeline(void) {
 
 void CR_Rendering(CrossyRoadGame *CRGame) {
     glEnable(GL_DEPTH_TEST);
-    glDisable(GL_CULL_FACE);
+    glEnable(GL_CULL_FACE);
 
     glViewport(0, 0, gApp->scrWidth, gApp->scrHeight);
     glClearColor(0.5f, 0.25f, 1.0f, 1.0f);
