@@ -1,5 +1,5 @@
-#include <SDL2/SDL.h>
-#include <SDL2/SDL_image.h>
+#include <SDL.h>
+#include <SDL_image.h>
 #include <stdio.h>
 #include "gl.h"
 #include <cglm/cglm.h>
@@ -286,6 +286,7 @@ void CR_Rendering(CrossyRoadGame *CRGame) {
 
     // Dessin du personnage (Le p'tit poulet)
     MeshDraw(CRGame->playerModel);
+    MeshDraw(gMesh1);
 
     // Dessin des tuiles de la map
     // for (int y = 0; y < LENGTH; y++) {
@@ -326,8 +327,9 @@ int main(void) {
     /// VertexSpecification ///
     MeshSpecification(CRGame->playerModel);
     
+    loadObjDataIntoMesh(CRGame->allObjectsData, 4, gMesh1);
     MeshSpecification(gMesh1);
-    mesh_translate(gMesh1, 0.5f, 0.25f, -3.0f);
+    mesh_translate(gMesh1, 0.0f, 0.0f, 9.0f);
 
     /// CreateGraphicsPipeline ///
     CreateGraphicsPipeline();
