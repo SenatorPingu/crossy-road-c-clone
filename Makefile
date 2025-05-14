@@ -61,7 +61,7 @@ test: $(TESTS_TARGETS)
 
 # Résultat du 1er jalon - Laissez cette target toute seule pour le moment - NE PAS L'AJOUTER AU SRCS_TARGETS
 terminal: src/terminal.c $(SRCS_OBJS)
-	$(CC) $(CFLAGS) -o $@ $^ $(LIBS) -lncurses
+	$(CC) $(CFLAGS) -o $@ $^ $(LIBS) $(LDFLAGS) -lncurses
 	./terminal
 
 ia: src/ia_1.c $(SRCS_OBJS)

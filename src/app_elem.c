@@ -318,7 +318,6 @@ CrossyRoadGame* create_CrossyRoadGame(sqlite3 *db) {
     new_CRGame->playerModel = create_mesh();
     loadObjDataIntoMesh(new_CRGame->allCharacterData, 0, new_CRGame->playerModel);
     //mesh_scale(new_CRGame->playerModel, 0.1f, 0.1f, 0.1f);
-    vec3 yAxis = {0.0f, 1.0f, 0.0f};
     //mesh_rotate(new_CRGame->playerModel, glm_rad(180.0f), &yAxis);
 
     // Génération de la map
@@ -331,6 +330,16 @@ CrossyRoadGame* create_CrossyRoadGame(sqlite3 *db) {
         }
     }
     new_CRGame->map3DTiles = map3DTiles;
+
+    // Génération de la liste des objets de la map
+    Mesh3D ***currentObj = (Mesh3D***) malloc(LENGTH * sizeof(Mesh3D**));
+    for (int y = 0; y < LENGTH; y++) {
+        currentObj[y] = (Mesh3D**) malloc(WIDTH * sizeof(Mesh3D*));
+        for (int x = 0; x < WIDTH; x++) {
+            currentObj[y][x] = create_mesh();
+        }
+    }
+    new_CRGame->currentObjects = currentObj;
 
     return new_CRGame;
 }
@@ -351,7 +360,7 @@ void destroy_CrossyRoadGame(CrossyRoadGame *CRGame) {
     for (int i_obj = 0; i_obj < CRGame->objectDataCount; i_obj++) {
         destroy_objectData(CRGame->allObjectsData[i_obj]);
     }
-    free(CRGame->allObjectsData);  
+    free(CRGame->allObjectsData); 
 
     // Libération map
     for (int y = 0; y < LENGTH; y++) {
@@ -362,6 +371,15 @@ void destroy_CrossyRoadGame(CrossyRoadGame *CRGame) {
     }
     free(CRGame->map3DTiles); // Matrice des meshs pour la map
     free_map(CRGame->m); // Matrice de la map
+
+    // Libération de la liste des objets (Mesh3D) sur la map
+    for (int y = 0; y < LENGTH; y++) {
+        for (int x = 0; x < WIDTH; x++) {
+            destroy_mesh(CRGame->currentObjects[y][x]);
+        }
+        free(CRGame->currentObjects[y]);
+    }
+    free(CRGame->currentObjects); // Matrice des meshs pour la map
 
     // Libération de la structure
     free(CRGame);
@@ -385,6 +403,8 @@ void loadRessourcesForGame(sqlite3 *db, CrossyRoadGame *CRGame) {
     CRGame->allObjectsData = (ObjectData**) malloc(TotNbObj * sizeof(ObjectData*));
     CRGame->objectDataCount = TotNbObj;
     for (int i_obj = 0; i_obj < TotNbObj; i_obj++) {
-        CRGame->allObjectsData[i_obj] = loadObjectDataFromFile(i_obj, get_fichier_objet(db, 0, i_obj));
+        char *filename = get_fichier_objet(db, 0, i_obj);
+        CRGame->allObjectsData[i_obj] = loadObjectDataFromFile(i_obj, filename);
+        free(filename);
     }
 }

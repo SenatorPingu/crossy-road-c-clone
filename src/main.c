@@ -286,7 +286,7 @@ void CR_Rendering(CrossyRoadGame *CRGame) {
 
     // Dessin du personnage (Le p'tit poulet)
     MeshDraw(CRGame->playerModel);
-    MeshDraw(gMesh1);
+    //MeshDraw(gMesh1);
 
     // Dessin des tuiles de la map
     for (int y = 0; y < LENGTH; y++) {
@@ -325,55 +325,61 @@ int main(void) {
     InitializeProgram(gApp);
 
     /// VertexSpecification ///
+    float my_temp_mult = 0.1f;
+    vec3 yAxis = {0.0f, 1.0f, 0.0f};
+
     MeshSpecification(CRGame->playerModel);
+    mesh_scale(CRGame->playerModel, my_temp_mult*0.5f, my_temp_mult*0.5f, my_temp_mult*0.5f);
+    mesh_rotate(CRGame->playerModel, glm_rad(180.0f), &yAxis);
+    mesh_translate(CRGame->playerModel, ((float) START.x)*-9.0f*2.f, 8.0f, ((float) START.y)*9.0f*2.f);
     
     loadObjDataIntoMesh(CRGame->allObjectsData, 22, gMesh1);
     MeshSpecification(gMesh1);
     //mesh_translate(gMesh1, 0.0f, 0.0f, 9.0f);
-    float my_temp_mult = 0.1f;
+    
+    int tileType;
     for (int y = 0; y < LENGTH; y++) {
+        int surface = CRGame->m->surfaces[y];
         for (int x = 0; x < WIDTH; x++) {
-            int surface = CRGame->m->surfaces[y];
-            int i_obj;
             switch (surface) {
                 case LAWN:
-                    i_obj = 10;
+                    tileType = 10;
                     break;
                 case ROAD:
                     if (y > 0) {
-                        if (CRGame->m->surfaces[y-1] == ROAD) {
-                            i_obj = 16;
+                        if (CRGame->m->surfaces[y-1] == ROAD && x%2 == 0) {
+                            tileType = 16;
                         } else {
-                            i_obj = 14;
+                            tileType = 14;
                         }
                     } else {
-                        i_obj = 14;
+                        tileType = 14;
                     }
                     break;
                 case RIVER:
-                    i_obj = 18;
+                    tileType = 18;
                     break;
                 case RAILS:
                     if (x == (WIDTH/2 - 1)) {
-                        i_obj = 22;
+                        tileType = 22;
                     } else {
-                        i_obj = 20;
+                        tileType = 20;
                     }
                     break;
                 default:
-                    i_obj = 33;
+                    tileType = 33;
                     break;
             }
             
             if (x < (WIDTH-WIDTH_EXPLOITABLE)/2 || x >= WIDTH - ((WIDTH-WIDTH_EXPLOITABLE)/2)) {
-                i_obj++;
+                tileType++;
             }
 
-            loadObjDataIntoMesh(CRGame->allObjectsData, i_obj, CRGame->map3DTiles[y][x]);
+            loadObjDataIntoMesh(CRGame->allObjectsData, tileType, CRGame->map3DTiles[y][x]);
             MeshSpecification(CRGame->map3DTiles[y][x]);
             
             mesh_scale(CRGame->map3DTiles[y][x], my_temp_mult, my_temp_mult, my_temp_mult);
-            mesh_translate(CRGame->map3DTiles[y][x], ((float) x)*9.0f, 0.0f, ((float) y)*9.0f);
+            mesh_translate(CRGame->map3DTiles[y][x], ((float) x)*9.0f, 0.0f, ((float) y)*-9.0f);
         }
     }
 

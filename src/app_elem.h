@@ -86,8 +86,7 @@ typedef struct _CrossyRoadGame {
     int objectDataCount;
 
     Mesh3D *playerModel;
-    Mesh3D *currentObjects;
-    int maxCurrObjCount;
+    Mesh3D ***currentObjects;
 
     ObjectData **allCharacterData;
     int objCaracterCount;
