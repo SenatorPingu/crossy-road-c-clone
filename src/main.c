@@ -32,6 +32,14 @@ void openGL_info(void) {
     printf("Version : %s\n", glGetString(GL_VERSION));
     printf("Shading Language : %s\n", glGetString(GL_SHADING_LANGUAGE_VERSION));
 }
+
+float signOf(int i) {
+    if (i >= 0) {
+        return 1.0f;
+    } else {
+        return -1.0f;
+    }
+}
 //
 
 // Initialisation
@@ -54,7 +62,7 @@ void InitializeProgram(App* app) {
     gMesh1 = create_mesh();
 
     // Fenêtrage
-    app->window = SDL_CreateWindow("Demo tuto SDL/OpenGL",
+    app->window = SDL_CreateWindow("Crossy Road 2027",
                                     SDL_WINDOWPOS_UNDEFINED, SDL_WINDOWPOS_UNDEFINED,
                                     app->scrWidth, app->scrHeight,
                                     SDL_WINDOW_OPENGL);
@@ -292,6 +300,10 @@ void CR_Rendering(CrossyRoadGame *CRGame) {
     for (int y = 0; y < LENGTH; y++) {
         for (int x = 0; x < WIDTH; x++) {
             MeshDraw(CRGame->map3DTiles[y][x]);
+
+            if (CRGame->m->chunks[y]->objects[x] != 0) {
+                MeshDraw(CRGame->currentObjects[y][x]);
+            }
         }
     }
 
@@ -338,9 +350,11 @@ int main(void) {
     //mesh_translate(gMesh1, 0.0f, 0.0f, 9.0f);
     
     int tileType;
+    int objType;
     for (int y = 0; y < LENGTH; y++) {
         int surface = CRGame->m->surfaces[y];
         for (int x = 0; x < WIDTH; x++) {
+            // Espace Tuile
             switch (surface) {
                 case LAWN:
                     tileType = 10;
@@ -380,6 +394,20 @@ int main(void) {
             
             mesh_scale(CRGame->map3DTiles[y][x], my_temp_mult, my_temp_mult, my_temp_mult);
             mesh_translate(CRGame->map3DTiles[y][x], ((float) x)*9.0f, 0.0f, ((float) y)*-9.0f);
+            //
+
+            // Espace Objet
+            objType = CRGame->m->chunks[y]->objects[x];
+            if (objType != 0) {
+                loadObjDataIntoMesh(CRGame->allObjectsData, objType, CRGame->currentObjects[y][x]);
+                MeshSpecification(CRGame->currentObjects[y][x]);
+                
+                mesh_scale(CRGame->currentObjects[y][x], my_temp_mult, my_temp_mult, my_temp_mult);
+                mesh_translate(CRGame->currentObjects[y][x], ((float) x)*9.0f, 0.0f, ((float) y)*-9.0f);
+                if (0 <= objType && objType < 10) {
+                    mesh_rotate(CRGame->currentObjects[y][x], glm_rad(signOf(CRGame->m->chunks[y]->velocity)*90.0f), &yAxis);
+                }
+            }
         }
     }
 
@@ -392,6 +420,7 @@ int main(void) {
     for (int y = 0; y < LENGTH; y++) {
         for (int x = 0; x < WIDTH; x++) {
             set_mesh_pipeline(CRGame->map3DTiles[y][x], gApp->graphicsPipelineShaderProgram);
+            set_mesh_pipeline(CRGame->currentObjects[y][x], gApp->graphicsPipelineShaderProgram);
         }
     }
 

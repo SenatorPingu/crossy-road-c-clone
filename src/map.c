@@ -12,6 +12,8 @@ void init_seed(){
 }
 
 chunk* chunk_start(bool first){
+    int bonjourLAngoisse = 32;
+
     //allocation des objets
     int *objects = calloc(WIDTH,sizeof(int));
     int *powerups = calloc(WIDTH,sizeof(int));
@@ -20,13 +22,13 @@ chunk* chunk_start(bool first){
     //si c'est la première ligne, elle est remplie d'arbres
     if(first){
         for(int i=0; i<WIDTH; i++){
-            objects[i] = 1;
+            objects[i] = bonjourLAngoisse;
         }
     }
     //sinon elle a un arbre sur les côtés
     else{
-        objects[9] = 1;
-        objects[18] = 1;
+        objects[9] = bonjourLAngoisse;
+        objects[17] = bonjourLAngoisse;
     }
     c->objects = objects;
     c->powerups = powerups;
