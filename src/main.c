@@ -288,12 +288,11 @@ void CR_Rendering(CrossyRoadGame *CRGame) {
     MeshDraw(CRGame->playerModel);
 
     // Dessin des tuiles de la map
-    for (int y = 0; y < LENGTH; y++) {
-        for (int x = 0; x < WIDTH; x++) {
-            MeshDraw(CRGame->map3DTiles[y][x]);
-        }
-    }
-    MeshDraw(gMesh1);
+    // for (int y = 0; y < LENGTH; y++) {
+    //     for (int x = 0; x < WIDTH; x++) {
+    //         MeshDraw(CRGame->map3DTiles[y][x]);
+    //     }
+    // }
 
     // Mise à jour de l'écran
     SDL_GL_SwapWindow(gApp->window);

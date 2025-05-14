@@ -281,12 +281,6 @@ ObjectData *loadObjectDataFromFile(int object_id, char *filename) {
     }
     new_objectData->elementBufferData = elementBufferData;
 
-    for (int iHelp = 0; iHelp < (new_objectData->faceCount); iHelp++) {
-        printf("Triangle 1 : %d, %d, %d - Triangle 2 : %d, %d, %d - Compte : %d\n", 
-                elementBufferData[6*iHelp], elementBufferData[6*iHelp+1], elementBufferData[6*iHelp+2],
-                elementBufferData[6*iHelp+3], elementBufferData[6*iHelp+4], elementBufferData[6*iHelp+5], iHelp);
-    }
-
     // Fermeture du fichier et vérification
     if (fclose(f)) {
         SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "Error when closing a file after loading a mesh : %s", SDL_GetError());
@@ -321,8 +315,11 @@ CrossyRoadGame* create_CrossyRoadGame(sqlite3 *db) {
     loadRessourcesForGame(db, new_CRGame);
 
     // Création du personnage
-    //new_CRGame->playerModel = create_mesh();
-    //loadObjDataIntoMesh(new_CRGame->allCharacterData, 0, new_CRGame->playerModel);
+    new_CRGame->playerModel = create_mesh();
+    loadObjDataIntoMesh(new_CRGame->allCharacterData, 0, new_CRGame->playerModel);
+    mesh_scale(new_CRGame->playerModel, 0.1f, 0.1f, 0.1f);
+    vec3 yAxis = {0.0f, 1.0f, 0.0f};
+    mesh_rotate(new_CRGame->playerModel, glm_rad(180.0f), &yAxis);
 
     // Génération de la map
     new_CRGame->m = init_map();
@@ -333,12 +330,37 @@ CrossyRoadGame* create_CrossyRoadGame(sqlite3 *db) {
             map3DTiles[y][x] = create_mesh();
         }
     }
+    new_CRGame->map3DTiles = map3DTiles;
 
     return new_CRGame;
 }
 
 void destroy_CrossyRoadGame(CrossyRoadGame *CRGame) {
     // A régler très rapidement
+    
+    // Libération Pré-chargement Personnages
+    for (int i_ch = 0; i_ch < CRGame->objCaracterCount; i_ch++) {
+        destroy_objectData(CRGame->allCharacterData[i_ch]);
+    }
+    free(CRGame->allCharacterData);   
+    
+    // Libération Personnage
+    destroy_mesh(CRGame->playerModel);
+
+    // Libération Pré-chargement Objets
+    for (int i_obj = 0; i_obj < CRGame->objectDataCount; i_obj++) {
+        destroy_objectData(CRGame->allObjectsData[i_obj]);
+    }
+    free(CRGame->allObjectsData);  
+
+    // Libération map
+    for (int y = 0; y < LENGTH; y++) {
+        for (int x = 0; x < WIDTH; x++) {
+            destroy_mesh(CRGame->map3DTiles[y][x]);
+        }
+        free(CRGame->map3DTiles[y]);
+    }
+    free(CRGame->map3DTiles);
 
     // Libération de la structure
     free(CRGame);
@@ -350,15 +372,16 @@ void loadRessourcesForGame(sqlite3 *db, CrossyRoadGame *CRGame) {
     int TotNbObj = 28; // Faire une fonction avec la db
     
     // Personnages
+    CRGame->objCaracterCount = TotNbCharacters;
     CRGame->allCharacterData = (ObjectData**) malloc(TotNbCharacters * sizeof(ObjectData*));
     for (int i_ch = 0; i_ch < TotNbCharacters; i_ch++) {
         CRGame->allCharacterData[i_ch] = loadObjectDataFromFile(i_ch, "3D_Assets/Characters/Chicken.ply");
     }
 
     // Objets
-    // CRGame->allObjectsData = (ObjectData**) malloc(TotNbObj * sizeof(ObjectData*));
-    // CRGame->objectDataCount = TotNbObj;
-    // for (int i_obj = 0; i_obj < TotNbObj; i_obj++) {
-    //     CRGame->allObjectsData[i_obj] = loadObjectDataFromFile(i_obj, get_fichier_objet(db, 0, i_obj));
-    // }
+    CRGame->allObjectsData = (ObjectData**) malloc(TotNbObj * sizeof(ObjectData*));
+    CRGame->objectDataCount = TotNbObj;
+    for (int i_obj = 0; i_obj < TotNbObj; i_obj++) {
+        CRGame->allObjectsData[i_obj] = loadObjectDataFromFile(i_obj, "3D_Assets/plyFiles/BlueCar.ply");
+    }
 }
