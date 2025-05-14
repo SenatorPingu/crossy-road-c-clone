@@ -340,17 +340,33 @@ int main(void) {
                     i_obj = 10;
                     break;
                 case ROAD:
-                    i_obj = 14;
+                    if (y > 0) {
+                        if (CRGame->m->surfaces[y-1] == ROAD) {
+                            i_obj = 16;
+                        } else {
+                            i_obj = 14;
+                        }
+                    } else {
+                        i_obj = 14;
+                    }
                     break;
                 case RIVER:
                     i_obj = 18;
                     break;
                 case RAILS:
-                    i_obj = 20;
+                    if (x == (WIDTH/2 - 1)) {
+                        i_obj = 22;
+                    } else {
+                        i_obj = 20;
+                    }
                     break;
                 default:
                     i_obj = 33;
                     break;
+            }
+            
+            if (x < (WIDTH-WIDTH_EXPLOITABLE)/2 || x >= WIDTH - ((WIDTH-WIDTH_EXPLOITABLE)/2)) {
+                i_obj++;
             }
 
             loadObjDataIntoMesh(CRGame->allObjectsData, i_obj, CRGame->map3DTiles[y][x]);
