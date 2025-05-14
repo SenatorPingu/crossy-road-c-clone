@@ -20,6 +20,7 @@ les fonctions SDL qui le sont aussi et les tutoriels suivis */
 App *gApp;
 CrossyRoadGame *CRGame;
 Mesh3D *gMesh1;
+sqlite3 *db;
 
 //const int WIDTH = 1280;  // 1280 - 640 -
 //const int HEIGHT = 720; //  720 - 480 -
@@ -83,8 +84,12 @@ void InitializeProgram(App* app) {
     app->cam = create_camera(&camEye0, &camViewDir0, &camUpVect, DEF_CAM_SPEED, DEF_FOV, DEF_NEAR_VISION_LIMIT, DEF_FAR_VISION_LIMIT);
     setProjectionMatrix(app->cam, app->aspectRatio);
 
+    // Initialisation de la db
+    // initialiser_base_de_donnees_depuis_fichier("db/crossy_road.db");
+    db = ouvrir_connection("db/crossy_road.db");
+
     // Initialisation jeu
-    CRGame = create_CrossyRoadGame();
+    CRGame = create_CrossyRoadGame(db);
 }
 
 // Recherche et Gestion d'erreurs - OpenGL
@@ -132,6 +137,10 @@ void MeshSpecification(Mesh3D *mesh) {
     glBindVertexArray(0);
     glDisableVertexAttribArray(0);
     glDisableVertexAttribArray(1);
+}
+
+void MeshUpdate(Mesh3D* mesh) {
+    // En prévision
 }
 
 GLint FindUniformLocation(GLuint pipeline, const GLchar *name) {
@@ -275,7 +284,10 @@ void CR_Rendering(CrossyRoadGame *CRGame) {
 
     glClear(GL_DEPTH_BUFFER_BIT | GL_COLOR_BUFFER_BIT); // Réinitialisation écran
 
-    // Draw the map tiles
+    // Dessin du personnage (Le p'tit poulet)
+    MeshDraw(CRGame->playerModel);
+
+    // Dessin des tuiles de la map
     for (int y = 0; y < LENGTH; y++) {
         for (int x = 0; x < WIDTH; x++) {
             MeshDraw(CRGame->map3DTiles[y][x]);
@@ -297,6 +309,9 @@ void CleanUp(void) {
     // Suppression de la structure de jeu
     destroy_CrossyRoadGame(CRGame);
 
+    // Extinction de la connexion avec la db
+    fermer_connection(db);
+
     // SDL Quit - Dernière chose à faire
     SDL_Quit();
 }
@@ -310,6 +325,8 @@ int main(void) {
     InitializeProgram(gApp);
 
     /// VertexSpecification ///
+    MeshSpecification(CRGame->playerModel);
+    
     MeshSpecification(gMesh1);
     mesh_translate(gMesh1, 0.5f, 0.25f, -3.0f);
 
@@ -317,6 +334,7 @@ int main(void) {
     CreateGraphicsPipeline();
 
     /// Lien meshes et pipeline ///
+    set_mesh_pipeline(CRGame->playerModel, gApp->graphicsPipelineShaderProgram);
     set_mesh_pipeline(gMesh1, gApp->graphicsPipelineShaderProgram);
 
     /// Boucle d'événement ///

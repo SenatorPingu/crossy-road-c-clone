@@ -1,8 +1,6 @@
 #include "app_elem.h"
 #include <stdlib.h>
 #include <string.h>
-#include "conventions.h"
-#include "data_base.h"
 
 App *create_Application(int width, int height) {
     App *new_app = (App*) malloc(sizeof(App));
@@ -299,16 +297,34 @@ ObjectData *loadObjectDataFromFile(int object_id, char *filename) {
     return new_objectData;
 }
 
-CrossyRoadGame* create_CrossyRoadGame(void) {
+void loadObjDataIntoMesh(ObjectData** allObjData, int obj_id, Mesh3D *mesh) {
+    ObjectData *selectedObjData = allObjData[obj_id];
+    mesh->vertexCount = selectedObjData->vertexCount;
+    mesh->vertexProperties = selectedObjData->vertexProperties;
+    mesh->faceCount = selectedObjData->faceCount;
+    mesh->elementBufferData = selectedObjData->elementBufferData;
+}
+
+CrossyRoadGame* create_CrossyRoadGame(sqlite3 *db) {
     CrossyRoadGame *new_CRGame = (CrossyRoadGame*) malloc(sizeof(CrossyRoadGame));
 
     new_CRGame->allObjectsData = NULL;
     new_CRGame->objectDataCount = 0;
 
-    new_CRGame->playerModel = NULL;
+    new_CRGame->allCharacterData = NULL;
+    new_CRGame->objCaracterCount = 0;
+
     new_CRGame->currentObjects = NULL;
     new_CRGame->map3DTiles = NULL;
 
+    // Chargement des données
+    loadRessourcesForGame(db, new_CRGame);
+
+    // Création du personnage
+    //new_CRGame->playerModel = create_mesh();
+    //loadObjDataIntoMesh(new_CRGame->allCharacterData, 0, new_CRGame->playerModel);
+
+    // Génération de la map
     new_CRGame->m = init_map();
     Mesh3D ***map3DTiles = (Mesh3D***) malloc(LENGTH * sizeof(Mesh3D**));
     for (int y = 0; y < LENGTH; y++) {
@@ -330,11 +346,19 @@ void destroy_CrossyRoadGame(CrossyRoadGame *CRGame) {
 
 void loadRessourcesForGame(sqlite3 *db, CrossyRoadGame *CRGame) {
     // A régler très rapidement
-    int nombreTotObjets = 28; // Faire une fonction avec la db
+    int TotNbCharacters = 1; // Faire une fonction avec la db
+    int TotNbObj = 28; // Faire une fonction avec la db
     
-    CRGame->allObjectsData = (ObjectData**) malloc(nombreTotObjets * sizeof(ObjectData*));
-    CRGame->objectDataCount = nombreTotObjets;
-    for (int i_obj = 0; i_obj < nombreTotObjets; i_obj++) {
-        CRGame->allObjectsData[i_obj] = loadObjectDataFromFile(i_obj, get_fichier_objet(db, 0, i_obj));
+    // Personnages
+    CRGame->allCharacterData = (ObjectData**) malloc(TotNbCharacters * sizeof(ObjectData*));
+    for (int i_ch = 0; i_ch < TotNbCharacters; i_ch++) {
+        CRGame->allCharacterData[i_ch] = loadObjectDataFromFile(i_ch, "3D_Assets/Characters/Chicken.ply");
     }
+
+    // Objets
+    // CRGame->allObjectsData = (ObjectData**) malloc(TotNbObj * sizeof(ObjectData*));
+    // CRGame->objectDataCount = TotNbObj;
+    // for (int i_obj = 0; i_obj < TotNbObj; i_obj++) {
+    //     CRGame->allObjectsData[i_obj] = loadObjectDataFromFile(i_obj, get_fichier_objet(db, 0, i_obj));
+    // }
 }

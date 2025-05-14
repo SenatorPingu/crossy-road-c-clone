@@ -7,6 +7,7 @@
 #include "camera.h"
 #include "map.h"
 #include "conventions.h"
+#include "data_base.h"
 
 typedef struct _App {
     // Taille de la fenêtre d'app
@@ -75,6 +76,7 @@ ObjectData *create_objectData(int object_id);
 void destroy_objectData(ObjectData *objData);
 
 ObjectData *loadObjectDataFromFile(int object_id, char *filename);
+void loadObjDataIntoMesh(ObjectData** allObjData, int obj_id, Mesh3D *mesh);
 
 typedef struct _CrossyRoadGame {
     /* STRUCTURE A COMPLETER AVEC D'AUTRES ELEMENTS SI NECESSAIRE
@@ -87,6 +89,9 @@ typedef struct _CrossyRoadGame {
     Mesh3D *currentObjects;
     int maxCurrObjCount;
 
+    ObjectData **allCharacterData;
+    int objCaracterCount;
+
     map *m;
     Mesh3D ***map3DTiles;
 
@@ -94,9 +99,9 @@ typedef struct _CrossyRoadGame {
     // int score;
 } CrossyRoadGame;
 
-CrossyRoadGame* create_CrossyRoadGame(void);
+CrossyRoadGame* create_CrossyRoadGame(sqlite3 *db);
 void destroy_CrossyRoadGame(CrossyRoadGame *CRGame);
 
-void loadRessourcesForGame(CrossyRoadGame *CRGame);
+void loadRessourcesForGame(sqlite3 *db, CrossyRoadGame *CRGame);
 
 #endif
