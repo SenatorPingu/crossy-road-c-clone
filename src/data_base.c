@@ -529,4 +529,38 @@ void afficher_base_de_donnees(const char* db_name) {
     fermer_connection(db);
 }
 
+int count_objets(sqlite3 *db) {
+    char *sql = "SELECT COUNT(*) FROM objets";
+    sqlite3_stmt *stmt;
+    int rc = sqlite3_prepare_v2(db, sql, -1, &stmt, 0);
+    if (rc != SQLITE_OK) {
+        fprintf(stderr, "Impossible de préparer la requête: %s\n", sqlite3_errmsg(db));
+        return -1;
+    }
+    rc = sqlite3_step(stmt);
+    if (rc != SQLITE_ROW) {
+        fprintf(stderr, "Impossible d'exécuter la requête: %s\n", sqlite3_errmsg(db));
+        return -1;
+    }
+    int count = sqlite3_column_int(stmt, 0);
+    sqlite3_finalize(stmt);
+    return count;
+}
 
+int count_skins(sqlite3 *db) {
+    char *sql = "SELECT COUNT(*) FROM skins";
+    sqlite3_stmt *stmt;
+    int rc = sqlite3_prepare_v2(db, sql, -1, &stmt, 0);
+    if (rc != SQLITE_OK) {
+        fprintf(stderr, "Impossible de préparer la requête: %s\n", sqlite3_errmsg(db));
+        return -1;
+    }
+    rc = sqlite3_step(stmt);
+    if (rc != SQLITE_ROW) {
+        fprintf(stderr, "Impossible d'exécuter la requête: %s\n", sqlite3_errmsg(db));
+        return -1;
+    }
+    int count = sqlite3_column_int(stmt, 0);
+    sqlite3_finalize(stmt);
+    return count;
+}

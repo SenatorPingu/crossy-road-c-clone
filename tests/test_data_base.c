@@ -428,6 +428,29 @@ void test_get_piece() {
     printf("Test get_piece: OK\n");
 }
 
+//test de count_objets
+void test_count_objets() {
+    reinitialiser_base_de_donnees();
+    sqlite3 *db = ouvrir_connection(DB_NAME_TEST);
+    ajouter_objets(db, "objet1", "class1");
+    ajouter_objets(db, "objet2", "class2");
+    int count = count_objets(db);
+    assert(count == 31);
+    fermer_connection(db);
+    printf("Test count_objets: OK\n");
+}
+//test de count_skins
+void test_count_skins() {
+    reinitialiser_base_de_donnees();
+    sqlite3 *db = ouvrir_connection(DB_NAME_TEST);
+    ajouter_skin(db, "skin1", 100, "fichier1");
+    ajouter_skin(db, "skin2", 200, "fichier2");
+    int count = count_skins(db);
+    assert(count == 3);
+    fermer_connection(db);
+    printf("Test count_skins: OK\n");
+}
+
 
 #ifndef TESTS_DB
 #define TESTS_DB
@@ -452,6 +475,8 @@ int main() {
     test_get_nenuphar();
     test_get_piece();
     test_get_fichier_son_objet();
+    test_count_objets();
+    test_count_skins();
     remove(DB_NAME_TEST);
     afficher_base_de_donnees(DB_NAME);
     return 0;

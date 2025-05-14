@@ -28,6 +28,8 @@ int get_piece(sqlite3 *db);
 int len(const int id);
 char *get_fichier_son_objet(sqlite3 *db, const int objet_id, const int map_id);
 void afficher_base_de_donnees(const char* db_name);
+int count_objets(sqlite3 *db);
+int count_skins(sqlite3 *db);
 #endif
 
 
