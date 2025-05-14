@@ -499,6 +499,11 @@ int main(void) {
                     case SDLK_x:
                         gApp->running = 0;
                         break;
+                    case SDLK_SPACE:
+                        one_roll(CRGame->m, 0);
+                        move_objects(CRGame->m, 0);
+                        mesh_translate(CRGame->playerModel, 0.0f, 0.0f, 9.0f*2.f); // CECI EST BIEN EVIDEMMENT TEMPORAIRE (et oui)
+                        break;
                     }
                     break;
                 //}
