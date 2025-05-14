@@ -3,6 +3,7 @@
 #include <sqlite3.h>
 #include <string.h>
 #define FICHIER_SQL "db/schema.sql"
+#define DB_NAME "db/crossy_road.db"
 sqlite3* ouvrir_connection(const char* db_name);
 void fermer_connection(sqlite3* db);
 int initialiser_base_de_donnees_depuis_fichier(const char *db_name);
@@ -20,12 +21,15 @@ char *get_fichier_objet(sqlite3 *db, const int map_id, const int objet_id);
 int get_obstacle(sqlite3 *db);
 int get_vehicle(sqlite3 *db);
 int get_trunk(sqlite3 *db, int score);
-int get_herbe(sqlite3 *db);
 int get_train(sqlite3 *db);
 int get_clignotant(sqlite3 *db);
 int get_nenuphar(sqlite3 *db);
 int get_piece(sqlite3 *db);
 int len(const int id);
+char *get_fichier_son_objet(sqlite3 *db, const int objet_id, const int map_id);
+void afficher_base_de_donnees(const char* db_name);
+int count_objets(sqlite3 *db);
+int count_skins(sqlite3 *db);
 #endif
 
 

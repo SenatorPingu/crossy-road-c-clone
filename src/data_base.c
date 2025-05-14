@@ -1,7 +1,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include "data_base.h"
-#define FICHIER_SQL "db/schema.sql"
+
 //permet d'ouvir la connexion avec une base de donnée creer au préalable et renvoie la connexion
 sqlite3* ouvrir_connection(const char* db_name) {
     sqlite3 *db;
@@ -316,25 +316,6 @@ int get_map_id(sqlite3 *db, const char *nom) {
     return id;
 }
 
-//permet de récuperer un objet de type herbe aléatoirement
-int get_herbe(sqlite3 *db){
-    char *sql = "SELECT id FROM objets WHERE class = 'herbe' ORDER BY RANDOM() LIMIT 1";
-    sqlite3_stmt *stmt;
-    int rc = sqlite3_prepare_v2(db, sql, -1, &stmt, 0);
-    if (rc != SQLITE_OK) {
-        fprintf(stderr, "Impossible de préparer la requête: %s\n", sqlite3_errmsg(db));
-        return -1;
-    }
-    rc = sqlite3_step(stmt);
-    if (rc != SQLITE_ROW) {
-        fprintf(stderr, "Impossible d'exécuter la requête: %s\n", sqlite3_errmsg(db));
-        return -1;
-    }
-    int id = sqlite3_column_int(stmt, 0);
-    sqlite3_finalize(stmt);
-    return id;
-}
-
 //permet de retourner un train aléatoirement
 int get_train(sqlite3 *db){
     char *sql = "SELECT id FROM objets WHERE class = 'train' ORDER BY RANDOM() LIMIT 1";
@@ -430,9 +411,156 @@ char *get_fichier_objet(sqlite3 *db, const int map_id, const int objet_id) {
     return result;
 }
 
+//permet de recuperer le fichier son d'un objet
+char *get_fichier_son_objet(sqlite3 *db, const int objet_id, const int map_id) {
+    char *sql = "SELECT fichier FROM son_objets WHERE objet_id = ? AND map_id = ?";
+    sqlite3_stmt *stmt;
+    int rc = sqlite3_prepare_v2(db, sql, -1, &stmt, 0);
+    
+    if (rc != SQLITE_OK) {
+        fprintf(stderr, "Impossible de préparer la requête: %s\n", sqlite3_errmsg(db));
+        return NULL;
+    }
+    
+    sqlite3_bind_int(stmt, 1, objet_id);
+    sqlite3_bind_int(stmt, 2, map_id);
+    
+    rc = sqlite3_step(stmt);
+    
+    if (rc != SQLITE_ROW) {
+        fprintf(stderr, "Impossible d'exécuter la requête ou aucun son trouvé pour objet_id=%d et map_id=%d: %s\n", 
+                objet_id, map_id, sqlite3_errmsg(db));
+        sqlite3_finalize(stmt);
+        return NULL;
+    }
+    
+    const char *fichier = (const char *)sqlite3_column_text(stmt, 0);
+    char *result = strdup(fichier);
+    
+    sqlite3_finalize(stmt);
+    return result;
+}
 
+
+//permet de récuperer la taille d'un objet(type voiture etc ...)
 int len(const int id){
     return 0;
 }
 
+void afficher_base_de_donnees(const char* db_name) {
+    sqlite3* db = ouvrir_connection(db_name);
+    if (!db) {
+        printf("Erreur: Impossible d'ouvrir la base de données %s\n", db_name);
+        return;
+    }
+    
+    typedef struct {
+        const char* nom;
+        const char* requete;
+    } TableInfo;
+    
+    TableInfo tables[] = {
+        {"SKINS", "SELECT id, nom, prix, fichier FROM skins"},
+        {"JOUEUR_SKINS", "SELECT skin_id FROM joueur_skins"},
+        {"PARTIES", "SELECT id, score, argent_gagne, date FROM partie ORDER BY date DESC"},
+        {"MAPS", "SELECT id, nom, fichier FROM maps"},
+        {"OBJETS", "SELECT id, nom, class, score FROM objets"},
+        {"MAP_OBJETS", "SELECT id, map_id, objet_id, fichier FROM map_objets"},
+        {"SON_OBJETS", "SELECT id, objet_id, map_id, nom, fichier FROM son_objets"}
+    };
+    
+    for (int i = 0; i < sizeof(tables)/sizeof(TableInfo); i++) {
+        sqlite3_stmt* stmt;
+        int rc;
+        
+        printf("\n\n===== TABLE %s =====\n", tables[i].nom);
+        rc = sqlite3_prepare_v2(db, tables[i].requete, -1, &stmt, NULL);
+        
+        if (rc != SQLITE_OK) {
+            printf("Erreur SQL: %s\n", sqlite3_errmsg(db));
+            continue;
+        }
+        
+        int col_count = sqlite3_column_count(stmt);
+        for (int j = 0; j < col_count; j++) {
+            printf("%-15s", sqlite3_column_name(stmt, j));
+        }
+        printf("\n");
+        
+        for (int j = 0; j < col_count; j++) {
+            printf("---------------");
+        }
+        printf("\n");
+        
+        int row_count = 0;
+        while ((rc = sqlite3_step(stmt)) == SQLITE_ROW) {
+            row_count++;
+            for (int j = 0; j < col_count; j++) {
+                switch (sqlite3_column_type(stmt, j)) {
+                    case SQLITE_INTEGER:
+                        printf("%-15d", sqlite3_column_int(stmt, j));
+                        break;
+                    case SQLITE_FLOAT:
+                        printf("%-15.2f", sqlite3_column_double(stmt, j));
+                        break;
+                    case SQLITE_TEXT:
+                        printf("%-15s", sqlite3_column_text(stmt, j));
+                        break;
+                    case SQLITE_NULL:
+                        printf("%-15s", "NULL");
+                        break;
+                    default:
+                        printf("%-15s", "?");
+                }
+            }
+            printf("\n");
+        }
+        
+        printf("\n%d enregistrement(s) trouvé(s)\n", row_count);
+        
+        sqlite3_finalize(stmt);
+    }
+    
+    printf("\n\n===== STATISTIQUES =====\n");
+    printf("Meilleur score: %d\n", meilleur_score(db));
+    printf("Argent total: %d\n", argent_joueur(db)); 
+    printf("Nombre de parties jouées: %d\n", nombre_parties(db));
+    
+    fermer_connection(db);
+}
 
+int count_objets(sqlite3 *db) {
+    char *sql = "SELECT COUNT(*) FROM objets";
+    sqlite3_stmt *stmt;
+    int rc = sqlite3_prepare_v2(db, sql, -1, &stmt, 0);
+    if (rc != SQLITE_OK) {
+        fprintf(stderr, "Impossible de préparer la requête: %s\n", sqlite3_errmsg(db));
+        return -1;
+    }
+    rc = sqlite3_step(stmt);
+    if (rc != SQLITE_ROW) {
+        fprintf(stderr, "Impossible d'exécuter la requête: %s\n", sqlite3_errmsg(db));
+        return -1;
+    }
+    int count = sqlite3_column_int(stmt, 0);
+    sqlite3_finalize(stmt);
+    return count;
+}
+
+int count_skins(sqlite3 *db) {
+    char *sql = "SELECT COUNT(*) FROM skins";
+    sqlite3_stmt *stmt;
+    int rc = sqlite3_prepare_v2(db, sql, -1, &stmt, 0);
+    if (rc != SQLITE_OK) {
+        fprintf(stderr, "Impossible de préparer la requête: %s\n", sqlite3_errmsg(db));
+        return -1;
+    }
+    rc = sqlite3_step(stmt);
+    if (rc != SQLITE_ROW) {
+        fprintf(stderr, "Impossible d'exécuter la requête: %s\n", sqlite3_errmsg(db));
+        return -1;
+    }
+    int count = sqlite3_column_int(stmt, 0);
+    sqlite3_finalize(stmt);
+    return count;
+}
