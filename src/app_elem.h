@@ -86,13 +86,14 @@ typedef struct _CrossyRoadGame {
     int objectDataCount;
 
     Mesh3D *playerModel;
-    Mesh3D ***currentObjects;
 
     ObjectData **allCharacterData;
     int objCaracterCount;
 
     map *m;
     Mesh3D ***map3DTiles;
+    Mesh3D ***currentObjects;
+    Mesh3D ***powerupsObj;
 
     // int game_over;
     // int score;

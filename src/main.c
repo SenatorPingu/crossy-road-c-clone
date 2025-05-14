@@ -304,6 +304,10 @@ void CR_Rendering(CrossyRoadGame *CRGame) {
             if (CRGame->m->chunks[y]->objects[x] != 0) {
                 MeshDraw(CRGame->currentObjects[y][x]);
             }
+
+            if (CRGame->m->chunks[y]->powerups[x] != 0) {
+                MeshDraw(CRGame->powerupsObj[y][x]);
+            }
         }
     }
 
@@ -351,6 +355,7 @@ int main(void) {
     
     int tileType;
     int objType;
+    int pwupType;
     for (int y = 0; y < LENGTH; y++) {
         int surface = CRGame->m->surfaces[y];
         for (int x = 0; x < WIDTH; x++) {
@@ -408,6 +413,18 @@ int main(void) {
                     mesh_rotate(CRGame->currentObjects[y][x], glm_rad(signOf(CRGame->m->chunks[y]->velocity)*90.0f), &yAxis);
                 }
             }
+            //
+
+            // Espace Powerup
+            pwupType = CRGame->m->chunks[y]->powerups[x];
+            if (pwupType) { // On en a qu'un seul finalement donc bon...
+                loadObjDataIntoMesh(CRGame->allObjectsData, 33, CRGame->powerupsObj[y][x]);
+                MeshSpecification(CRGame->powerupsObj[y][x]);
+                
+                mesh_scale(CRGame->powerupsObj[y][x], my_temp_mult, my_temp_mult, my_temp_mult);
+                mesh_translate(CRGame->powerupsObj[y][x], ((float) x)*9.0f, 2.0f, ((float) y)*-9.0f);
+            }
+            //
         }
     }
 
@@ -421,6 +438,7 @@ int main(void) {
         for (int x = 0; x < WIDTH; x++) {
             set_mesh_pipeline(CRGame->map3DTiles[y][x], gApp->graphicsPipelineShaderProgram);
             set_mesh_pipeline(CRGame->currentObjects[y][x], gApp->graphicsPipelineShaderProgram);
+            set_mesh_pipeline(CRGame->powerupsObj[y][x], gApp->graphicsPipelineShaderProgram);
         }
     }
 

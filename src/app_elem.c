@@ -243,6 +243,16 @@ CrossyRoadGame* create_CrossyRoadGame(sqlite3 *db) {
     }
     new_CRGame->currentObjects = currentObj;
 
+    // Génération de la liste des powerups de la map
+    Mesh3D ***powerupsObj = (Mesh3D***) malloc(LENGTH * sizeof(Mesh3D**));
+    for (int y = 0; y < LENGTH; y++) {
+        powerupsObj[y] = (Mesh3D**) malloc(WIDTH * sizeof(Mesh3D*));
+        for (int x = 0; x < WIDTH; x++) {
+            powerupsObj[y][x] = create_mesh();
+        }
+    }
+    new_CRGame->powerupsObj = powerupsObj;
+
     return new_CRGame;
 }
 
@@ -282,6 +292,15 @@ void destroy_CrossyRoadGame(CrossyRoadGame *CRGame) {
         free(CRGame->currentObjects[y]);
     }
     free(CRGame->currentObjects); // Matrice des meshs pour les objets sur la map
+
+    // Libération de la liste des powerups (Mesh3D) sur la map
+    for (int y = 0; y < LENGTH; y++) {
+        for (int x = 0; x < WIDTH; x++) {
+            destroy_mesh(CRGame->powerupsObj[y][x]);
+        }
+        free(CRGame->powerupsObj[y]);
+    }
+    free(CRGame->powerupsObj); // Matrice des meshs pour les objets sur la map
 
     // Libération de la structure
     free(CRGame);
