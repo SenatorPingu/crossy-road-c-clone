@@ -100,7 +100,7 @@ UPDATE sqlite_sequence SET seq = 0 WHERE name = 'maps';
 --ajout des objets de la map
 INSERT OR IGNORE INTO map_objets (map_id, objet_id, fichier) VALUES
 (0, 0, '3D_Assets/Vehicles/BlueCar.ply'),
-(0, 1, '3D_Assets/Vehicles/Greencar.ply'),
+(0, 1, '3D_Assets/Vehicles/GreenCar.ply'),
 (0, 2, '3D_Assets/Vehicles/OrangeCar.ply'),
 (0, 3, '3D_Assets/Vehicles/PurpleCar.ply'),
 (0, 4, '3D_Assets/Vehicles/PoliceCar.ply'),

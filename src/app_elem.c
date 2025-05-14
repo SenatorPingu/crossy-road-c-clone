@@ -384,7 +384,9 @@ void loadRessourcesForGame(sqlite3 *db, CrossyRoadGame *CRGame) {
     // Objets
     CRGame->allObjectsData = (ObjectData**) malloc(TotNbObj * sizeof(ObjectData*));
     CRGame->objectDataCount = TotNbObj;
-    for (int i_obj = 0; i_obj < TotNbObj; i_obj++) {
-        CRGame->allObjectsData[i_obj] = loadObjectDataFromFile(i_obj, "3D_Assets/Vehicles/BlueCar.ply"); // get_fichier_objet(db, 0, i_obj)
+    for (int i_obj = 0; i_obj < 4; i_obj++) {
+        char *filename = get_fichier_objet(db, 0, i_obj);
+        printf("Filename : %s\n", filename);
+        CRGame->allObjectsData[i_obj] = loadObjectDataFromFile(i_obj, filename); // 
     }
 }
