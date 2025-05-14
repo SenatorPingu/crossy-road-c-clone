@@ -289,11 +289,11 @@ void CR_Rendering(CrossyRoadGame *CRGame) {
     MeshDraw(gMesh1);
 
     // Dessin des tuiles de la map
-    // for (int y = 0; y < LENGTH; y++) {
-    //     for (int x = 0; x < WIDTH; x++) {
-    //         MeshDraw(CRGame->map3DTiles[y][x]);
-    //     }
-    // }
+    for (int y = 0; y < LENGTH; y++) {
+        for (int x = 0; x < WIDTH; x++) {
+            MeshDraw(CRGame->map3DTiles[y][x]);
+        }
+    }
 
     // Mise à jour de l'écran
     SDL_GL_SwapWindow(gApp->window);
@@ -327,9 +327,39 @@ int main(void) {
     /// VertexSpecification ///
     MeshSpecification(CRGame->playerModel);
     
-    loadObjDataIntoMesh(CRGame->allObjectsData, 28, gMesh1);
+    loadObjDataIntoMesh(CRGame->allObjectsData, 22, gMesh1);
     MeshSpecification(gMesh1);
     //mesh_translate(gMesh1, 0.0f, 0.0f, 9.0f);
+    float my_temp_mult = 0.1f;
+    for (int y = 0; y < LENGTH; y++) {
+        for (int x = 0; x < WIDTH; x++) {
+            int surface = CRGame->m->surfaces[y];
+            int i_obj;
+            switch (surface) {
+                case LAWN:
+                    i_obj = 10;
+                    break;
+                case ROAD:
+                    i_obj = 14;
+                    break;
+                case RIVER:
+                    i_obj = 18;
+                    break;
+                case RAILS:
+                    i_obj = 20;
+                    break;
+                default:
+                    i_obj = 33;
+                    break;
+            }
+
+            loadObjDataIntoMesh(CRGame->allObjectsData, i_obj, CRGame->map3DTiles[y][x]);
+            MeshSpecification(CRGame->map3DTiles[y][x]);
+            
+            mesh_scale(CRGame->map3DTiles[y][x], my_temp_mult, my_temp_mult, my_temp_mult);
+            mesh_translate(CRGame->map3DTiles[y][x], ((float) x)*9.0f, 0.0f, ((float) y)*9.0f);
+        }
+    }
 
     /// CreateGraphicsPipeline ///
     CreateGraphicsPipeline();
@@ -337,6 +367,11 @@ int main(void) {
     /// Lien meshes et pipeline ///
     set_mesh_pipeline(CRGame->playerModel, gApp->graphicsPipelineShaderProgram);
     set_mesh_pipeline(gMesh1, gApp->graphicsPipelineShaderProgram);
+    for (int y = 0; y < LENGTH; y++) {
+        for (int x = 0; x < WIDTH; x++) {
+            set_mesh_pipeline(CRGame->map3DTiles[y][x], gApp->graphicsPipelineShaderProgram);
+        }
+    }
 
     /// Boucle d'événement ///
     // Blocage de la souris

@@ -378,7 +378,7 @@ void loadRessourcesForGame(sqlite3 *db, CrossyRoadGame *CRGame) {
     CRGame->objCaracterCount = TotNbCharacters;
     CRGame->allCharacterData = (ObjectData**) malloc(TotNbCharacters * sizeof(ObjectData*));
     for (int i_ch = 0; i_ch < TotNbCharacters; i_ch++) {
-        CRGame->allCharacterData[i_ch] = loadObjectDataFromFile(i_ch, "3D_Assets/Terrain/MainLawnTileDark.ply");
+        CRGame->allCharacterData[i_ch] = loadObjectDataFromFile(i_ch, "3D_Assets/Characters/Chicken.ply");
     }
 
     // Objets
