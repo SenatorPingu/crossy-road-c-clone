@@ -378,16 +378,13 @@ void loadRessourcesForGame(sqlite3 *db, CrossyRoadGame *CRGame) {
     CRGame->objCaracterCount = TotNbCharacters;
     CRGame->allCharacterData = (ObjectData**) malloc(TotNbCharacters * sizeof(ObjectData*));
     for (int i_ch = 0; i_ch < TotNbCharacters; i_ch++) {
-        CRGame->allCharacterData[i_ch] = loadObjectDataFromFile(i_ch, "3D_Assets/Terrain/MainTracksTile_Signal.ply");
+        CRGame->allCharacterData[i_ch] = loadObjectDataFromFile(i_ch, "3D_Assets/Terrain/MainLawnTileDark.ply");
     }
 
     // Objets
     CRGame->allObjectsData = (ObjectData**) malloc(TotNbObj * sizeof(ObjectData*));
     CRGame->objectDataCount = TotNbObj;
-    for (int i_obj = 0; i_obj < 3; i_obj++) {
-        char *filename = get_fichier_objet(db, 0, i_obj);
-        printf("Filename : %s\n", filename);
-        CRGame->allObjectsData[i_obj] = loadObjectDataFromFile(i_obj, filename); // 
+    for (int i_obj = 0; i_obj < TotNbObj; i_obj++) {
+        CRGame->allObjectsData[i_obj] = loadObjectDataFromFile(i_obj, get_fichier_objet(db, 0, i_obj));
     }
-    CRGame->allObjectsData[4] = loadObjectDataFromFile(4, "3D_Assets/Terrain/MainTracksTile_Signal.ply");
 }

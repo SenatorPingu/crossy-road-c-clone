@@ -327,9 +327,9 @@ int main(void) {
     /// VertexSpecification ///
     MeshSpecification(CRGame->playerModel);
     
-    loadObjDataIntoMesh(CRGame->allObjectsData, 4, gMesh1);
+    loadObjDataIntoMesh(CRGame->allObjectsData, 28, gMesh1);
     MeshSpecification(gMesh1);
-    mesh_translate(gMesh1, 0.0f, 0.0f, 9.0f);
+    //mesh_translate(gMesh1, 0.0f, 0.0f, 9.0f);
 
     /// CreateGraphicsPipeline ///
     CreateGraphicsPipeline();

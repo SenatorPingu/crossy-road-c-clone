@@ -435,7 +435,7 @@ void test_count_objets() {
     ajouter_objets(db, "objet1", "class1");
     ajouter_objets(db, "objet2", "class2");
     int count = count_objets(db);
-    assert(count == 31);
+    assert(count == 35+2);
     fermer_connection(db);
     printf("Test count_objets: OK\n");
 }
