@@ -27,7 +27,7 @@ typedef struct map {
 }map;
 
 //position les items au hasard
-void place_items(int* line, bool obstacle, int surface, int score);
+void place_items(int* obstacles, int* powerups, int surface, int score);
 
 //génère un chunk de manière purement aléatoire
 chunk* generate_chunk(int surface, int score);
@@ -61,5 +61,8 @@ void free_chunk(chunk* c);
 
 //libère la mémoire allouée pour la map
 void free_map(map* m );
+
+//crée les chunk de la zone de départ avec un flag pour savoir premier ou suivants
+chunk* chunk_start(bool first);
 
 #endif // MAP_H

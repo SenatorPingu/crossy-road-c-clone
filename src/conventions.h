@@ -20,7 +20,7 @@
 #define MAX_OBSTACLES 8
 
 //case centrale à laisser libre quoiqu'il arrive 
-#define FORBIDDEN_INDEX 4
+#define FORBIDDEN_INDEX 13
 
 //vitesse maximale possible
 #define MAX_VELOCITY 10
