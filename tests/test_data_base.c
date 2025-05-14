@@ -478,6 +478,12 @@ int main() {
     test_count_objets();
     test_count_skins();
     remove(DB_NAME_TEST);
+    sqlite3 *db = ouvrir_connection(DB_NAME);
+    char *filename1 = get_fichier_objet(db, 0, 0);
+    char *filename2 = get_fichier_objet(db, 0, 1);
+    printf("Filename: %s\n", filename1);
+    printf("Filename: %s\n", filename2);
+    fermer_connection(db);
     afficher_base_de_donnees(DB_NAME);
     return 0;
 }
