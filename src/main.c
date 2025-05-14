@@ -356,13 +356,23 @@ int main(void) {
     int tileType;
     int objType;
     int pwupType;
+    int lawnColor = 0;
     for (int y = 0; y < LENGTH; y++) {
         int surface = CRGame->m->surfaces[y];
+
         for (int x = 0; x < WIDTH; x++) {
             // Espace Tuile
             switch (surface) {
                 case LAWN:
-                    tileType = 10;
+                    if (lawnColor != 0) {
+                        if (CRGame->m->surfaces[y-1] == LAWN && lawnColor%2 == 1) {
+                            tileType = 12;
+                        } else {
+                            tileType = 10;
+                        }
+                    } else {
+                        tileType = 10;
+                    }
                     break;
                 case ROAD:
                     if (y > 0) {
@@ -386,8 +396,12 @@ int main(void) {
                     }
                     break;
                 default:
-                    tileType = 33;
+                    tileType = 34; // CECI EST TEMPORAIRE BIEN EVIDEMMENT !
                     break;
+            }
+
+            if (surface != LAWN) {
+                lawnColor = 0;
             }
             
             if (x < (WIDTH-WIDTH_EXPLOITABLE)/2 || x >= WIDTH - ((WIDTH-WIDTH_EXPLOITABLE)/2)) {
@@ -425,6 +439,10 @@ int main(void) {
                 mesh_translate(CRGame->powerupsObj[y][x], ((float) x)*9.0f, 2.0f, ((float) y)*-9.0f);
             }
             //
+        }
+
+        if (surface == LAWN) {
+            lawnColor++;
         }
     }
 
