@@ -41,11 +41,10 @@ void setProjectionMatrix(camera *cam, float aspectRatio) {
     d'un coup de matrice. /!\ */
     // Pour ce premier essai, je tente la perspective avec le tuto
 
-
-    glm_ortho(1280.f/2.f, -1280.f/2.f, -720.f/2, 720.f/2, cam->nearVisionLimit, cam->farVisionLimit, cam->projectionMatrix);
-    // glm_perspective(cam->fov, aspectRatio,
-    //     cam->nearVisionLimit, cam->farVisionLimit,
-    //     cam->projectionMatrix);
+    // glm_ortho(1280.f/2.f, -1280.f/2.f, -720.f/2, 720.f/2, cam->nearVisionLimit, cam->farVisionLimit, cam->projectionMatrix);
+    glm_perspective(cam->fov, aspectRatio,
+        cam->nearVisionLimit, cam->farVisionLimit,
+        cam->projectionMatrix);
 }
 
 void getProjectionMatrix(camera *cam, mat4 *projMatrixDest) {

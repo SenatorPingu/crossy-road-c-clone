@@ -85,15 +85,17 @@ void InitializeProgram(App* app) {
 
     openGL_info(); // Temporaire
 
-    // Initialisation de la caméra 0
-    vec3 camEye0 = {0.0f, 20.0f, 0.0f};
-    vec3 camViewDir0 = {0.0f, -5.0f, -1.0f};
-    vec3 camUpVect = {0.0f, 1.0f, 0.0f};
+    // Initialisation de la caméra
+    vec3 camEye0 = {START.x, 2.0f, 0.0f};
+    vec3 camViewDir0 = {0.0f, -0.75f, -1.0f};
+    vec3 camUpVect0 = {0.0f, 1.0f, 0.0f};
 
     vec3 camEye1 = {910.f, 661.f, 34.65f};
     vec3 camViewDir1 = {0.307f, -0.547f, -0.779f};
     vec3 camUpVect1 = {0.0f, 1.0f, 0.0f};
-    app->cam = create_camera(&camEye1, &camViewDir1, &camUpVect1, DEF_CAM_SPEED, DEF_FOV, DEF_NEAR_VISION_LIMIT, DEF_FAR_VISION_LIMIT);
+
+    app->cam = create_camera(&camEye0, &camViewDir0, &camUpVect0, DEF_CAM_SPEED, DEF_FOV, DEF_NEAR_VISION_LIMIT, DEF_FAR_VISION_LIMIT);
+    //app->cam = create_camera(&camEye1, &camViewDir1, &camUpVect1, DEF_CAM_SPEED, DEF_FOV, -DEF_FAR_VISION_LIMIT, DEF_FAR_VISION_LIMIT);
     setProjectionMatrix(app->cam, app->aspectRatio);
 
     // Initialisation de la db
@@ -149,6 +151,95 @@ void MeshSpecification(Mesh3D *mesh) {
     glBindVertexArray(0);
     glDisableVertexAttribArray(0);
     glDisableVertexAttribArray(1);
+}
+
+void ResetMeshSpecification(Mesh3D *mesh) {
+    // Si on veut éviter des fuites de mémoire sur le GPU (ça existe purée...), il faut RESET!
+    glDeleteVertexArrays(1, &mesh->vertexArrayObject);
+    glDeleteBuffers(1, &mesh->vertexBufferObject);
+    glDeleteBuffers(1, &mesh->elementBufferObject);
+}
+
+void EspaceTuile(CrossyRoadGame *CRGame, int x, int y, int surface, int lawnColor) {
+    int tileType;
+
+    switch (surface) {
+        case LAWN:
+            if (lawnColor != 0) {
+                if (CRGame->m->surfaces[y-1] == LAWN && lawnColor%2 == 1) {
+                    tileType = 12;
+                } else {
+                    tileType = 10;
+                }
+            } else {
+                tileType = 10;
+            }
+            break;
+        case ROAD:
+            if (y > 0) {
+                if (CRGame->m->surfaces[y-1] == ROAD && x%2 == 0) {
+                    tileType = 16;
+                } else {
+                    tileType = 14;
+                }
+            } else {
+                tileType = 14;
+            }
+            break;
+        case RIVER:
+            tileType = 18;
+            break;
+        case RAILS:
+            if (x == (WIDTH/2)) {
+                tileType = 22;
+            } else {
+                tileType = 20;
+            }
+            break;
+        default:
+            tileType = 34; // CECI EST TEMPORAIRE BIEN EVIDEMMENT !
+            break;
+    }
+
+    if (surface != LAWN) {
+        lawnColor = 0;
+    }
+    
+    if (x < (WIDTH-WIDTH_EXPLOITABLE)/2 || x >= WIDTH - ((WIDTH-WIDTH_EXPLOITABLE)/2)) {
+        tileType++;
+    }
+
+    loadObjDataIntoMesh(CRGame->allObjectsData, tileType, CRGame->map3DTiles[y][x]);
+    MeshSpecification(CRGame->map3DTiles[y][x]);
+}
+
+void OneRollUpdate(CrossyRoadGame *CRGame) {
+    // D'abord on libère la mémoire qui va être oubliée lors du roulement
+    for (int x = 0; x < WIDTH; x++) {
+        ResetMeshSpecification(CRGame->map3DTiles[0][x]);
+    }
+
+    // Ensuite ROULEMENT !
+    for (int y = 0; y < LENGTH-1; y++) {
+        CRGame->map3DTiles[y] = CRGame->map3DTiles[y+1];
+        CRGame->currentObjects[y] = CRGame->currentObjects[y+1];
+        CRGame->powerupsObj[y] = CRGame->powerupsObj[y+1];
+        for (int x = 0; x < WIDTH; x++) {
+            mesh_translate(CRGame->map3DTiles[y][x], 0.0f, 0.0f, 9.0f);
+        }
+    }
+
+    // Maintenant, complétons avec une nouvelle ligne
+    for (int x = 0; x < WIDTH; x++) {
+        ResetMeshSpecification(CRGame->map3DTiles[LENGTH-1][x]);
+        
+        EspaceTuile(CRGame, x, LENGTH-1, CRGame->m->surfaces[0], 0);
+
+        set_mesh_pipeline(CRGame->map3DTiles[LENGTH-1][x], gApp->graphicsPipelineShaderProgram);
+
+        //set_mesh_pipeline(CRGame->currentObjects[0][x], gApp->graphicsPipelineShaderProgram);
+        //set_mesh_pipeline(CRGame->powerupsObj[0][x], gApp->graphicsPipelineShaderProgram);
+    }
 }
 
 void MeshUpdate(Mesh3D* mesh) {
@@ -301,7 +392,7 @@ void SetMeshesPipeline(CrossyRoadGame *CRGame) {
 
 void CR_Rendering(CrossyRoadGame *CRGame) {
     glEnable(GL_DEPTH_TEST);
-    glDisable(GL_CULL_FACE);
+    glEnable(GL_CULL_FACE);
 
     glViewport(0, 0, gApp->scrWidth, gApp->scrHeight);
     glClearColor(0.5f, 0.25f, 1.0f, 1.0f);
@@ -357,7 +448,7 @@ int main(void) {
     InitializeProgram(gApp);
 
     /// VertexSpecification ///
-    float my_temp_mult = 10.f;
+    float my_temp_mult = 0.1f;
     vec3 yAxis = {0.0f, 1.0f, 0.0f};
 
     MeshSpecification(CRGame->playerModel);
@@ -366,13 +457,12 @@ int main(void) {
     mesh_translate(CRGame->playerModel, ((float) START.x)*-9.0f*2.f, 8.0f, ((float) START.y)*9.0f*2.f);
     //mesh_scale(CRGame->playerModel, 0.01f, 1.0f, 1.0f);
 
-    loadObjDataIntoMesh(CRGame->allObjectsData, 7, gMesh1);
-    MeshSpecification(gMesh1);
-    mesh_scale(gMesh1, my_temp_mult, my_temp_mult, my_temp_mult);
-    mesh_rotate(gMesh1, glm_rad(90.0f), &yAxis);
-    mesh_translate(gMesh1, ((float) START.x)*9.0f, 3.0f, 10.0f*9.0f);
+    // loadObjDataIntoMesh(CRGame->allObjectsData, 7, gMesh1);
+    // MeshSpecification(gMesh1);
+    // mesh_scale(gMesh1, my_temp_mult, my_temp_mult, my_temp_mult);
+    // mesh_rotate(gMesh1, glm_rad(90.0f), &yAxis);
+    // mesh_translate(gMesh1, ((float) START.x)*9.0f, 3.0f, 10.0f*9.0f);
 
-    int tileType;
     int objType;
     int pwupType;
     int lawnColor = 0;
@@ -381,55 +471,8 @@ int main(void) {
 
         for (int x = 0; x < WIDTH; x++) {
             // Espace Tuile
-            switch (surface) {
-                case LAWN:
-                    if (lawnColor != 0) {
-                        if (CRGame->m->surfaces[y-1] == LAWN && lawnColor%2 == 1) {
-                            tileType = 12;
-                        } else {
-                            tileType = 10;
-                        }
-                    } else {
-                        tileType = 10;
-                    }
-                    break;
-                case ROAD:
-                    if (y > 0) {
-                        if (CRGame->m->surfaces[y-1] == ROAD && x%2 == 0) {
-                            tileType = 16;
-                        } else {
-                            tileType = 14;
-                        }
-                    } else {
-                        tileType = 14;
-                    }
-                    break;
-                case RIVER:
-                    tileType = 18;
-                    break;
-                case RAILS:
-                    if (x == (WIDTH/2 - 1)) {
-                        tileType = 22;
-                    } else {
-                        tileType = 20;
-                    }
-                    break;
-                default:
-                    tileType = 34; // CECI EST TEMPORAIRE BIEN EVIDEMMENT !
-                    break;
-            }
+            EspaceTuile(CRGame, x, y, surface, lawnColor);
 
-            if (surface != LAWN) {
-                lawnColor = 0;
-            }
-            
-            if (x < (WIDTH-WIDTH_EXPLOITABLE)/2 || x >= WIDTH - ((WIDTH-WIDTH_EXPLOITABLE)/2)) {
-                tileType++;
-            }
-
-            loadObjDataIntoMesh(CRGame->allObjectsData, tileType, CRGame->map3DTiles[y][x]);
-            MeshSpecification(CRGame->map3DTiles[y][x]);
-            
             mesh_scale(CRGame->map3DTiles[y][x], my_temp_mult, my_temp_mult, my_temp_mult);
             mesh_translate(CRGame->map3DTiles[y][x], ((float) x)*9.0f, 0.0f, ((float) y)*-9.0f);
             //
@@ -513,7 +556,8 @@ int main(void) {
                     case SDLK_SPACE:
                         one_roll(CRGame->m, 0);
                         move_objects(CRGame->m, 0);
-                        mesh_translate(CRGame->playerModel, 0.0f, 0.0f, 9.0f*2.f); // CECI EST BIEN EVIDEMMENT TEMPORAIRE (et oui)
+                        OneRollUpdate(CRGame);
+                        //mesh_translate(CRGame->playerModel, 0.0f, 0.0f, 9.0f*2.f); // CECI EST BIEN EVIDEMMENT TEMPORAIRE (et oui)
                         printf("Pos %f %f %f\n ViewDir %f %f %f\n UpVect %f %f %f\n", gApp->cam->cEye[0], gApp->cam->cEye[1], gApp->cam->cEye[2],
                                                                                     gApp->cam->cViewDirection[0], gApp->cam->cViewDirection[1], gApp->cam->cViewDirection[2],
                                                                                     gApp->cam->cUpVector[0], gApp->cam->cUpVector[1], gApp->cam->cUpVector[2]);
