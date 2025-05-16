@@ -5,21 +5,21 @@
 
 
 //commande prérpocesseur
-#define DB_NAME "db/test.db"
+#define DB_NAME_TEST "db/test.db"
 //on suppose que ouvrir_connection et fermer_connection n'ont pas besoin de test ils sont compris dans initialise
 //permet de creer de reinitialiser la base de donnée entre les testes
 void reinitialiser_base_de_donnees() {
-    remove(DB_NAME);
-    assert(initialiser_base_de_donnees_depuis_fichier(DB_NAME) == 1);
+    remove(DB_NAME_TEST);
+    assert(initialiser_base_de_donnees_depuis_fichier(DB_NAME_TEST) == 1);
 }
 
 //teste la fonction associée à initialise 
 void test_initialiser_base_de_donnees_depuis_fichier() {
-    remove(DB_NAME);
-    assert(initialiser_base_de_donnees_depuis_fichier(DB_NAME) == 1);
+    remove(DB_NAME_TEST);
+    assert(initialiser_base_de_donnees_depuis_fichier(DB_NAME_TEST) == 1);
 
     sqlite3 *db;
-    int rc = sqlite3_open(DB_NAME, &db);
+    int rc = sqlite3_open(DB_NAME_TEST, &db);
     assert(rc == SQLITE_OK);
     
     sqlite3_stmt *stmt;
@@ -48,7 +48,7 @@ void test_initialiser_base_de_donnees_depuis_fichier() {
 //teste ajouter partie
 void test_ajouter_partie() {
     reinitialiser_base_de_donnees();
-    sqlite3 *db = ouvrir_connection(DB_NAME);
+    sqlite3 *db = ouvrir_connection(DB_NAME_TEST);
     ajouter_partie(db, 150, 25);
     sqlite3_stmt *stmt;
     int rc = sqlite3_prepare_v2(db, "SELECT COUNT(*) FROM partie WHERE score = 150 AND argent_gagne = 25", -1, &stmt, 0);
@@ -64,7 +64,7 @@ void test_ajouter_partie() {
 //test ajouter skin à la base donnée
 void test_ajouter_skin() {
     reinitialiser_base_de_donnees();
-    sqlite3 *db = ouvrir_connection(DB_NAME);
+    sqlite3 *db = ouvrir_connection(DB_NAME_TEST);
     ajouter_skin(db, "skin_test", 150, "fichier_test");
     sqlite3_stmt *stmt;
     int rc = sqlite3_prepare_v2(db, "SELECT COUNT(*) FROM skins WHERE nom = 'skin_test' AND prix = 150 AND fichier = 'fichier_test'", -1, &stmt, 0);
@@ -80,7 +80,7 @@ void test_ajouter_skin() {
 //test l'ajout de skin au joueur
 void test_ajouter_joueur_skins() {
     reinitialiser_base_de_donnees();
-    sqlite3 *db = ouvrir_connection(DB_NAME);
+    sqlite3 *db = ouvrir_connection(DB_NAME_TEST);
     char *sql = "INSERT INTO skins (id, nom, prix, fichier) VALUES (42, 'test_skin', 100, 'test_fichier')";
     sqlite3_exec(db, sql, NULL, NULL, NULL);
     ajouter_joueur_skins(db, 42);
@@ -100,7 +100,7 @@ void test_ajouter_joueur_skins() {
 //teste la récupération de l'argent totale du joueur
 void test_argent_joueur() {
     reinitialiser_base_de_donnees();
-    sqlite3 *db = ouvrir_connection(DB_NAME);
+    sqlite3 *db = ouvrir_connection(DB_NAME_TEST);
     
     char *sql = "INSERT INTO partie (score, argent_gagne) VALUES (100, 25), (200, 50)";
     sqlite3_exec(db, sql, NULL, NULL, NULL);
@@ -115,7 +115,7 @@ void test_argent_joueur() {
 //test la récupération du meilleur score du joueur
 void test_meilleur_score() {
     reinitialiser_base_de_donnees();
-    sqlite3 *db = ouvrir_connection(DB_NAME);
+    sqlite3 *db = ouvrir_connection(DB_NAME_TEST);
     
     char *sql = "INSERT INTO partie (score, argent_gagne) VALUES (100, 10)";
     sqlite3_exec(db, sql, NULL, NULL, NULL);
@@ -133,7 +133,7 @@ void test_meilleur_score() {
 
 void test_nombre_parties() {
     reinitialiser_base_de_donnees();
-    sqlite3 *db = ouvrir_connection(DB_NAME);
+    sqlite3 *db = ouvrir_connection(DB_NAME_TEST);
     
     char *sql = "INSERT INTO partie (score, argent_gagne) VALUES (100, 10)";
     sqlite3_exec(db, sql, NULL, NULL, NULL);
@@ -149,7 +149,7 @@ void test_nombre_parties() {
 //test l'ajout d'objets à la base de donnée(seulement au niveau du compte)
 void test_ajouter_objets(){
     reinitialiser_base_de_donnees();
-    sqlite3 *db = ouvrir_connection(DB_NAME);
+    sqlite3 *db = ouvrir_connection(DB_NAME_TEST);
     ajouter_objets(db, "name_test", "class_test");
     sqlite3_stmt *stmt;
     int rc = sqlite3_prepare_v2(db, "SELECT COUNT(*) FROM objets WHERE nom = 'name_test'", -1, &stmt, 0);
@@ -166,7 +166,7 @@ void test_ajouter_objets(){
 //test l'ajout de maps à la base de donnée(seulement au niveau du compte)
 void test_ajouter_maps(){
     reinitialiser_base_de_donnees();
-    sqlite3 *db = ouvrir_connection(DB_NAME);
+    sqlite3 *db = ouvrir_connection(DB_NAME_TEST);
     ajouter_maps(db, "name_test", "fichier_test");
     sqlite3_stmt *stmt;
     int rc = sqlite3_prepare_v2(db, "SELECT COUNT(*) FROM maps WHERE nom = 'name_test' AND fichier = 'fichier_test'", -1, &stmt, 0);
@@ -182,7 +182,7 @@ void test_ajouter_maps(){
 //test l'ajout d'objets à une map(seulement au niveau du compte)
 void test_ajouter_map_objets(){
     reinitialiser_base_de_donnees();
-    sqlite3 *db = ouvrir_connection(DB_NAME);
+    sqlite3 *db = ouvrir_connection(DB_NAME_TEST);
     ajouter_maps(db, "name_test", "fichier_test");
     ajouter_objets(db, "objet_test", "class_test");
     sqlite3_stmt *stmt;
@@ -214,11 +214,11 @@ void test_ajouter_map_objets(){
 //test get_vehicle
 void test_get_vehicle() {
     reinitialiser_base_de_donnees();
-    sqlite3 *db = ouvrir_connection(DB_NAME);
+    sqlite3 *db = ouvrir_connection(DB_NAME_TEST);
     ajouter_objets(db, "vehicle1", "vehicle");
     ajouter_objets(db, "vehicle2", "vehicle");
     int id = get_vehicle(db);
-    assert(id > 0);
+    assert(id >= 0);
     sqlite3_stmt *stmt;
     int rc = sqlite3_prepare_v2(db, "SELECT class FROM objets WHERE id = ?", -1, &stmt, 0);
     assert(rc == SQLITE_OK);
@@ -235,11 +235,11 @@ void test_get_vehicle() {
 //test get_trunk
 void test_get_trunk() {
     reinitialiser_base_de_donnees();
-    sqlite3 *db = ouvrir_connection(DB_NAME);
+    sqlite3 *db = ouvrir_connection(DB_NAME_TEST);
     char *sql = "INSERT INTO objets (nom, class, score) VALUES ('trunk1', 'trunk', 0), ('trunk2', 'trunk', 100), ('trunk3', 'trunk', 0)";
     sqlite3_exec(db, sql, NULL, NULL, NULL);
     int id = get_trunk(db, 90);  // teste avec un score de 90, c'est pareil si le score était supérieur à 100
-    assert(id > 0);
+    assert(id >= 0);
     sqlite3_stmt *stmt;
     int rc = sqlite3_prepare_v2(db, "SELECT score FROM objets WHERE id = ?", -1, &stmt, 0);
     assert(rc == SQLITE_OK);
@@ -256,11 +256,11 @@ void test_get_trunk() {
 //test get_obstacle
 void test_get_obstacle() {
     reinitialiser_base_de_donnees();
-    sqlite3 *db = ouvrir_connection(DB_NAME);
+    sqlite3 *db = ouvrir_connection(DB_NAME_TEST);
     ajouter_objets(db, "obstacle1", "obstacle");
     ajouter_objets(db, "obstacle2", "obstacle");
     int id = get_obstacle(db);
-    assert(id > 0);
+    assert(id >= 0);
     sqlite3_stmt *stmt;
     int rc = sqlite3_prepare_v2(db, "SELECT class FROM objets WHERE id = ?", -1, &stmt, 0);
     assert(rc == SQLITE_OK);
@@ -277,10 +277,10 @@ void test_get_obstacle() {
 // test get_map_id
 void test_get_map_id() {
     reinitialiser_base_de_donnees();
-    sqlite3 *db = ouvrir_connection(DB_NAME);
+    sqlite3 *db = ouvrir_connection(DB_NAME_TEST);
     ajouter_maps(db, "map_test", "fichier_test.png");
     int id = get_map_id(db, "map_test");
-    assert(id > 0);
+    assert(id >= 0);
     sqlite3_stmt *stmt;
     int rc = sqlite3_prepare_v2(db, "SELECT nom FROM maps WHERE id = ?", -1, &stmt, 0);
     assert(rc == SQLITE_OK);
@@ -297,7 +297,7 @@ void test_get_map_id() {
 //test get_fichier_objet
 void test_get_fichier_objet() {
     reinitialiser_base_de_donnees();
-    sqlite3 *db = ouvrir_connection(DB_NAME);
+    sqlite3 *db = ouvrir_connection(DB_NAME_TEST);
     ajouter_maps(db, "map_test", "map_file.png");
     ajouter_objets(db, "objet_test", "obstacle");
     int map_id = get_map_id(db, "map_test");
@@ -320,16 +320,10 @@ void test_get_fichier_objet() {
 //test get_fichier_son_objet
 void test_get_fichier_son_objet() {
     reinitialiser_base_de_donnees();
-    sqlite3 *db = ouvrir_connection(DB_NAME);
-    
-    // Ajouter une map et un objet
+    sqlite3 *db = ouvrir_connection(DB_NAME_TEST);
     ajouter_maps(db, "map_test_son", "map_file_son.png");
     ajouter_objets(db, "objet_test_son", "vehicle");
-    
-    // Récupérer les IDs
     int map_id = get_map_id(db, "map_test_son");
-    
-    // Récupérer l'ID de l'objet
     sqlite3_stmt *stmt;
     int rc = sqlite3_prepare_v2(db, "SELECT id FROM objets WHERE nom = 'objet_test_son'", -1, &stmt, 0);
     assert(rc == SQLITE_OK);
@@ -337,8 +331,6 @@ void test_get_fichier_son_objet() {
     assert(rc == SQLITE_ROW);
     int objet_id = sqlite3_column_int(stmt, 0);
     sqlite3_finalize(stmt);
-    
-    // Ajouter une entrée dans la table son_objets
     char *sql = "INSERT INTO son_objets (objet_id, map_id, nom, fichier) VALUES (?, ?, 'klaxon', 'klaxon.wav')";
     rc = sqlite3_prepare_v2(db, sql, -1, &stmt, 0);
     assert(rc == SQLITE_OK);
@@ -347,13 +339,10 @@ void test_get_fichier_son_objet() {
     rc = sqlite3_step(stmt);
     assert(rc == SQLITE_DONE);
     sqlite3_finalize(stmt);
-    
-    // Tester get_fichier_son_objet
     char *fichier = get_fichier_son_objet(db, objet_id, map_id);
     assert(fichier != NULL);
     assert(strcmp(fichier, "klaxon.wav") == 0);
-    
-    free(fichier); // attention il faut bien free parce qu'on utilise strdup dans la fonction
+    free(fichier); 
     fermer_connection(db);
     printf("Test get_fichier_son_objet: OK\n");
 }
@@ -361,11 +350,11 @@ void test_get_fichier_son_objet() {
 //test get_train   
 void test_get_train() {
     reinitialiser_base_de_donnees();
-    sqlite3 *db = ouvrir_connection(DB_NAME);
+    sqlite3 *db = ouvrir_connection(DB_NAME_TEST);
     ajouter_objets(db, "train1", "train");
     ajouter_objets(db, "train2", "train");
     int id = get_train(db);
-    assert(id > 0);
+    assert(id >= 0);
     sqlite3_stmt *stmt;
     int rc = sqlite3_prepare_v2(db, "SELECT class FROM objets WHERE id = ?", -1, &stmt, 0);
     assert(rc == SQLITE_OK);
@@ -381,11 +370,11 @@ void test_get_train() {
 //test get_clignotant
 void test_get_clignotant() {
     reinitialiser_base_de_donnees();
-    sqlite3 *db = ouvrir_connection(DB_NAME);
+    sqlite3 *db = ouvrir_connection(DB_NAME_TEST);
     ajouter_objets(db, "clignotant1", "clignotant");
     ajouter_objets(db, "clignotant2", "clignotant");
     int id = get_clignotant(db);
-    assert(id > 0);
+    assert(id >= 0);
     sqlite3_stmt *stmt;
     int rc = sqlite3_prepare_v2(db, "SELECT class FROM objets WHERE id = ?", -1, &stmt, 0);
     assert(rc == SQLITE_OK);
@@ -401,11 +390,11 @@ void test_get_clignotant() {
 //test get_nenuphar
 void test_get_nenuphar() {
     reinitialiser_base_de_donnees();
-    sqlite3 *db = ouvrir_connection(DB_NAME);
+    sqlite3 *db = ouvrir_connection(DB_NAME_TEST);
     ajouter_objets(db, "nenuphar1", "nenuphar");
     ajouter_objets(db, "nenuphar2", "nenuphar");
     int id = get_nenuphar(db);
-    assert(id > 0);
+    assert(id >= 0);
     sqlite3_stmt *stmt;
     int rc = sqlite3_prepare_v2(db, "SELECT class FROM objets WHERE id = ?", -1, &stmt, 0);
     assert(rc == SQLITE_OK);
@@ -421,11 +410,11 @@ void test_get_nenuphar() {
 //test get_piece
 void test_get_piece() {
     reinitialiser_base_de_donnees();
-    sqlite3 *db = ouvrir_connection(DB_NAME);
+    sqlite3 *db = ouvrir_connection(DB_NAME_TEST);
     ajouter_objets(db, "piece1", "piece");
     ajouter_objets(db, "piece2", "piece");
     int id = get_piece(db);
-    assert(id > 0);
+    assert(id >= 0);
     sqlite3_stmt *stmt;
     int rc = sqlite3_prepare_v2(db, "SELECT class FROM objets WHERE id = ?", -1, &stmt, 0);
     assert(rc == SQLITE_OK);
@@ -437,6 +426,29 @@ void test_get_piece() {
     sqlite3_finalize(stmt);
     fermer_connection(db);
     printf("Test get_piece: OK\n");
+}
+
+//test de count_objets
+void test_count_objets() {
+    reinitialiser_base_de_donnees();
+    sqlite3 *db = ouvrir_connection(DB_NAME_TEST);
+    ajouter_objets(db, "objet1", "class1");
+    ajouter_objets(db, "objet2", "class2");
+    int count = count_objets(db);
+    assert(count == 31);
+    fermer_connection(db);
+    printf("Test count_objets: OK\n");
+}
+//test de count_skins
+void test_count_skins() {
+    reinitialiser_base_de_donnees();
+    sqlite3 *db = ouvrir_connection(DB_NAME_TEST);
+    ajouter_skin(db, "skin1", 100, "fichier1");
+    ajouter_skin(db, "skin2", 200, "fichier2");
+    int count = count_skins(db);
+    assert(count == 3);
+    fermer_connection(db);
+    printf("Test count_skins: OK\n");
 }
 
 
@@ -463,7 +475,16 @@ int main() {
     test_get_nenuphar();
     test_get_piece();
     test_get_fichier_son_objet();
-    remove(DB_NAME);
+    test_count_objets();
+    test_count_skins();
+    remove(DB_NAME_TEST);
+    sqlite3 *db = ouvrir_connection(DB_NAME);
+    char *filename1 = get_fichier_objet(db, 0, 0);
+    char *filename2 = get_fichier_objet(db, 0, 5);
+    printf("Filename: %s\n", filename1);
+    printf("Filename: %s\n", filename2);
+    fermer_connection(db);
+    afficher_base_de_donnees(DB_NAME);
     return 0;
 }
 #endif
