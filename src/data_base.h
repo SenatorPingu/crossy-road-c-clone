@@ -30,13 +30,10 @@ void afficher_base_de_donnees(const char* db_name);
 int count_objets(sqlite3 *db);
 int count_skins(sqlite3 *db);
 char *get_fichier_sons(sqlite3 *db, char *name);
+int ajouter_son(sqlite3 *db, const char *nom, const char *fichier);
 #define LEN_CAR 2;
 #define LEN_TRUCK 3;
 #define LEN_LOGL1 1;
 #define LEN_LOGL2 2;
 #define LEN_LOGL3 3;
 #endif
-
-
-
-
