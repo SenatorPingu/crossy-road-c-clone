@@ -86,10 +86,14 @@ void InitializeProgram(App* app) {
     openGL_info(); // Temporaire
 
     // Initialisation de la caméra 0
-    vec3 camEye0 = {0.0f, 2.0f, 0.0f};
-    vec3 camViewDir0 = {0.0f, -0.75f, -1.0f};
+    vec3 camEye0 = {0.0f, 20.0f, 0.0f};
+    vec3 camViewDir0 = {0.0f, -5.0f, -1.0f};
     vec3 camUpVect = {0.0f, 1.0f, 0.0f};
-    app->cam = create_camera(&camEye0, &camViewDir0, &camUpVect, DEF_CAM_SPEED, DEF_FOV, DEF_NEAR_VISION_LIMIT, DEF_FAR_VISION_LIMIT);
+
+    vec3 camEye1 = {910.f, 661.f, 34.65f};
+    vec3 camViewDir1 = {0.307f, -0.547f, -0.779f};
+    vec3 camUpVect1 = {0.0f, 1.0f, 0.0f};
+    app->cam = create_camera(&camEye1, &camViewDir1, &camUpVect1, DEF_CAM_SPEED, DEF_FOV, DEF_NEAR_VISION_LIMIT, DEF_FAR_VISION_LIMIT);
     setProjectionMatrix(app->cam, app->aspectRatio);
 
     // Initialisation de la db
@@ -283,9 +287,21 @@ void CreateGraphicsPipeline(void) {
     free((void *) fragmentShaderSource);
 }
 
+void SetMeshesPipeline(CrossyRoadGame *CRGame) {
+    set_mesh_pipeline(CRGame->playerModel, gApp->graphicsPipelineShaderProgram);
+    set_mesh_pipeline(gMesh1, gApp->graphicsPipelineShaderProgram);
+    for (int y = 0; y < LENGTH; y++) {
+        for (int x = 0; x < WIDTH; x++) {
+            set_mesh_pipeline(CRGame->map3DTiles[y][x], gApp->graphicsPipelineShaderProgram);
+            set_mesh_pipeline(CRGame->currentObjects[y][x], gApp->graphicsPipelineShaderProgram);
+            set_mesh_pipeline(CRGame->powerupsObj[y][x], gApp->graphicsPipelineShaderProgram);
+        }
+    }
+}
+
 void CR_Rendering(CrossyRoadGame *CRGame) {
     glEnable(GL_DEPTH_TEST);
-    glEnable(GL_CULL_FACE);
+    glDisable(GL_CULL_FACE);
 
     glViewport(0, 0, gApp->scrWidth, gApp->scrHeight);
     glClearColor(0.5f, 0.25f, 1.0f, 1.0f);
@@ -294,9 +310,9 @@ void CR_Rendering(CrossyRoadGame *CRGame) {
 
     // Dessin du personnage (Le p'tit poulet)
     MeshDraw(CRGame->playerModel);
-    //MeshDraw(gMesh1);
+    MeshDraw(gMesh1);
 
-    // Dessin des tuiles de la map
+    // Dessin des tuiles de la map, des objets et des powerups
     for (int y = 0; y < LENGTH; y++) {
         for (int x = 0; x < WIDTH; x++) {
             MeshDraw(CRGame->map3DTiles[y][x]);
@@ -341,18 +357,21 @@ int main(void) {
     InitializeProgram(gApp);
 
     /// VertexSpecification ///
-    float my_temp_mult = 0.1f;
+    float my_temp_mult = 10.f;
     vec3 yAxis = {0.0f, 1.0f, 0.0f};
 
     MeshSpecification(CRGame->playerModel);
     mesh_scale(CRGame->playerModel, my_temp_mult*0.5f, my_temp_mult*0.5f, my_temp_mult*0.5f);
     mesh_rotate(CRGame->playerModel, glm_rad(180.0f), &yAxis);
     mesh_translate(CRGame->playerModel, ((float) START.x)*-9.0f*2.f, 8.0f, ((float) START.y)*9.0f*2.f);
-    
-    loadObjDataIntoMesh(CRGame->allObjectsData, 22, gMesh1);
+    //mesh_scale(CRGame->playerModel, 0.01f, 1.0f, 1.0f);
+
+    loadObjDataIntoMesh(CRGame->allObjectsData, 7, gMesh1);
     MeshSpecification(gMesh1);
-    //mesh_translate(gMesh1, 0.0f, 0.0f, 9.0f);
-    
+    mesh_scale(gMesh1, my_temp_mult, my_temp_mult, my_temp_mult);
+    mesh_rotate(gMesh1, glm_rad(90.0f), &yAxis);
+    mesh_translate(gMesh1, ((float) START.x)*9.0f, 3.0f, 10.0f*9.0f);
+
     int tileType;
     int objType;
     int pwupType;
@@ -450,15 +469,7 @@ int main(void) {
     CreateGraphicsPipeline();
 
     /// Lien meshes et pipeline ///
-    set_mesh_pipeline(CRGame->playerModel, gApp->graphicsPipelineShaderProgram);
-    set_mesh_pipeline(gMesh1, gApp->graphicsPipelineShaderProgram);
-    for (int y = 0; y < LENGTH; y++) {
-        for (int x = 0; x < WIDTH; x++) {
-            set_mesh_pipeline(CRGame->map3DTiles[y][x], gApp->graphicsPipelineShaderProgram);
-            set_mesh_pipeline(CRGame->currentObjects[y][x], gApp->graphicsPipelineShaderProgram);
-            set_mesh_pipeline(CRGame->powerupsObj[y][x], gApp->graphicsPipelineShaderProgram);
-        }
-    }
+    SetMeshesPipeline(CRGame);
 
     /// Boucle d'événement ///
     // Blocage de la souris
@@ -503,6 +514,9 @@ int main(void) {
                         one_roll(CRGame->m, 0);
                         move_objects(CRGame->m, 0);
                         mesh_translate(CRGame->playerModel, 0.0f, 0.0f, 9.0f*2.f); // CECI EST BIEN EVIDEMMENT TEMPORAIRE (et oui)
+                        printf("Pos %f %f %f\n ViewDir %f %f %f\n UpVect %f %f %f\n", gApp->cam->cEye[0], gApp->cam->cEye[1], gApp->cam->cEye[2],
+                                                                                    gApp->cam->cViewDirection[0], gApp->cam->cViewDirection[1], gApp->cam->cViewDirection[2],
+                                                                                    gApp->cam->cUpVector[0], gApp->cam->cUpVector[1], gApp->cam->cUpVector[2]);
                         break;
                     }
                     break;

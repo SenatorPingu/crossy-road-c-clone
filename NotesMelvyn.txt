@@ -1,0 +1,7 @@
+Notes à moi-même : 
+Avoir une sorte de fonction one_roll comme pour la map originale
+--> Ainsi, je ne perds pas tous les objets
+Seules la première ligne est supprimée et une nouvelle est générée.
+
+Ne pas oublier que j'ai 3 structs qui conservent les objets (ça peut être assez lourd? - A optimiser en dernier)
+

@@ -91,6 +91,11 @@ void mesh_scale(Mesh3D *mesh, float x, float y, float z) {
     glm_scale(mesh->mTransformMatrix, vect_scale);
 }
 
+void mesh_setPos(Mesh3D *mesh, float x, float y, float z) {
+    /* ça va poser problème ce machin car TOUT est combiné
+    Dans ma matrice là j'ai translation, rotation et scale */ 
+}
+
 ObjectData *create_objectData(int object_id) {
     ObjectData *new_objData = (ObjectData*) malloc(sizeof(ObjectData));
     

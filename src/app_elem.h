@@ -61,8 +61,7 @@ void mesh_specification_deletion(Mesh3D *mesh);
 void mesh_translate(Mesh3D *mesh, float x, float y, float z);
 void mesh_rotate(Mesh3D *mesh, float rotAngle, vec3 *axis);
 void mesh_scale(Mesh3D *mesh, float x, float y, float z);
-
-Mesh3D *loadMeshFromId(int object_id);
+void mesh_setPos(Mesh3D *mesh, float x, float y, float z);
 
 typedef struct _ObjectData {
     int id;

@@ -3,10 +3,10 @@
 
 #include <cglm/cglm.h>
 
-#define DEF_CAM_SPEED 1.0f
+#define DEF_CAM_SPEED 10.0f
 #define DEF_FOV glm_rad(45.0f)
-#define DEF_NEAR_VISION_LIMIT 0.01f
-#define DEF_FAR_VISION_LIMIT 250.0f
+#define DEF_NEAR_VISION_LIMIT 0.00f
+#define DEF_FAR_VISION_LIMIT 25000.0f
 
 typedef struct _camera {
     vec3 cEye;
