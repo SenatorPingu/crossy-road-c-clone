@@ -47,16 +47,11 @@ CREATE TABLE IF NOT EXISTS map_objets (
 
 
 -- création de la table son_objets
-CREATE TABLE IF NOT EXISTS son_objets (
+CREATE TABLE IF NOT EXISTS sons (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
-    objet_id INTEGER NOT NULL,
-    map_id INTEGER NOT NULL,
     nom TEXT NOT NULL,
-    fichier TEXT NOT NULL,
-    FOREIGN KEY (objet_id) REFERENCES objets(id) ON DELETE CASCADE,
-    FOREIGN KEY (map_id) REFERENCES maps(id) ON DELETE CASCADE
+    fichier TEXT NOT NULL
 );
-
 
 
 --ajout des données objets
