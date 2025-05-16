@@ -54,4 +54,5 @@ typedef struct coord
 #define SUD 2
 #define OUEST 3
 
+
 #endif //CONVENTIONS_H
