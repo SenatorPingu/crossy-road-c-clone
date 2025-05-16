@@ -12,7 +12,7 @@
 //données des objets utilisés : leur positions, leur type, et leur nombre
 typedef struct data{
     float* positions;
-    int* type;
+    int* types;
     int size;
 }data;
 

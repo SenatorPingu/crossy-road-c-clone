@@ -13,21 +13,32 @@ void init_seed(){
 
 chunk* chunk_start(bool first){
     //allocation des objets
-    int *objects = calloc(WIDTH,sizeof(int));
-    int *powerups = calloc(WIDTH,sizeof(int));
+    data *objects = malloc(sizeof(data));
+    data *powerups = malloc(sizeof(data));
     chunk *c = malloc(sizeof(chunk));
+
 
     //si c'est la première ligne, elle est remplie d'arbres
     if(first){
-        for(int i=0; i<WIDTH; i++){
-            objects[i] = 1;
+        objects->size = WIDTH;
+        float current_pos = 0;
+        for(int i=0; i<objects->size; i++){
+            objects->types[i] = 32;
+            objects->positions[i] = current_pos++;
         }
     }
     //sinon elle a un arbre sur les côtés
     else{
-        objects[9] = 1;
-        objects[18] = 1;
+        objects->size = 2;
+        objects->types[0] = 32;
+        objects->types[1] = 32;
+        objects->positions[0] = 9;
+        objects->positions[1] = 18;
     }
+
+    //on initialise les powerups
+    powerups->size = 0;
+
     c->objects = objects;
     c->powerups = powerups;
     c->velocity = 0;
@@ -297,8 +308,18 @@ void print_map(map* m){
 
 //libère un chunk
 void free_chunk(chunk* c){
+    
+    //on libère les obstacles
+    free(c->objects->positions);
+    free(c->objects->types);
     free(c->objects);
+    
+    //on libère les powerups
+    free(c->powerups->positions);
+    free(c->powerups->types);
     free(c->powerups);
+
+    //et on libère le chunk
     free(c);
 }
 
