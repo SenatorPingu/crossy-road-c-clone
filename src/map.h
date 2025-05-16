@@ -8,26 +8,35 @@
 #ifndef MAP_H
 #define MAP_H
 
+
+//données des objets utilisés : leur positions, leur type, et leur nombre
+typedef struct data{
+    float* positions;
+    int* type;
+    int size;
+}data;
+
+
 //un chunk contient un tableau qui donne les types d'objets et leur emplacements sur la ligne
 // la vitesse en vigueur sur la ligne 
 // l'emplacement des powers-ups et pièces (indépendants de la vitesse pour l'instant)
 typedef struct chunk{
-    int* objects;
+    data *objects;
+    data *powerups;
     int velocity;
-    int* powerups;
 }chunk;
 
 //utilisé pour décrire la map 
 typedef struct map {
-    int* surfaces;
-    chunk** chunks;
+    int *surfaces;
+    chunk **chunks;
     coord player;
     int offset_chunk;
     int score;
 }map;
 
 //position les items au hasard
-void place_items(int* obstacles, int* powerups, int surface, int score);
+void place_items(data *obstacles, data* powerups, int surface, int score);
 
 //génère un chunk de manière purement aléatoire
 chunk* generate_chunk(int surface, int score);
