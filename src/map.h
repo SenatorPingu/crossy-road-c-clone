@@ -36,7 +36,7 @@ typedef struct map {
 }map;
 
 //position les items au hasard
-void place_items(data *obstacles, data* powerups, int surface, int score);
+void place_items(chunk *c, int surface, int score);
 
 //génère un chunk de manière purement aléatoire
 chunk* generate_chunk(int surface, int score);

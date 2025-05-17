@@ -12,7 +12,7 @@ void init_seed(){
 }
 
 chunk* chunk_start(bool first){
-    //allocation des objets
+    //allocation des données
     data *objects = malloc(sizeof(data));
     data *powerups = malloc(sizeof(data));
     chunk *c = malloc(sizeof(chunk));
@@ -20,7 +20,10 @@ chunk* chunk_start(bool first){
 
     //si c'est la première ligne, elle est remplie d'arbres
     if(first){
+        //allocation de la mémoire des objets
         objects->size = WIDTH;
+        objects->positions = malloc(objects->size*(sizeof(float)));
+        objects->types = malloc(objects->size*sizeof(int));
         float current_pos = 0;
         for(int i=0; i<objects->size; i++){
             objects->types[i] = 32;
@@ -45,82 +48,161 @@ chunk* chunk_start(bool first){
     return c;
 }
 
-//place les items selon qu'ils sont des obstacles ou des powerups, suivant surface
-void place_items(int* obstacles, int* powerups,int surface, int score){
-    //initialisation de la seed
+void place_items(chunk *c, int surface, int score) {
     init_seed();
-
-    //ouverture de la connexion à la db
     sqlite3* db = ouvrir_connection(DB_NAME);
 
-    //on place des obstacles (voiture, arbre, )
-    if(surface != RAILS){
-        for(int i=0; i<WIDTH; i++){
-            int place = rand()%100;
-            if(place<PROBA_OBSTACLES && i != FORBIDDEN_INDEX){
-                if(surface == LAWN){
-                    obstacles[i] = get_obstacle(db); 
-                }
-                if(surface == ROAD){
-                    obstacles[i] = get_vehicle(db);
-                }
-                if(surface == RIVER){
-                    obstacles[i] = get_trunk(db,score);
-                }
-            }
-        }
-    }else{ //on place des powerups
-        for(int i=0; i<WIDTH; i++){
-            int place = rand()%100;
-            if(place<PROBA_POWERUP){
-                if(surface == LAWN){
-                    if(obstacles[i] == 0){
-                        powerups[i] = 1;
-                    }
-                }else{
-                    powerups[i] = 1; //à remplacer par un rand()%<nombre d'objets> 
-                }
-            }
-        }
+    // Détermination du nombre d'objets selon la surface
+    switch (surface) {
+        case RAILS:
+            c->objects->size = 1;
+            break;
+        case LAWN:
+            c->objects->size = rand() % WIDTH;
+            break;
+        case RIVER:
+            c->objects->size = (c->velocity == 0) ? rand() % WIDTH : rand() % (WIDTH / LEN_LOGL3);
+            break;
+        case ROAD:
+            c->objects->size = rand() % (WIDTH / LEN_TRUCK);
+            break;
     }
 
-    //fermeture de la connexion
+    // Initialisation du placement
+    bool occupied[WIDTH] = { false };
+    int placed = 0;
+    int tries = 0;
+
+    while (placed < c->objects->size && tries < 1000) {
+        int id = -1;
+
+        // Choix du type d’objet selon la surface
+        switch (surface) {
+            case RAILS:
+                id = get_train(db); break;
+            case LAWN:
+                id = get_obstacle(db); break;
+            case RIVER:
+                id = (c->velocity == 0) ? get_nenuphar(db) : get_trunk(db,score); 
+                break;
+            case ROAD:
+                id = get_vehicle(db); break;
+        }
+
+        int len = len_movable(id);
+        int pos = rand() % (WIDTH - len + 1); // position entière
+        bool can_place = true;
+
+        // Vérifie s'il y a chevauchement
+        for (int j = pos; j < pos + len; j++) {
+            if (occupied[j]) {
+                can_place = false;
+                break;
+            }
+        }
+
+        // Si possible, on place
+        if (can_place) {
+            for (int j = pos; j < pos + len; j++) {
+                occupied[j] = true;
+            }
+
+            c->objects->positions[placed] = (float)pos; // cast en float ici
+            c->objects->types[placed] = id;
+            placed++;
+        }
+
+        tries++;
+    }
+
+    //Détermination du nombre de powerups dans la ligne
+    c->powerups->size = rand() % MAX_COIN_PER_CHUNK;
+
+    // Placement des powerups (coins)
+    int coins_placed = 0;
+    int tries = 0;
+
+    while (coins_placed < c->powerups->size && tries < 1000) {
+        int pos = 9 + rand() % (18 - 9); // entre 9 inclus et 18 exclu
+
+        bool can_place = true;
+
+        switch (surface) {
+            case RIVER: {
+                // Vérifie qu’il y a un tronc ou un nénuphar à cet endroit
+                can_place = false;
+                for (int i = 0; i < c->objects->size; i++) {
+                    int obj_pos = (int)c->objects->positions[i];
+                    int len = len_movable(c->objects->types[i]);
+                    if (pos >= obj_pos && pos < obj_pos + len) {
+                        can_place = true;
+                        break;
+                    }
+                }
+                break;
+            }
+
+            case LAWN: {
+                // Vérifie qu’il n’y a PAS d’objet à cet endroit
+                for (int i = 0; i < c->objects->size; i++) {
+                    if ((int)c->objects->positions[i] == pos) {
+                        can_place = false;
+                        break;
+                    }
+                }
+                break;
+            }
+
+            case ROAD:
+            case RAILS:
+                // Rien à vérifier, on peut poser librement
+                can_place = true;
+                break;
+        }
+
+        if (can_place) {
+            c->powerups->positions[coins_placed] = (float)pos;
+            coins_placed++;
+        }
+
+        tries++;
+    }
+
+    //fermeture de la connxion à la db
     fermer_connection(db);
 }
+
 
 //génère un chunk suivant une surface 
 chunk* generate_chunk(int surface, int score){
     //on alloue la mémoire pour les composantes du chunk
-    int* objects = calloc(WIDTH,sizeof(int));
-    int* powerups = calloc(WIDTH,sizeof(int));
+    data* objects = malloc(sizeof(data));
+    data* powerups = malloc(sizeof(data));
 
     //on alloue la mémoire pour le chunk
     chunk* c = malloc(sizeof(chunk));
 
-    //placement des items
-    place_items(objects,powerups,surface,score);
-
     //initialisation aléatoire
     init_seed();
+    
     //direction aléatoire de déplacement (vitesse négative ou positive)
     int sign = (rand()%2 == 0) ? -1 : 1;
-    //vitesse aléatoire entre 0 et 9
     
+    //vitesse aléatoire entre 0 et 9
     int velocity;
     if(surface == RAILS){
-        velocity = 9;
+        velocity = MAX_VELOCITY;
     }else if(surface == RIVER){
         //vitesse max plus faible si c'est une rivière
         velocity = sign*rand()%3;
     }else if(surface== LAWN){
         velocity = 0;
     }else{
-        velocity = sign*rand()%MAX_VELOCITY;
+        velocity = sign*rand()%5 + 1;
     }
-    //ajout dans le chunk
-    c->objects = objects;
-    c->powerups = powerups;
-    c->velocity = velocity;
+
+    //placement des items
+    place_items(c,surface,score);
     return c;
 }
 
@@ -181,7 +263,7 @@ map* init_map(){
 }
 
 //effectue un roulement de chunk sur la map
-void one_roll(map* m, int score) {
+void one_roll(map* m, int score){
     //génération d'une nouvelle surface
     int new_surface = rand()%4;
     //roulement des surfaces
@@ -220,7 +302,7 @@ int abs(int x){
     return -x;
 }
 
-void rotate_left(int* arr, int len, int n) {
+void rotate_left(int* arr, int len, int n){
     if (len <= 1) return;
 
     if (n == 0) return;
@@ -232,7 +314,7 @@ void rotate_left(int* arr, int len, int n) {
     free(temp);
 }
 
-void rotate_right(int* arr, int len, int n) {
+void rotate_right(int* arr, int len, int n){
     if (len <= 1) return;
 
     if (n == 0) return;
