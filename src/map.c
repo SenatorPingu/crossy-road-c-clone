@@ -68,6 +68,10 @@ void place_items(chunk *c, int surface, int score) {
             break;
     }
 
+    //allocation des positions et des types d'objets
+    c->objects->positions = malloc(c->objects->size*sizeof(float));
+    c->objects->types = malloc(c->objects->size*sizeof(int));
+
     // Initialisation du placement
     bool occupied[WIDTH] = { false };
     int placed = 0;
@@ -115,12 +119,14 @@ void place_items(chunk *c, int surface, int score) {
         tries++;
     }
 
-    //Détermination du nombre de powerups dans la ligne
+    //Détermination du nombre de powerups dans la ligne et allocations restantes
     c->powerups->size = rand() % MAX_COIN_PER_CHUNK;
+    c->powerups->positions = malloc(c->powerups->size*sizeof(float));
+    c->powerups->types = malloc(c->powerups->size*sizeof(int));
 
     // Placement des powerups (coins)
     int coins_placed = 0;
-    int tries = 0;
+    tries = 0;
 
     while (coins_placed < c->powerups->size && tries < 1000) {
         int pos = 9 + rand() % (18 - 9); // entre 9 inclus et 18 exclu
@@ -181,6 +187,8 @@ chunk* generate_chunk(int surface, int score){
 
     //on alloue la mémoire pour le chunk
     chunk* c = malloc(sizeof(chunk));
+    c->objects = objects;
+    c->powerups = powerups;
 
     //initialisation aléatoire
     init_seed();
@@ -200,6 +208,7 @@ chunk* generate_chunk(int surface, int score){
     }else{
         velocity = sign*rand()%5 + 1;
     }
+    c->velocity = velocity;
 
     //placement des items
     place_items(c,surface,score);
