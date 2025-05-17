@@ -2,6 +2,7 @@
 #include <stdlib.h>
 #include <printf.h>
 
+// Crée une nouvelle caméra
 camera *create_camera(vec3 *eye, vec3 *viewDir, vec3 *upVect, float camSpeed, float fov, float nearVisLim, float farVisLim) {
     camera *new_cam = (camera*) malloc(sizeof(camera));
     
@@ -17,6 +18,7 @@ camera *create_camera(vec3 *eye, vec3 *viewDir, vec3 *upVect, float camSpeed, fl
     return new_cam;
 }
 
+// Crée une caméra définie par défaut
 camera *create_default_cam(void) {
     vec3 eye = {0.0f, 0.0f, 0.0f};
     vec3 viewDir = {0.0f, 0.0f, -1.0f};
@@ -25,10 +27,12 @@ camera *create_default_cam(void) {
     return create_camera(&eye, &viewDir, &upVect, DEF_CAM_SPEED, DEF_FOV, DEF_NEAR_VISION_LIMIT, DEF_FAR_VISION_LIMIT); // Je peux utiliser & car je copie par la suite
 }
 
+// Libère la mémoire liée à une caméra
 void destroy_camera(camera *cam) {
     free(cam);
 }
 
+// Renvoie la matrice de visualisation de la caméra cam dans viewMatrixDest 
 void getViewMatrix(camera* cam, mat4 *viewMatrixDest) {
     vec3 eyePlusViewDir;
     glm_vec3_add(cam->cEye, cam->cViewDirection, eyePlusViewDir);
@@ -71,7 +75,7 @@ void mouseLook(camera* cam, int mouseX, int mouseY) {
     
     glm_normalize(cam->cViewDirection); // Normaliser le vecteur de direction.
 
-    // Store because this is now the old pos.
+    // Sauvegarde car maintenant l'actuelle est l'ancienne position
     glm_vec2_copy(currentCamPos, cam->oldMousePos);
 }
 

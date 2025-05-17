@@ -61,7 +61,7 @@ void InitializeProgram(App* app) {
     SDL_GL_SetAttribute(SDL_GL_DOUBLEBUFFER, 1);
     SDL_GL_SetAttribute(SDL_GL_DEPTH_SIZE, 24); // Fixé à 24 bits - A voir plus tard
 
-    // Initialisation des meshes
+    // Initialisation des meshes - à supprimer
     gMesh1 = create_mesh();
 
     // Fenêtrage
@@ -102,7 +102,6 @@ void InitializeProgram(App* app) {
     setProjectionMatrix(app->cam, app->aspectRatio);
 
     // Initialisation de la db
-    // initialiser_base_de_donnees_depuis_fichier("db/crossy_road.db");
     db = ouvrir_connection(DB_NAME);
 
     // Initialisation jeu
@@ -156,7 +155,7 @@ void MeshSpecification(Mesh3D *mesh) {
     glDisableVertexAttribArray(1);
 }
 
-void EspaceTuile(CrossyRoadGame *CRGame, int x, int y, int surface, int lawnColor, float scaleMult) {
+void SetTileSpec(CrossyRoadGame *CRGame, int x, int y, int surface, int lawnColor, float scaleMult) {
     int tileType;
 
     switch (surface) {
@@ -208,7 +207,7 @@ void EspaceTuile(CrossyRoadGame *CRGame, int x, int y, int surface, int lawnColo
     mesh_translate(CRGame->map3DTiles[y][x], ((float) x)*9.0f, 0.0f, ((float) y)*-9.0f);
 }
 
-void EspaceObjet(CrossyRoadGame *CRGame, int x, int y, float my_temp_mult) {
+void SetObjSpec(CrossyRoadGame *CRGame, int x, int y, float my_temp_mult) {
     int objType = CRGame->m->chunks[y]->objects[x];
     if (objType != 0) {
         loadObjDataIntoMesh(CRGame->allObjectsData, objType, CRGame->currentObjects[y][x]);
@@ -222,7 +221,7 @@ void EspaceObjet(CrossyRoadGame *CRGame, int x, int y, float my_temp_mult) {
     }
 }
 
-void EspacePowerup(CrossyRoadGame *CRGame, int x, int y, float my_temp_mult) {
+void SetPowerupSpec(CrossyRoadGame *CRGame, int x, int y, float my_temp_mult) {
     int pwupType = CRGame->m->chunks[y]->powerups[x];
     if (pwupType) { // On en a qu'un seul finalement donc bon...
         loadObjDataIntoMesh(CRGame->allObjectsData, 33, CRGame->powerupsObj[y][x]);
@@ -234,9 +233,7 @@ void EspacePowerup(CrossyRoadGame *CRGame, int x, int y, float my_temp_mult) {
 }
 
 void OneRollUpdate(CrossyRoadGame *CRGame) {
-    float my_temp_mult = 0.1f;
-    
-    // D'abord on libère la mémoire qui va être oubliée lors du roulement
+    //// D'abord on libère la mémoire qui va être oubliée lors du roulement
     for (int x = 0; x < WIDTH; x++) {
         destroy_mesh(CRGame->map3DTiles[0][x]);
         destroy_mesh(CRGame->currentObjects[0][x]);
@@ -247,7 +244,7 @@ void OneRollUpdate(CrossyRoadGame *CRGame) {
     free(CRGame->currentObjects[0]); 
     free(CRGame->powerupsObj[0]); 
 
-    // Ensuite ROULEMENT !
+    //// Ensuite ROULEMENT !
     for (int y = 0; y < LENGTH-1; y++) {
         CRGame->map3DTiles[y] = CRGame->map3DTiles[y+1];
         CRGame->currentObjects[y] = CRGame->currentObjects[y+1];
@@ -265,7 +262,7 @@ void OneRollUpdate(CrossyRoadGame *CRGame) {
         }
     }
 
-    // Maintenant, complétons avec une nouvelle ligne
+    //// Maintenant, complétons avec une nouvelle ligne
     CRGame->map3DTiles[LENGTH-1] = (Mesh3D**) malloc(WIDTH * sizeof(Mesh3D*));
     CRGame->currentObjects[LENGTH-1] = (Mesh3D**) malloc(WIDTH * sizeof(Mesh3D*));
     CRGame->powerupsObj[LENGTH-1] = (Mesh3D**) malloc(WIDTH * sizeof(Mesh3D*));
@@ -283,17 +280,18 @@ void OneRollUpdate(CrossyRoadGame *CRGame) {
         }
     }
 
+    // Remplissage de cette nouvelle ligne et mise en place pour envoi vers GPU
     for (int x = 0; x < WIDTH; x++) {
         CRGame->map3DTiles[LENGTH-1][x] = create_mesh();
-        EspaceTuile(CRGame, x, LENGTH-1, newSurface, lawnColor, my_temp_mult);
+        SetTileSpec(CRGame, x, LENGTH-1, newSurface, lawnColor, my_temp_mult);
         set_mesh_pipeline(CRGame->map3DTiles[LENGTH-1][x], gApp->graphicsPipelineShaderProgram);
 
         CRGame->currentObjects[LENGTH-1][x] = create_mesh();
-        EspaceObjet(CRGame, x, LENGTH-1, my_temp_mult);
+        SetObjSpec(CRGame, x, LENGTH-1, my_temp_mult);
         set_mesh_pipeline(CRGame->currentObjects[LENGTH-1][x], gApp->graphicsPipelineShaderProgram);
 
         CRGame->powerupsObj[LENGTH-1][x] = create_mesh();
-        EspacePowerup(CRGame, x, LENGTH-1, my_temp_mult);
+        SetPowerupSpec(CRGame, x, LENGTH-1, my_temp_mult);
         set_mesh_pipeline(CRGame->powerupsObj[LENGTH-1][x], gApp->graphicsPipelineShaderProgram);
     }
 }
@@ -332,8 +330,6 @@ void OneRollUpdate(CrossyRoadGame *CRGame) {
 //         mesh_translate(CRGame->currentObjects[y][x], 0.0f, 0.0f, 9.0f);
 //     }
 // }
-// Supprimer cette fonction et en faire un MoveObject équivalent à celui pour la map
-// Ne pas oublier de virer les doublons qui se trouveront dans le OneRollUpdate
 
 GLint FindUniformLocation(GLuint pipeline, const GLchar *name) {
     GLint location = glGetUniformLocation(pipeline, name);
@@ -490,7 +486,7 @@ void CR_Rendering(CrossyRoadGame *CRGame) {
 
     // Dessin du personnage (Le p'tit poulet)
     MeshDraw(CRGame->playerModel);
-    MeshDraw(gMesh1);
+    // MeshDraw(gMesh1);
 
     // Dessin des tuiles de la map, des objets et des powerups
     for (int y = 0; y < LENGTH; y++) {
@@ -555,13 +551,13 @@ int main(void) {
 
         for (int x = 0; x < WIDTH; x++) {
             // Espace Tuile
-            EspaceTuile(CRGame, x, y, surface, lawnColor, my_temp_mult);
+            SetTileSpec(CRGame, x, y, surface, lawnColor, my_temp_mult);
 
             // Espace Objet
-            EspaceObjet(CRGame, x, y, my_temp_mult);
+            SetObjSpec(CRGame, x, y, my_temp_mult);
 
             // Espace Powerup
-            EspacePowerup(CRGame, x, y, my_temp_mult);
+            SetPowerupSpec(CRGame, x, y, my_temp_mult);
         }
 
         if (surface == LAWN) {
