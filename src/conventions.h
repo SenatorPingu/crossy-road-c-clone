@@ -8,7 +8,7 @@
 #define WIDTH 27
 
 // largeur exploitable
-#define WIDTH_EXPLOITABLE 15
+#define WIDTH_EXPLOITABLE 9
 
 //probabilité d'apparition d'un obstacle
 #define PROBA_OBSTACLES 15
@@ -24,6 +24,9 @@
 
 //vitesse maximale possible
 #define MAX_VELOCITY 10
+
+//nombre de pièces max par lignes 
+#define MAX_COIN_PER_CHUNK 6
 
 //une constante qui dit qu'on est en présence de pelouse
 #define LAWN 0
