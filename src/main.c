@@ -25,6 +25,9 @@ sqlite3 *db;
 //const int WIDTH = 1280;  // 1280 - 640 -
 //const int HEIGHT = 720; //  720 - 480 -
 
+float my_temp_mult = 0.1f;
+vec3 yAxis = {0.0f, 1.0f, 0.0f};
+
 // Secondaire
 void openGL_info(void) {
     printf("Vendor : %s\n", glGetString(GL_VENDOR));
@@ -86,7 +89,7 @@ void InitializeProgram(App* app) {
     openGL_info(); // Temporaire
 
     // Initialisation de la caméra
-    vec3 camEye0 = {START.x, 2.0f, 0.0f};
+    vec3 camEye0 = {START.x-1.0f, 4.0f, 0.0f};
     vec3 camViewDir0 = {0.0f, -0.75f, -1.0f};
     vec3 camUpVect0 = {0.0f, 1.0f, 0.0f};
 
@@ -153,14 +156,7 @@ void MeshSpecification(Mesh3D *mesh) {
     glDisableVertexAttribArray(1);
 }
 
-void ResetMeshSpecification(Mesh3D *mesh) {
-    // Si on veut éviter des fuites de mémoire sur le GPU (ça existe purée...), il faut RESET!
-    glDeleteVertexArrays(1, &mesh->vertexArrayObject);
-    glDeleteBuffers(1, &mesh->vertexBufferObject);
-    glDeleteBuffers(1, &mesh->elementBufferObject);
-}
-
-void EspaceTuile(CrossyRoadGame *CRGame, int x, int y, int surface, int lawnColor) {
+void EspaceTuile(CrossyRoadGame *CRGame, int x, int y, int surface, int lawnColor, float scaleMult) {
     int tileType;
 
     switch (surface) {
@@ -190,7 +186,7 @@ void EspaceTuile(CrossyRoadGame *CRGame, int x, int y, int surface, int lawnColo
             tileType = 18;
             break;
         case RAILS:
-            if (x == (WIDTH/2)) {
+            if (x == (WIDTH/2 - 1)) {
                 tileType = 22;
             } else {
                 tileType = 20;
@@ -211,13 +207,49 @@ void EspaceTuile(CrossyRoadGame *CRGame, int x, int y, int surface, int lawnColo
 
     loadObjDataIntoMesh(CRGame->allObjectsData, tileType, CRGame->map3DTiles[y][x]);
     MeshSpecification(CRGame->map3DTiles[y][x]);
+
+    mesh_scale(CRGame->map3DTiles[y][x], scaleMult, scaleMult, scaleMult);
+    mesh_translate(CRGame->map3DTiles[y][x], ((float) x)*9.0f, 0.0f, ((float) y)*-9.0f);
+}
+
+void EspaceObjet(CrossyRoadGame *CRGame, int x, int y, float my_temp_mult) {
+    int objType = CRGame->m->chunks[y]->objects[x];
+    if (objType != 0) {
+        loadObjDataIntoMesh(CRGame->allObjectsData, objType, CRGame->currentObjects[y][x]);
+        MeshSpecification(CRGame->currentObjects[y][x]);
+        
+        mesh_scale(CRGame->currentObjects[y][x], my_temp_mult, my_temp_mult, my_temp_mult);
+        mesh_translate(CRGame->currentObjects[y][x], ((float) x)*9.0f, 0.0f, ((float) y)*-9.0f);
+        if (0 <= objType && objType < 10) {
+            mesh_rotate(CRGame->currentObjects[y][x], glm_rad(signOf(CRGame->m->chunks[y]->velocity)*90.0f), &yAxis);
+        }
+    }
+}
+
+void EspacePowerup(CrossyRoadGame *CRGame, int x, int y, float my_temp_mult) {
+    int pwupType = CRGame->m->chunks[y]->powerups[x];
+    if (pwupType) { // On en a qu'un seul finalement donc bon...
+        loadObjDataIntoMesh(CRGame->allObjectsData, 33, CRGame->powerupsObj[y][x]);
+        MeshSpecification(CRGame->powerupsObj[y][x]);
+        
+        mesh_scale(CRGame->powerupsObj[y][x], my_temp_mult, my_temp_mult, my_temp_mult);
+        mesh_translate(CRGame->powerupsObj[y][x], ((float) x)*9.0f, 2.0f, ((float) y)*-9.0f);
+    }
 }
 
 void OneRollUpdate(CrossyRoadGame *CRGame) {
+    float my_temp_mult = 0.1f;
+    
     // D'abord on libère la mémoire qui va être oubliée lors du roulement
     for (int x = 0; x < WIDTH; x++) {
-        ResetMeshSpecification(CRGame->map3DTiles[0][x]);
+        destroy_mesh(CRGame->map3DTiles[0][x]);
+        destroy_mesh(CRGame->currentObjects[0][x]);
+        destroy_mesh(CRGame->powerupsObj[0][x]);
     }
+    // Ne pas oublier les lignes en elles-mêmes (et oui...)
+    free(CRGame->map3DTiles[0]); 
+    free(CRGame->currentObjects[0]); 
+    free(CRGame->powerupsObj[0]); 
 
     // Ensuite ROULEMENT !
     for (int y = 0; y < LENGTH-1; y++) {
@@ -226,19 +258,28 @@ void OneRollUpdate(CrossyRoadGame *CRGame) {
         CRGame->powerupsObj[y] = CRGame->powerupsObj[y+1];
         for (int x = 0; x < WIDTH; x++) {
             mesh_translate(CRGame->map3DTiles[y][x], 0.0f, 0.0f, 9.0f);
+            mesh_translate(CRGame->currentObjects[y][x], 0.0f, 0.0f, 9.0f);
+            mesh_translate(CRGame->powerupsObj[y][x], 0.0f, 0.0f, 9.0f);
         }
     }
 
     // Maintenant, complétons avec une nouvelle ligne
-    for (int x = 0; x < WIDTH; x++) {
-        ResetMeshSpecification(CRGame->map3DTiles[LENGTH-1][x]);
-        
-        EspaceTuile(CRGame, x, LENGTH-1, CRGame->m->surfaces[0], 0);
+    CRGame->map3DTiles[LENGTH-1] = (Mesh3D**) malloc(WIDTH * sizeof(Mesh3D*));
+    CRGame->currentObjects[LENGTH-1] = (Mesh3D**) malloc(WIDTH * sizeof(Mesh3D*));
+    CRGame->powerupsObj[LENGTH-1] = (Mesh3D**) malloc(WIDTH * sizeof(Mesh3D*));
 
+    for (int x = 0; x < WIDTH; x++) {
+        CRGame->map3DTiles[LENGTH-1][x] = create_mesh();
+        EspaceTuile(CRGame, x, LENGTH-1, CRGame->m->surfaces[LENGTH-1], 0, my_temp_mult);
         set_mesh_pipeline(CRGame->map3DTiles[LENGTH-1][x], gApp->graphicsPipelineShaderProgram);
 
-        //set_mesh_pipeline(CRGame->currentObjects[0][x], gApp->graphicsPipelineShaderProgram);
-        //set_mesh_pipeline(CRGame->powerupsObj[0][x], gApp->graphicsPipelineShaderProgram);
+        CRGame->currentObjects[LENGTH-1][x] = create_mesh();
+        EspaceObjet(CRGame, x, LENGTH-1, my_temp_mult);
+        set_mesh_pipeline(CRGame->currentObjects[LENGTH-1][x], gApp->graphicsPipelineShaderProgram);
+
+        CRGame->powerupsObj[LENGTH-1][x] = create_mesh();
+        EspacePowerup(CRGame, x, LENGTH-1, my_temp_mult);
+        set_mesh_pipeline(CRGame->powerupsObj[LENGTH-1][x], gApp->graphicsPipelineShaderProgram);
     }
 }
 
@@ -408,11 +449,11 @@ void CR_Rendering(CrossyRoadGame *CRGame) {
         for (int x = 0; x < WIDTH; x++) {
             MeshDraw(CRGame->map3DTiles[y][x]);
 
-            if (CRGame->m->chunks[y]->objects[x] != 0) {
+            if (CRGame->currentObjects[y][x] != NULL) {
                 MeshDraw(CRGame->currentObjects[y][x]);
             }
 
-            if (CRGame->m->chunks[y]->powerups[x] != 0) {
+            if (CRGame->powerupsObj[y][x] != NULL) {
                 MeshDraw(CRGame->powerupsObj[y][x]);
             }
         }
@@ -448,9 +489,6 @@ int main(void) {
     InitializeProgram(gApp);
 
     /// VertexSpecification ///
-    float my_temp_mult = 0.1f;
-    vec3 yAxis = {0.0f, 1.0f, 0.0f};
-
     MeshSpecification(CRGame->playerModel);
     mesh_scale(CRGame->playerModel, my_temp_mult*0.5f, my_temp_mult*0.5f, my_temp_mult*0.5f);
     mesh_rotate(CRGame->playerModel, glm_rad(180.0f), &yAxis);
@@ -463,7 +501,6 @@ int main(void) {
     // mesh_rotate(gMesh1, glm_rad(90.0f), &yAxis);
     // mesh_translate(gMesh1, ((float) START.x)*9.0f, 3.0f, 10.0f*9.0f);
 
-    int objType;
     int pwupType;
     int lawnColor = 0;
     for (int y = 0; y < LENGTH; y++) {
@@ -471,35 +508,15 @@ int main(void) {
 
         for (int x = 0; x < WIDTH; x++) {
             // Espace Tuile
-            EspaceTuile(CRGame, x, y, surface, lawnColor);
-
-            mesh_scale(CRGame->map3DTiles[y][x], my_temp_mult, my_temp_mult, my_temp_mult);
-            mesh_translate(CRGame->map3DTiles[y][x], ((float) x)*9.0f, 0.0f, ((float) y)*-9.0f);
+            EspaceTuile(CRGame, x, y, surface, lawnColor, my_temp_mult);
             //
 
             // Espace Objet
-            objType = CRGame->m->chunks[y]->objects[x];
-            if (objType != 0) {
-                loadObjDataIntoMesh(CRGame->allObjectsData, objType, CRGame->currentObjects[y][x]);
-                MeshSpecification(CRGame->currentObjects[y][x]);
-                
-                mesh_scale(CRGame->currentObjects[y][x], my_temp_mult, my_temp_mult, my_temp_mult);
-                mesh_translate(CRGame->currentObjects[y][x], ((float) x)*9.0f, 0.0f, ((float) y)*-9.0f);
-                if (0 <= objType && objType < 10) {
-                    mesh_rotate(CRGame->currentObjects[y][x], glm_rad(signOf(CRGame->m->chunks[y]->velocity)*90.0f), &yAxis);
-                }
-            }
+            EspaceObjet(CRGame, x, y, my_temp_mult);
             //
 
             // Espace Powerup
-            pwupType = CRGame->m->chunks[y]->powerups[x];
-            if (pwupType) { // On en a qu'un seul finalement donc bon...
-                loadObjDataIntoMesh(CRGame->allObjectsData, 33, CRGame->powerupsObj[y][x]);
-                MeshSpecification(CRGame->powerupsObj[y][x]);
-                
-                mesh_scale(CRGame->powerupsObj[y][x], my_temp_mult, my_temp_mult, my_temp_mult);
-                mesh_translate(CRGame->powerupsObj[y][x], ((float) x)*9.0f, 2.0f, ((float) y)*-9.0f);
-            }
+            EspacePowerup(CRGame, x, y, my_temp_mult);            
             //
         }
 

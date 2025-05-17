@@ -60,8 +60,10 @@ Mesh3D *create_mesh(void) {
 }
 
 void mesh_specification_deletion(Mesh3D *mesh) {
-    glDeleteBuffers(1, &mesh->vertexBufferObject);
+    // Si on veut éviter des fuites de mémoire sur le GPU (ça existe purée...), il faut RESET!
     glDeleteVertexArrays(1, &mesh->vertexArrayObject);
+    glDeleteBuffers(1, &mesh->vertexBufferObject);
+    glDeleteBuffers(1, &mesh->elementBufferObject);
 }
 
 void destroy_mesh(Mesh3D *mesh) {
@@ -292,6 +294,7 @@ void destroy_CrossyRoadGame(CrossyRoadGame *CRGame) {
     // Libération de la liste des objets (Mesh3D) sur la map
     for (int y = 0; y < LENGTH; y++) {
         for (int x = 0; x < WIDTH; x++) {
+            printf("x : %d, y : %d\n", x, y);
             destroy_mesh(CRGame->currentObjects[y][x]);
         }
         free(CRGame->currentObjects[y]);
