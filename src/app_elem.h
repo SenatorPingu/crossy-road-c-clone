@@ -40,6 +40,7 @@ typedef struct _Mesh3D {
     GLuint elementBufferObject;
 
     // Information sur le mesh (Vertex, couleur, ...)
+    int id;
     int vertexCount;
     int faceCount;
     GLfloat *vertexProperties;

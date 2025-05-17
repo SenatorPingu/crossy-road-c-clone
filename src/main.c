@@ -258,7 +258,26 @@ void OneRollUpdate(CrossyRoadGame *CRGame) {
         CRGame->powerupsObj[y] = CRGame->powerupsObj[y+1];
         for (int x = 0; x < WIDTH; x++) {
             mesh_translate(CRGame->map3DTiles[y][x], 0.0f, 0.0f, 9.0f);
-            mesh_translate(CRGame->currentObjects[y][x], 0.0f, 0.0f, 9.0f);
+
+            // Si on a une voiture alors attention la translation ne se fait pas sur le même axe
+            int objId = CRGame->currentObjects[y][x]->id;
+            int signVeloc = signOf(CRGame->m->chunks[y]->velocity);
+            if (objId < 10) {
+                mesh_translate(CRGame->currentObjects[y][x], signVeloc*-9.0f, 0.0f, signVeloc*CRGame->m->chunks[y]->velocity*9.0f);
+                               
+                // mat4 mTm;
+                // glm_mat4_copy(CRGame->currentObjects[y][x]->mTransformMatrix, mTm);
+                // printf("x : %d, y : %d\n1 : %f %f %f %f\n2 : %f %f %f %f\n3 : %f %f %f %f\n4 : %f %f %f %f\n",
+                // x,y,
+                // mTm[0][0], mTm[0][1], mTm[0][2], mTm[0][3],
+                // mTm[1][0], mTm[1][1], mTm[1][2], mTm[1][3],
+                // mTm[2][0], mTm[2][1], mTm[2][2], mTm[2][3],
+                // mTm[3][0], mTm[3][1], mTm[3][2], mTm[3][3]);
+            } else if (22 < objId && objId < 26) {
+                mesh_translate(CRGame->currentObjects[y][x], CRGame->m->chunks[y]->velocity*9.0f, 0.0f, 9.0f);
+            } else {
+                mesh_translate(CRGame->currentObjects[y][x], 0.0f, 0.0f, 9.0f);
+            }
             mesh_translate(CRGame->powerupsObj[y][x], 0.0f, 0.0f, 9.0f);
         }
     }
@@ -501,7 +520,6 @@ int main(void) {
     // mesh_rotate(gMesh1, glm_rad(90.0f), &yAxis);
     // mesh_translate(gMesh1, ((float) START.x)*9.0f, 3.0f, 10.0f*9.0f);
 
-    int pwupType;
     int lawnColor = 0;
     for (int y = 0; y < LENGTH; y++) {
         int surface = CRGame->m->surfaces[y];
@@ -509,15 +527,12 @@ int main(void) {
         for (int x = 0; x < WIDTH; x++) {
             // Espace Tuile
             EspaceTuile(CRGame, x, y, surface, lawnColor, my_temp_mult);
-            //
 
             // Espace Objet
             EspaceObjet(CRGame, x, y, my_temp_mult);
-            //
 
             // Espace Powerup
-            EspacePowerup(CRGame, x, y, my_temp_mult);            
-            //
+            EspacePowerup(CRGame, x, y, my_temp_mult);
         }
 
         if (surface == LAWN) {
@@ -575,9 +590,10 @@ int main(void) {
                         move_objects(CRGame->m, 0);
                         OneRollUpdate(CRGame);
                         //mesh_translate(CRGame->playerModel, 0.0f, 0.0f, 9.0f*2.f); // CECI EST BIEN EVIDEMMENT TEMPORAIRE (et oui)
-                        printf("Pos %f %f %f\n ViewDir %f %f %f\n UpVect %f %f %f\n", gApp->cam->cEye[0], gApp->cam->cEye[1], gApp->cam->cEye[2],
+                        /*printf("Pos %f %f %f\n ViewDir %f %f %f\n UpVect %f %f %f\n", gApp->cam->cEye[0], gApp->cam->cEye[1], gApp->cam->cEye[2],
                                                                                     gApp->cam->cViewDirection[0], gApp->cam->cViewDirection[1], gApp->cam->cViewDirection[2],
                                                                                     gApp->cam->cUpVector[0], gApp->cam->cUpVector[1], gApp->cam->cUpVector[2]);
+                        */
                         break;
                     }
                     break;

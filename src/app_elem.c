@@ -43,6 +43,8 @@ void destroy_Application(App *app) {
 Mesh3D *create_mesh(void) {
     Mesh3D *new_mesh = (Mesh3D*) malloc(sizeof(Mesh3D));
 
+    new_mesh->id = -1; // No object inside yet
+
     new_mesh->vertexArrayObject = (GLuint) 0;
     new_mesh->vertexBufferObject = (GLuint) 0;
     new_mesh->elementBufferObject = (GLuint) 0;
@@ -204,6 +206,7 @@ ObjectData *loadObjectDataFromFile(int object_id, char *filename) {
 
 void loadObjDataIntoMesh(ObjectData** allObjData, int obj_id, Mesh3D *mesh) {
     ObjectData *selectedObjData = allObjData[obj_id];
+    mesh->id = selectedObjData->id;
     mesh->vertexCount = selectedObjData->vertexCount;
     mesh->vertexProperties = selectedObjData->vertexProperties;
     mesh->faceCount = selectedObjData->faceCount;
@@ -294,7 +297,6 @@ void destroy_CrossyRoadGame(CrossyRoadGame *CRGame) {
     // Libération de la liste des objets (Mesh3D) sur la map
     for (int y = 0; y < LENGTH; y++) {
         for (int x = 0; x < WIDTH; x++) {
-            printf("x : %d, y : %d\n", x, y);
             destroy_mesh(CRGame->currentObjects[y][x]);
         }
         free(CRGame->currentObjects[y]);
