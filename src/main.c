@@ -318,6 +318,8 @@ void OneRollUpdate(CrossyRoadGame *CRGame) {
 void MeshUpdate(Mesh3D* mesh) {
     // En prévision
 }
+// Supprimer cette fonction et en faire un MoveObject équivalent à celui pour la map
+// Ne pas oublier de virer les doublons qui se trouveront dans le OneRollUpdate
 
 GLint FindUniformLocation(GLuint pipeline, const GLchar *name) {
     GLint location = glGetUniformLocation(pipeline, name);
@@ -561,8 +563,8 @@ int main(void) {
 
     /// Boucle d'événement ///
     // Blocage de la souris
-    SDL_WarpMouseInWindow(gApp->window, gApp->scrWidth/2, gApp->scrHeight/2);
-    SDL_SetRelativeMouseMode(SDL_TRUE);
+    //SDL_WarpMouseInWindow(gApp->window, gApp->scrWidth/2, gApp->scrHeight/2);
+    //SDL_SetRelativeMouseMode(SDL_TRUE);
 
     int mouseX = gApp->scrWidth/2;
     int mouseY = gApp->scrHeight/2;
@@ -576,8 +578,8 @@ int main(void) {
                 gApp->running = 0;
                 break;
             case SDL_MOUSEMOTION:
-                mouseX += event.motion.xrel;
-                mouseY += event.motion.yrel;
+                //mouseX += event.motion.xrel;
+                //mouseY += event.motion.yrel;
                 mouseLook(gApp->cam, mouseX, mouseY);
                 break;
             case SDL_KEYDOWN:
