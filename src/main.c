@@ -264,17 +264,30 @@ void OneRollUpdate(CrossyRoadGame *CRGame) {
             int signVeloc = signOf(CRGame->m->chunks[y]->velocity);
             if (objId < 10) {
                 mesh_translate(CRGame->currentObjects[y][x], signVeloc*-9.0f, 0.0f, signVeloc*CRGame->m->chunks[y]->velocity*9.0f);
-                               
-                // mat4 mTm;
-                // glm_mat4_copy(CRGame->currentObjects[y][x]->mTransformMatrix, mTm);
-                // printf("x : %d, y : %d\n1 : %f %f %f %f\n2 : %f %f %f %f\n3 : %f %f %f %f\n4 : %f %f %f %f\n",
-                // x,y,
-                // mTm[0][0], mTm[0][1], mTm[0][2], mTm[0][3],
-                // mTm[1][0], mTm[1][1], mTm[1][2], mTm[1][3],
-                // mTm[2][0], mTm[2][1], mTm[2][2], mTm[2][3],
-                // mTm[3][0], mTm[3][1], mTm[3][2], mTm[3][3]);
+                
+                float coordCritique = CRGame->currentObjects[y][x]->mTransformMatrix[3][0];
+                if (signVeloc == 1) {
+                    if ((WIDTH-1) < coordCritique) {
+                        mesh_translate(CRGame->currentObjects[y][x], 0.0f, 0.0f, WIDTH*9.0f);
+                    }
+                } else {
+                    if (coordCritique < 0.0f) {
+                        mesh_translate(CRGame->currentObjects[y][x], 0.0f, 0.0f, WIDTH*-9.0f);
+                    }
+                }
             } else if (22 < objId && objId < 26) {
                 mesh_translate(CRGame->currentObjects[y][x], CRGame->m->chunks[y]->velocity*9.0f, 0.0f, 9.0f);
+
+                float coordCritique = CRGame->currentObjects[y][x]->mTransformMatrix[3][0];
+                if (signVeloc == 1) {
+                    if ((WIDTH-1) < coordCritique) {
+                        mesh_translate(CRGame->currentObjects[y][x], WIDTH*-9.0f, 0.0f, 0.0f);
+                    }
+                } else {
+                    if (coordCritique < 0.0f) {
+                        mesh_translate(CRGame->currentObjects[y][x], WIDTH*9.0f, 0.0f, 0.0f);
+                    }
+                }
             } else {
                 mesh_translate(CRGame->currentObjects[y][x], 0.0f, 0.0f, 9.0f);
             }
