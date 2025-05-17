@@ -197,10 +197,6 @@ void EspaceTuile(CrossyRoadGame *CRGame, int x, int y, int surface, int lawnColo
             break;
     }
 
-    if (surface != LAWN) {
-        lawnColor = 0;
-    }
-    
     if (x < (WIDTH-WIDTH_EXPLOITABLE)/2 || x >= WIDTH - ((WIDTH-WIDTH_EXPLOITABLE)/2)) {
         tileType++;
     }
@@ -259,38 +255,12 @@ void OneRollUpdate(CrossyRoadGame *CRGame) {
         for (int x = 0; x < WIDTH; x++) {
             mesh_translate(CRGame->map3DTiles[y][x], 0.0f, 0.0f, 9.0f);
 
-            // Si on a une voiture alors attention la translation ne se fait pas sur le même axe
-            int objId = CRGame->currentObjects[y][x]->id;
-            int signVeloc = signOf(CRGame->m->chunks[y]->velocity);
-            if (objId < 10) {
-                mesh_translate(CRGame->currentObjects[y][x], signVeloc*-9.0f, 0.0f, signVeloc*CRGame->m->chunks[y]->velocity*9.0f);
-                
-                float coordCritique = CRGame->currentObjects[y][x]->mTransformMatrix[3][0];
-                if (signVeloc == 1) {
-                    if ((WIDTH-1) < coordCritique) {
-                        mesh_translate(CRGame->currentObjects[y][x], 0.0f, 0.0f, WIDTH*9.0f);
-                    }
-                } else {
-                    if (coordCritique < 0.0f) {
-                        mesh_translate(CRGame->currentObjects[y][x], 0.0f, 0.0f, WIDTH*-9.0f);
-                    }
-                }
-            } else if (22 < objId && objId < 26) {
-                mesh_translate(CRGame->currentObjects[y][x], CRGame->m->chunks[y]->velocity*9.0f, 0.0f, 9.0f);
-
-                float coordCritique = CRGame->currentObjects[y][x]->mTransformMatrix[3][0];
-                if (signVeloc == 1) {
-                    if ((WIDTH-1) < coordCritique) {
-                        mesh_translate(CRGame->currentObjects[y][x], WIDTH*-9.0f, 0.0f, 0.0f);
-                    }
-                } else {
-                    if (coordCritique < 0.0f) {
-                        mesh_translate(CRGame->currentObjects[y][x], WIDTH*9.0f, 0.0f, 0.0f);
-                    }
-                }
+            if (CRGame->currentObjects[y][x]->id < 10) {
+                mesh_translate(CRGame->currentObjects[y][x], signOf(CRGame->m->chunks[y]->velocity)*-9.0f, 0.0f, 0.0f);
             } else {
                 mesh_translate(CRGame->currentObjects[y][x], 0.0f, 0.0f, 9.0f);
             }
+
             mesh_translate(CRGame->powerupsObj[y][x], 0.0f, 0.0f, 9.0f);
         }
     }
@@ -300,9 +270,22 @@ void OneRollUpdate(CrossyRoadGame *CRGame) {
     CRGame->currentObjects[LENGTH-1] = (Mesh3D**) malloc(WIDTH * sizeof(Mesh3D*));
     CRGame->powerupsObj[LENGTH-1] = (Mesh3D**) malloc(WIDTH * sizeof(Mesh3D*));
 
+    // Détermination du lawnColor
+    int lawnColor = 0;
+    int newSurface = CRGame->m->surfaces[LENGTH-1];
+    if (newSurface == LAWN) {
+        for (int y = 0; y < LENGTH-1; y++) {
+            if (CRGame->m->surfaces[y] == LAWN) {
+                lawnColor++;
+            } else {
+                lawnColor = 0;
+            }
+        }
+    }
+
     for (int x = 0; x < WIDTH; x++) {
         CRGame->map3DTiles[LENGTH-1][x] = create_mesh();
-        EspaceTuile(CRGame, x, LENGTH-1, CRGame->m->surfaces[LENGTH-1], 0, my_temp_mult);
+        EspaceTuile(CRGame, x, LENGTH-1, newSurface, lawnColor, my_temp_mult);
         set_mesh_pipeline(CRGame->map3DTiles[LENGTH-1][x], gApp->graphicsPipelineShaderProgram);
 
         CRGame->currentObjects[LENGTH-1][x] = create_mesh();
@@ -315,9 +298,40 @@ void OneRollUpdate(CrossyRoadGame *CRGame) {
     }
 }
 
-void MeshUpdate(Mesh3D* mesh) {
-    // En prévision
-}
+// void Move3DObj(CrossyRoadGame *CRGame) {
+//     // Si on a une voiture alors attention la translation ne se fait pas sur le même axe
+//     int objId = CRGame->currentObjects[y][x]->id;
+//     int signVeloc = signOf(CRGame->m->chunks[y]->velocity);
+//     if (objId < 10) {
+//         mesh_translate(CRGame->currentObjects[y][x], signVeloc*-9.0f, 0.0f, signVeloc*CRGame->m->chunks[y]->velocity*9.0f);
+        
+//         float coordCritique = CRGame->currentObjects[y][x]->mTransformMatrix[3][0];
+//         if (signVeloc == 1) {
+//             if ((WIDTH-1) < coordCritique) {
+//                 mesh_translate(CRGame->currentObjects[y][x], 0.0f, 0.0f, WIDTH*9.0f);
+//             }
+//         } else {
+//             if (coordCritique < 0.0f) {
+//                 mesh_translate(CRGame->currentObjects[y][x], 0.0f, 0.0f, WIDTH*-9.0f);
+//             }
+//         }
+//     } else if (22 < objId && objId < 26) {
+//         mesh_translate(CRGame->currentObjects[y][x], CRGame->m->chunks[y]->velocity*9.0f, 0.0f, 9.0f);
+
+//         float coordCritique = CRGame->currentObjects[y][x]->mTransformMatrix[3][0];
+//         if (signVeloc == 1) {
+//             if ((WIDTH-1) < coordCritique) {
+//                 mesh_translate(CRGame->currentObjects[y][x], WIDTH*-9.0f, 0.0f, 0.0f);
+//             }
+//         } else {
+//             if (coordCritique < 0.0f) {
+//                 mesh_translate(CRGame->currentObjects[y][x], WIDTH*9.0f, 0.0f, 0.0f);
+//             }
+//         }
+//     } else {
+//         mesh_translate(CRGame->currentObjects[y][x], 0.0f, 0.0f, 9.0f);
+//     }
+// }
 // Supprimer cette fonction et en faire un MoveObject équivalent à celui pour la map
 // Ne pas oublier de virer les doublons qui se trouveront dans le OneRollUpdate
 
@@ -552,6 +566,8 @@ int main(void) {
 
         if (surface == LAWN) {
             lawnColor++;
+        } else {
+            lawnColor = 0;
         }
     }
 
@@ -599,6 +615,8 @@ int main(void) {
                         break;
                     case SDLK_x:
                         gApp->running = 0;
+                        break;
+                    case SDLK_z:
                         break;
                     case SDLK_SPACE:
                         one_roll(CRGame->m, 0);
