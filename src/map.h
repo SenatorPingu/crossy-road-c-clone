@@ -2,9 +2,10 @@
 #include <time.h>
 #include <stdio.h>
 #include <stdbool.h>
+#include <math.h>
 #include "conventions.h"
 #include "data_base.h"
-
+#define _POSIX_C_SOURCE 199309L
 #ifndef MAP_H
 #define MAP_H
 
@@ -35,6 +36,10 @@ typedef struct map {
     int score;
 }map;
 
+
+//fonction pour avoir le temps actuel en seconde flottante
+float get_time(); 
+
 //position les items au hasard
 void place_items(chunk *c, int surface, int score);
 
@@ -54,16 +59,10 @@ map* init_map();
 void one_roll(map* m, int score);
 
 //déplace tous les objets sur un chunk
-void move_objects_chunk(chunk* c, int surface, int score);
+void move_objects_chunk(chunk* c, int surface, int score, float previous_frame);
 
 //déplace tous les objets mouvants de la map suivant leur vitesse (troncs, véhicules, train)
-void move_objects(map* m, int score);
-
-//affiche un chunk
-void print_chunk(chunk* c);
-
-//affiche la map en deux parties, la liste des lignes et les emplacements des objets
-void print_map(map* m);
+void move_objects(map* m, int score, float previous_frame);
 
 //libère la mémoire allouée pour un chunk
 void free_chunk(chunk* c);

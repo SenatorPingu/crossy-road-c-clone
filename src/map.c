@@ -3,6 +3,17 @@
 //flag pour l'initialisation unique de l'aléatoire
 bool random_initialized = false;
 
+//fonction pour récupérer le temps à la nanoseconde près
+#include <time.h>
+
+// Renvoie le temps écoulé en secondes depuis un point arbitraire (boot ou autre).
+float get_time() {
+    struct timespec ts;
+    clock_gettime(CLOCK_MONOTONIC, &ts);  // Temps monotone = ne recule jamais
+    return (float)ts.tv_sec + (float)ts.tv_nsec / 1e9f;
+}
+
+
 //fonction pour initialiser la seed une seule fois dans tout le programme
 void init_seed(){
     if(!random_initialized){
@@ -311,91 +322,34 @@ int abs(int x){
     return -x;
 }
 
-void rotate_left(int* arr, int len, int n){
-    if (len <= 1) return;
-
-    if (n == 0) return;
-
-    int* temp = malloc(n * sizeof(int));
-    for (int i = 0; i < n; i++) temp[i] = arr[i];
-    for (int i = 0; i < len - n; i++) arr[i] = arr[i + n];
-    for (int i = 0; i < n; i++) arr[len - n + i] = temp[i];
-    free(temp);
-}
-
-void rotate_right(int* arr, int len, int n){
-    if (len <= 1) return;
-
-    if (n == 0) return;
-
-    int* temp = malloc(n * sizeof(int));
-    for (int i = 0; i < n; i++) temp[i] = arr[len - n + i];
-    for (int i = len - 1; i >= n; i--) arr[i] = arr[i - n];
-    for (int i = 0; i < n; i++) arr[i] = temp[i];
-
-    free(temp);
-}
-
 //déplace les objets sur un chunk
-void move_objects_chunk(chunk *c, int surface, int score){
-    //initialisation aléatoire
-    init_seed();
+void move_objects_chunk(chunk *c, int surface, int score, float previous_frame){
+    float current_time = get_time();
+    float delta_time = current_time - previous_frame;
+    float delta_pos = delta_time * c->velocity;
 
-    //ouverture connexion db
-    sqlite3 *db = ouvrir_connection(DB_NAME);
+    for (int i = 0; i < c->objects->size; i++) {
+        float new_pos = c->objects->positions[i] + delta_pos;
 
-    int v = c->velocity;
-    //deplacement vers la droite
-    if(v>0){
-        rotate_right(c->objects,WIDTH,v);
-        //si on est sur une rivière les powerups se déplacent aussi
-        if(surface == RIVER){
-            rotate_right(c->powerups,WIDTH,v);
+        // Réduction modulo WIDTH pour cycler
+        if (new_pos >= WIDTH) {
+            new_pos = fmod(new_pos, WIDTH);
+        } else if (new_pos < 0) {
+            new_pos = fmod(new_pos + WIDTH, WIDTH); // gère le négatif
         }
-    }
-    //deplacement vers la gauche
-    else{
-        rotate_left(c->objects,WIDTH,abs(v));
 
-        //si on est sur une rivière les powerups se déplacent aussi
-        if(surface == RIVER){
-            rotate_left(c->powerups,WIDTH,abs(v));
-        }
+        c->objects->positions[i] = new_pos;
     }
-
-    //fermture connexion db
-    fermer_connection(db);
-    
 }
+
 
 //déplace les objets 
-void move_objects(map *m, int score){
+void move_objects(map *m, int score, float previous_frame){
     //on bouge les objets de chaque chunk
     for(int i=0; i<LENGTH; i++){
-        move_objects_chunk(m->chunks[i],m->surfaces[i],score);
+        move_objects_chunk(m->chunks[i],m->surfaces[i],score,previous_frame);
     }
 }
-
-//affiche un chunk
-void print_chunk(chunk* c){
-    printf("objects  : ");
-    print_array(c->objects,WIDTH);
-    printf("powerups : ");
-    print_array(c->powerups,WIDTH);
-    printf("velocity : %d\n", c->velocity);
-}
-
-//affiche la map
-void print_map(map* m){
-    printf("surfaces : ");
-    print_array(m->surfaces,LENGTH);
-    printf("player : {%d,%d}\n",m->player.x,m->player.y);
-    printf("chunks : \n");
-    for(int i=0; i<LENGTH; i++){
-        print_chunk(m->chunks[i]);
-    }
-}
-
 
 //libère un chunk
 void free_chunk(chunk* c){
