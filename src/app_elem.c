@@ -1,4 +1,5 @@
 #include "app_elem.h"
+#include "conventions.h"
 #include <stdlib.h>
 #include <string.h>
 
@@ -262,6 +263,9 @@ CrossyRoadGame* create_CrossyRoadGame(sqlite3 *db) {
         }
     }
     new_CRGame->powerupsObj = powerupsObj;
+
+    // Initialisation d'une partie --> A faire dans une fonction à part plus tard
+    new_CRGame->last_faced_direction = SUD;
 
     return new_CRGame;
 }

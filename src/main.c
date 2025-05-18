@@ -89,8 +89,8 @@ void InitializeProgram(App* app) {
     openGL_info(); // Temporaire
 
     // Initialisation de la caméra
-    vec3 camEye0 = {START.x-1.0f, 4.0f, 0.0f};
-    vec3 camViewDir0 = {0.0f, -0.75f, -1.0f};
+    vec3 camEye0 = {START.x+2.5f, 5.0f, 0.0f};
+    vec3 camViewDir0 = {-0.5f, -0.9f, -1.0f};
     vec3 camUpVect0 = {0.0f, 1.0f, 0.0f};
 
     vec3 camEye1 = {910.f, 661.f, 34.65f};
@@ -294,42 +294,45 @@ void OneRollUpdate(CrossyRoadGame *CRGame) {
         SetPowerupSpec(CRGame, x, LENGTH-1, my_temp_mult);
         set_mesh_pipeline(CRGame->powerupsObj[LENGTH-1][x], gApp->graphicsPipelineShaderProgram);
     }
+
+    // Finissons avec le déplacement du joueur avec la map
+    vec3 translPlayer = {0.0f, 0.0f, -9.0f*2.0f};
+    glm_vec3_rotate(translPlayer, glm_rad(CRGame->last_faced_direction*90.0f), yAxis);
+    mesh_translate(CRGame->playerModel, translPlayer[0], translPlayer[1], translPlayer[2]);
 }
 
-// void Move3DObj(CrossyRoadGame *CRGame) {
-//     // Si on a une voiture alors attention la translation ne se fait pas sur le même axe
-//     int objId = CRGame->currentObjects[y][x]->id;
-//     int signVeloc = signOf(CRGame->m->chunks[y]->velocity);
-//     if (objId < 10) {
-//         mesh_translate(CRGame->currentObjects[y][x], signVeloc*-9.0f, 0.0f, signVeloc*CRGame->m->chunks[y]->velocity*9.0f);
+void Move3DObj(CrossyRoadGame *CRGame, int x, int y, float dt) {
+    // Si on a une voiture alors attention la translation ne se fait pas sur le même axe
+    int objId = CRGame->currentObjects[y][x]->id;
+    int signVeloc = signOf(CRGame->m->chunks[y]->velocity);
+    if (objId < 10) {
+        mesh_translate(CRGame->currentObjects[y][x], 0.0f, 0.0f, signVeloc*CRGame->m->chunks[y]->velocity*9.0f*dt);
         
-//         float coordCritique = CRGame->currentObjects[y][x]->mTransformMatrix[3][0];
-//         if (signVeloc == 1) {
-//             if ((WIDTH-1) < coordCritique) {
-//                 mesh_translate(CRGame->currentObjects[y][x], 0.0f, 0.0f, WIDTH*9.0f);
-//             }
-//         } else {
-//             if (coordCritique < 0.0f) {
-//                 mesh_translate(CRGame->currentObjects[y][x], 0.0f, 0.0f, WIDTH*-9.0f);
-//             }
-//         }
-//     } else if (22 < objId && objId < 26) {
-//         mesh_translate(CRGame->currentObjects[y][x], CRGame->m->chunks[y]->velocity*9.0f, 0.0f, 9.0f);
+        float coordCritique = CRGame->currentObjects[y][x]->mTransformMatrix[3][0];
+        if (signVeloc == 1) {
+            if ((WIDTH-3) < coordCritique) {
+                mesh_translate(CRGame->currentObjects[y][x], 0.0f, 0.0f, WIDTH*-9.0f);
+            }
+        } else {
+            if (coordCritique < 0.0f) {
+                mesh_translate(CRGame->currentObjects[y][x], 0.0f, 0.0f, WIDTH*-9.0f);
+            }
+        }
+    } else if (22 < objId && objId < 26) {
+        mesh_translate(CRGame->currentObjects[y][x], CRGame->m->chunks[y]->velocity*9.0f*dt, 0.0f, 0.0f);
 
-//         float coordCritique = CRGame->currentObjects[y][x]->mTransformMatrix[3][0];
-//         if (signVeloc == 1) {
-//             if ((WIDTH-1) < coordCritique) {
-//                 mesh_translate(CRGame->currentObjects[y][x], WIDTH*-9.0f, 0.0f, 0.0f);
-//             }
-//         } else {
-//             if (coordCritique < 0.0f) {
-//                 mesh_translate(CRGame->currentObjects[y][x], WIDTH*9.0f, 0.0f, 0.0f);
-//             }
-//         }
-//     } else {
-//         mesh_translate(CRGame->currentObjects[y][x], 0.0f, 0.0f, 9.0f);
-//     }
-// }
+        float coordCritique = CRGame->currentObjects[y][x]->mTransformMatrix[3][0];
+        if (signVeloc == 1) {
+            if ((WIDTH-3) < coordCritique) {
+                mesh_translate(CRGame->currentObjects[y][x], WIDTH*-9.0f, 0.0f, 0.0f);
+            }
+        } else {
+            if (coordCritique < 0.0f) {
+                mesh_translate(CRGame->currentObjects[y][x], WIDTH*9.0f, 0.0f, 0.0f);
+            }
+        }
+    }
+}
 
 GLint FindUniformLocation(GLuint pipeline, const GLchar *name) {
     GLint location = glGetUniformLocation(pipeline, name);
@@ -524,9 +527,16 @@ void CleanUp(void) {
     SDL_Quit();
 }
 
+//// Player input ////
+void playerMove(CrossyRoadGame *CRGame, int dir) {
+    mesh_rotate(CRGame->playerModel, glm_rad((CRGame->last_faced_direction - dir)*90.f), &yAxis);
+    mesh_translate(CRGame->playerModel, 0.0f, 0.0f, 9.0f*2.f);
+    CRGame->last_faced_direction = dir;
+}
+
 //// Main ////
 int main(void) {
-    // Démarrage de l'application
+    /// Démarrage de l'application ///
     gApp = create_Application(1280, 720);
 
     /// Initialisation SDL, OpenGL et autres ///
@@ -536,8 +546,8 @@ int main(void) {
     MeshSpecification(CRGame->playerModel);
     mesh_scale(CRGame->playerModel, my_temp_mult*0.5f, my_temp_mult*0.5f, my_temp_mult*0.5f);
     mesh_rotate(CRGame->playerModel, glm_rad(180.0f), &yAxis);
-    mesh_translate(CRGame->playerModel, ((float) START.x)*-9.0f*2.f, 8.0f, ((float) START.y)*9.0f*2.f);
-    //mesh_scale(CRGame->playerModel, 0.01f, 1.0f, 1.0f);
+    mesh_translate(CRGame->playerModel, ((float) START.x)*-9.0f*2.f, 6.0f, ((float) START.y)*9.0f*2.f);
+    mesh_rotate(CRGame->playerModel, glm_rad(180.0f), &yAxis);
 
     // loadObjDataIntoMesh(CRGame->allObjectsData, 7, gMesh1);
     // MeshSpecification(gMesh1);
@@ -581,8 +591,11 @@ int main(void) {
     int mouseX = gApp->scrWidth/2;
     int mouseY = gApp->scrHeight/2;
 
+    Uint64 oldTime = SDL_GetTicks64();
+    Uint64 newTime;
+    float deltaTime;
     while (gApp->running) {
-        SDL_Event event; // Rentré dans la boucle pour éviter des memory leaks ? /!\ A vérifier...
+        SDL_Event event;
 
         if (SDL_PollEvent(&event)) {
             switch (event.type) {
@@ -613,12 +626,21 @@ int main(void) {
                         gApp->running = 0;
                         break;
                     case SDLK_z:
+                        playerMove(CRGame, NORD);
+                        break;
+                    case SDLK_q:
+                        playerMove(CRGame, OUEST);
+                        break;
+                    case SDLK_s:
+                        playerMove(CRGame, SUD);
+                        break;
+                    case SDLK_d:
+                        playerMove(CRGame, EST);
                         break;
                     case SDLK_SPACE:
                         one_roll(CRGame->m, 0);
                         move_objects(CRGame->m, 0);
                         OneRollUpdate(CRGame);
-                        //mesh_translate(CRGame->playerModel, 0.0f, 0.0f, 9.0f*2.f); // CECI EST BIEN EVIDEMMENT TEMPORAIRE (et oui)
                         /*printf("Pos %f %f %f\n ViewDir %f %f %f\n UpVect %f %f %f\n", gApp->cam->cEye[0], gApp->cam->cEye[1], gApp->cam->cEye[2],
                                                                                     gApp->cam->cViewDirection[0], gApp->cam->cViewDirection[1], gApp->cam->cViewDirection[2],
                                                                                     gApp->cam->cUpVector[0], gApp->cam->cUpVector[1], gApp->cam->cUpVector[2]);
@@ -635,6 +657,14 @@ int main(void) {
         }
 
         /// Action des mobs & gestion des interactions ///
+        newTime = SDL_GetTicks64();
+        deltaTime = (float) (newTime-oldTime)*1e-3;
+        for (int y = 0; y < LENGTH; y++) {
+            for (int x = 0; x < WIDTH; x++) {
+                Move3DObj(CRGame, x, y, deltaTime);
+            }
+        }
+        oldTime = newTime;
 
         /// Changement des états du jeu ///
 

@@ -95,6 +95,8 @@ typedef struct _CrossyRoadGame {
     Mesh3D ***currentObjects;
     Mesh3D ***powerupsObj;
 
+    // Propriétés Joueur
+    int last_faced_direction;
     // int game_over;
     // int score;
 } CrossyRoadGame;
