@@ -28,6 +28,11 @@ chunk* chunk_start(bool first){
     data *powerups = malloc(sizeof(data));
     chunk *c = malloc(sizeof(chunk));
 
+    // Initialisation sécurisée
+    objects->positions = NULL;
+    objects->types = NULL;
+    powerups->positions = NULL;
+    powerups->types = NULL;
 
     //si c'est la première ligne, elle est remplie d'arbres
     if(first){
@@ -43,15 +48,23 @@ chunk* chunk_start(bool first){
     }
     //sinon elle a un arbre sur les côtés
     else{
-        objects->size = 2;
+        objects->size = WIDTH;
+        objects->positions = malloc(objects->size * sizeof(float));
+        objects->types = malloc(objects->size * sizeof(int));
+        // Place trees at the sides, rest is empty
+        for (int i = 0; i < objects->size; i++) {
+            objects->types[i] = 0;
+            objects->positions[i] = 0;
+        }
         objects->types[0] = 32;
-        objects->types[1] = 32;
+        objects->types[WIDTH-1] = 32;
         objects->positions[0] = 9;
-        objects->positions[1] = 18;
+        objects->positions[WIDTH-1] = 18;
     }
 
     //on initialise les powerups
     powerups->size = 0;
+    // positions/types déjà NULL
 
     c->objects = objects;
     c->powerups = powerups;
@@ -213,7 +226,7 @@ chunk* generate_chunk(int surface, int score){
         velocity = MAX_VELOCITY;
     }else if(surface == RIVER){
         //vitesse max plus faible si c'est une rivière
-        velocity = sign*rand()%3;
+        velocity = sign*rand()%2 +1;
     }else if(surface== LAWN){
         velocity = 0;
     }else{
@@ -326,7 +339,7 @@ int abs(int x){
 void move_objects_chunk(chunk *c, int surface, int score, float previous_frame){
     float current_time = get_time();
     float delta_time = current_time - previous_frame;
-    float delta_pos = delta_time * c->velocity;
+    float delta_pos = delta_time * c->velocity * TICKS;
 
     for (int i = 0; i < c->objects->size; i++) {
         float new_pos = c->objects->positions[i] + delta_pos;
@@ -353,17 +366,18 @@ void move_objects(map *m, int score, float previous_frame){
 
 //libère un chunk
 void free_chunk(chunk* c){
-    
     //on libère les obstacles
-    free(c->objects->positions);
-    free(c->objects->types);
-    free(c->objects);
-    
+    if (c->objects) {
+        if (c->objects->positions) free(c->objects->positions);
+        if (c->objects->types) free(c->objects->types);
+        free(c->objects);
+    }
     //on libère les powerups
-    free(c->powerups->positions);
-    free(c->powerups->types);
-    free(c->powerups);
-
+    if (c->powerups) {
+        if (c->powerups->positions) free(c->powerups->positions);
+        if (c->powerups->types) free(c->powerups->types);
+        free(c->powerups);
+    }
     //et on libère le chunk
     free(c);
 }

@@ -33,19 +33,26 @@ int is_valid(map *gameMap, coord co, int ticks)
     }
     else if (co.x < (WIDTH - WIDTH_EXPLOITABLE) / 2 || co.x >= (WIDTH + WIDTH_EXPLOITABLE) / 2 || co.y < 0 || co.y >= LENGTH)
     {
-        return blocked;
+        return unknown;
     }
     else
     {
-        // On vérifie que la case en amont est libre pour la prediction
-        int objectpos = co.x - gameMap->chunks[co.y]->velocity * ticks;
-        if (objectpos < 0 || objectpos >= WIDTH)
+        int found_object = 0;
+        float offset = gameMap->chunks[(int)roundf(co.y)]->velocity * ticks;
+        if (gameMap->chunks[(int)roundf(co.y)]->objects && gameMap->chunks[(int)roundf(co.y)]->objects->size > 0)
         {
-            return unknown;
+            for (int i = 0; i < gameMap->chunks[(int)roundf(co.y)]->objects->size; i++)
+            {
+                if ((int)roundf((gameMap->chunks[(int)roundf(co.y)]->objects->positions[i]) + offset) == roundf(co.x)  && gameMap->chunks[(int)roundf(co.y)]->objects->types[i] != 0)
+                {
+                    found_object = 1;
+                    break;
+                }
+            }
         }
-        else if (gameMap->surfaces[co.y] == RIVER)
+        if (gameMap->surfaces[(int)roundf(co.y)] == RIVER)
         {
-            if (gameMap->chunks[co.y]->objects[objectpos] == 0)
+            if (!found_object)
             {
                 return deadly;
             }
@@ -54,9 +61,9 @@ int is_valid(map *gameMap, coord co, int ticks)
                 return pass;
             }
         }
-        else if (gameMap->surfaces[co.y] == ROAD)
+        else if (gameMap->surfaces[(int)roundf(co.y)] == ROAD)
         {
-            if (gameMap->chunks[co.y]->objects[objectpos] != 0)
+            if (found_object)
             {
                 return deadly;
             }
@@ -65,9 +72,9 @@ int is_valid(map *gameMap, coord co, int ticks)
                 return pass;
             }
         }
-        else if (gameMap->surfaces[co.y] == LAWN)
+        else if (gameMap->surfaces[(int)roundf(co.y)] == LAWN)
         {
-            if (gameMap->chunks[co.y]->objects[objectpos] != 0)
+            if (found_object)
             {
                 return blocked;
             }
@@ -76,9 +83,9 @@ int is_valid(map *gameMap, coord co, int ticks)
                 return pass;
             }
         }
-        else if (gameMap->surfaces[co.y] == RAILS)
+        else if (gameMap->surfaces[(int)roundf(co.y)] == RAILS)
         {
-            if (gameMap->chunks[co.y]->objects[objectpos] != 0)
+            if (found_object)
             {
                 return deadly;
             }
@@ -86,6 +93,10 @@ int is_valid(map *gameMap, coord co, int ticks)
             {
                 return pass;
             }
+        }
+        else
+        {
+            return unknown;
         }
     }
     return pass;
@@ -154,7 +165,21 @@ int score(map *gameMap, coord *co, int len)
     int score = gameMap->score + co[len - 1].y - gameMap->player.y;
     for (int i = 0; i < len; i++)
     {
-        score += gameMap->chunks[co[i].y]->powerups[co[i].x];
+        // Recherche d'un powerup à la position (co[i].x, co[i].y)
+        int powerup_value = 0;
+        data *powerups = gameMap->chunks[(int)co[i].y]->powerups;
+        if (powerups && powerups->size > 0)
+        {
+            for (int j = 0; j < powerups->size; j++)
+            {
+                if ((int)roundf(powerups->positions[j]) == (int)roundf(co[i].x) && powerups->types[j] != 0)
+                {
+                    powerup_value = powerups->types[j];
+                    break;
+                }
+            }
+        }
+        score += powerup_value;
     }
     return score;
 }
@@ -166,16 +191,16 @@ int play(map *gameMap, int direction)
     switch (direction)
     {
     case NORD:
-        next.y++;
+        next.y += 1;
         break;
     case SUD:
-        next.y--;
+        next.y -= 1;
         break;
     case EST:
-        next.x++;
+        next.x += 1;
         break;
     case OUEST:
-        next.x--;
+        next.x -= 1;
         break;
     default:
         return 0;
@@ -207,11 +232,26 @@ int play(map *gameMap, int direction)
     {
         // Déplacement normal
         gameMap->player = next;
-        if (gameMap->chunks[next.y]->objects[next.x] != 0)
+        // Gestion des powerups (nouvelle structure)
+        int found_powerup = 0;
+        int powerup_index = -1;
+        data *powerups = gameMap->chunks[(int)next.y]->powerups;
+        if (powerups && powerups->size > 0)
         {
-            // Si le joueur est sur un powerup, on l'ajoute au score
-            gameMap->score += gameMap->chunks[next.y]->powerups[next.x];
-            gameMap->chunks[next.y]->powerups[next.x] = 0;
+            for (int i = 0; i < powerups->size; i++)
+            {
+                if ((int)(powerups->positions[i]) == (int)next.x && powerups->types[i] != 0)
+                {
+                    found_powerup = 1;
+                    powerup_index = i;
+                    break;
+                }
+            }
+        }
+        if (found_powerup)
+        {
+            gameMap->score += powerups->types[powerup_index];
+            powerups->types[powerup_index] = 0;
         }
     }
     return 1; // Mouvement réussi
