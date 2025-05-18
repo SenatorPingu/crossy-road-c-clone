@@ -1,3 +1,6 @@
+#ifndef MAP_H
+#define MAP_H
+
 #include <stdlib.h>
 #include <time.h>
 #include <stdio.h>
@@ -6,71 +9,142 @@
 #include "conventions.h"
 #include "data_base.h"
 #define _POSIX_C_SOURCE 199309L
-#ifndef MAP_H
-#define MAP_H
 
+/**
+ * @brief Structure contenant les objets ou power-ups d'une ligne.
+ * 
+ * Chaque objet a une position flottante, un type, et le nombre total est stocké.
+ */
+typedef struct data {
+    float* positions;  ///< Positions des objets sur la ligne.
+    int* types;        ///< Types d’objets (véhicule, tronc, pièce, etc.).
+    int size;          ///< Nombre total d’objets/power-ups.
+} data;
 
-//données des objets utilisés : leur positions, leur type, et leur nombre
-typedef struct data{
-    float* positions;
-    int* types;
-    int size;
-}data;
+/**
+ * @brief Représente une ligne (chunk) de la map.
+ * 
+ * Contient les objets en mouvement, les power-ups indépendants, et une vitesse globale.
+ */
+typedef struct chunk {
+    data* objects;     ///< Objets en mouvement (troncs, voitures…).
+    data* powerups;    ///< Power-ups et pièces placés sur la ligne.
+    int velocity;      ///< Vitesse de déplacement des objets.
+} chunk;
 
-
-//un chunk contient un tableau qui donne les types d'objets et leur emplacements sur la ligne
-// la vitesse en vigueur sur la ligne 
-// l'emplacement des powers-ups et pièces (indépendants de la vitesse pour l'instant)
-typedef struct chunk{
-    data *objects;
-    data *powerups;
-    int velocity;
-}chunk;
-
-//utilisé pour décrire la map 
+/**
+ * @brief Structure globale représentant l’état complet de la map.
+ * 
+ * Contient les surfaces, les chunks visibles, la position du joueur, l’offset de scrolling et le score.
+ */
 typedef struct map {
-    int *surfaces;
-    chunk **chunks;
-    coord player;
-    int offset_chunk;
-    int score;
-}map;
+    int* surfaces;     ///< Types de surfaces des lignes (route, rivière…).
+    chunk** chunks;    ///< Tableau de pointeurs vers les chunks visibles.
+    coord player;      ///< Coordonnées du joueur.
+    int offset_chunk;  ///< Offset vertical utilisé pour le scroll.
+    int score;         ///< Score actuel du joueur.
+} map;
 
+/**
+ * @brief Donne le temps actuel en secondes depuis le début du programme.
+ * 
+ * Utilise clock_gettime avec CLOCK_MONOTONIC pour une mesure fiable.
+ * 
+ * @return Temps actuel en secondes (valeur flottante).
+ */
+float get_time();
 
-//fonction pour avoir le temps actuel en seconde flottante
-float get_time(); 
+/**
+ * @brief Place aléatoirement les objets et power-ups dans un chunk.
+ * 
+ * La génération dépend du type de surface et du score (pour la difficulté).
+ * 
+ * @param[out] c       Chunk à remplir.
+ * @param[in]  surface Type de surface concernée.
+ * @param[in]  score   Score du joueur.
+ */
+void place_items(chunk* c, int surface, int score);
 
-//position les items au hasard
-void place_items(chunk *c, int surface, int score);
-
-//génère un chunk de manière purement aléatoire
+/**
+ * @brief Génère un chunk aléatoire selon la surface et le score.
+ * 
+ * @param[in] surface  Type de surface.
+ * @param[in] score    Score actuel du joueur.
+ * @return Pointeur vers un chunk nouvellement alloué.
+ */
 chunk* generate_chunk(int surface, int score);
 
-//permet de créer les chunks de base pour commencer
-chunk** init_chunks(int *surface);
+/**
+ * @brief Initialise les chunks de départ de la map.
+ * 
+ * @param[in] surface  Tableau des types de surfaces.
+ * @return Tableau de chunks initialisé.
+ */
+chunk** init_chunks(int* surface);
 
-//permet d'initialiser les surfaces de la map
+/**
+ * @brief Initialise les types de surfaces utilisés dans la map.
+ * 
+ * @return Tableau de surfaces (type par ligne).
+ */
 int* init_surfaces();
 
-//permet d'initialiser la map au début de la partie
+/**
+ * @brief Initialise l’ensemble de la map (surfaces, chunks, joueur…).
+ * 
+ * @return Pointeur vers la structure map prête à l’emploi.
+ */
 map* init_map();
 
-//effectue le roulement d'un chunk sur la map
+/**
+ * @brief Fait défiler la map d’un cran et génère un nouveau chunk.
+ * 
+ * Appelé à chaque "avancement" du joueur ou boucle de jeu.
+ * 
+ * @param[in,out] m     Map à modifier.
+ * @param[in]     score Score actuel pour ajuster la difficulté.
+ */
 void one_roll(map* m, int score);
 
-//déplace tous les objets sur un chunk
+/**
+ * @brief Déplace les objets d’un chunk en fonction de leur vitesse.
+ * 
+ * @param[in,out] c              Chunk à mettre à jour.
+ * @param[in]     surface        Surface du chunk.
+ * @param[in]     score          Score du joueur.
+ * @param[in]     previous_frame Temps écoulé depuis la dernière frame (en secondes).
+ */
 void move_objects_chunk(chunk* c, int surface, int score, float previous_frame);
 
-//déplace tous les objets mouvants de la map suivant leur vitesse (troncs, véhicules, train)
+/**
+ * @brief Déplace les objets de toute la map (véhicules, troncs…).
+ * 
+ * @param[in,out] m              Map à mettre à jour.
+ * @param[in]     score          Score actuel du joueur.
+ * @param[in]     previous_frame Temps écoulé depuis la dernière frame.
+ */
 void move_objects(map* m, int score, float previous_frame);
 
-//libère la mémoire allouée pour un chunk
+/**
+ * @brief Libère la mémoire allouée à un chunk.
+ * 
+ * @param[in,out] c Chunk à désallouer.
+ */
 void free_chunk(chunk* c);
 
-//libère la mémoire allouée pour la map
-void free_map(map* m );
+/**
+ * @brief Libère toute la mémoire allouée à la map.
+ * 
+ * @param[in,out] m Map à désallouer.
+ */
+void free_map(map* m);
 
-//crée les chunk de la zone de départ avec un flag pour savoir premier ou suivants
+/**
+ * @brief Génère un chunk spécifique à la zone de départ.
+ * 
+ * @param[in] first Booléen pour savoir si c’est le tout premier chunk.
+ * @return Chunk de départ généré.
+ */
 chunk* chunk_start(bool first);
 
 #endif // MAP_H
