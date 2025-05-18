@@ -68,7 +68,7 @@ ia: src/ia_1.c $(SRCS_OBJS)
 # Nettoyage
 clean:
 	rm -f $(MAIN_OBJS) $(MAIN_TARGET) $(SRCS_OBJS) $(SRCS_TARGETS) $(TESTS_OBJS) $(TESTS_TARGETS)
-	rm -f terminal
+	rm -f terminal ia
 	rm -f *.exe
 	rm -f *.dSYM
 
