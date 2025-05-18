@@ -36,7 +36,3 @@ void afficher_base_de_donnees(const char* db_name);
 int count_objets(sqlite3 *db);
 int count_skins(sqlite3 *db);
 #endif
-
-
-
-
