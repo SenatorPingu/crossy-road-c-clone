@@ -443,8 +443,25 @@ char *get_fichier_son_objet(sqlite3 *db, const int objet_id, const int map_id) {
 
 
 //permet de récuperer la taille d'un objet(type voiture etc ...)
-int len(const int id){
-    return 0;
+int len_movable(const int id){
+    if(id<5 || id == 8 || id == 9){
+        return LEN_CAR;
+    }
+    else if(id == 5 || id == 6){
+        return LEN_TRUCK;
+    }
+    else if(id == 20){
+        return LEN_LOGL1;
+    }
+    else if(id == 19){
+        return LEN_LOGL2;
+    }
+    else if(id == 18){
+        return LEN_LOGL3;
+    }
+    else{
+        return -1;
+    }
 }
 
 void afficher_base_de_donnees(const char* db_name) {

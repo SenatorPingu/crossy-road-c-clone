@@ -106,7 +106,7 @@ UPDATE sqlite_sequence SET seq = 34 WHERE name = 'objets';
 
 -- Ajout de la map par défaut
 INSERT OR IGNORE INTO maps (id, nom, fichier) VALUES
-(0, 'default', '../3D_Assets/AllTiles.gox');
+(0, 'default', '3D_Assets/AllTiles.gox');
 UPDATE sqlite_sequence SET seq = 0 WHERE name = 'maps';
 --ajout des objets de la map
 INSERT OR IGNORE INTO map_objets (map_id, objet_id, fichier) VALUES

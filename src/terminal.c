@@ -33,12 +33,14 @@ int main()
     map *m = init_map();
     int game_over = 0;
     int score = 0;
+    float time = get_time();
 
     // Boucle principale du jeu
     while (!game_over)
     {
         // Déplacement automatique des objets à chaque tick
-        move_objects(m, score);
+        move_objects(m, score, time);
+        time = get_time();
 
         clear(); // Rafraîchir l'affichage
 
@@ -52,7 +54,7 @@ int main()
         mvprintw(LENGTH + 4, 2, "@:Joueur  #,¤,O,X:Obstacle  *:Powerup  .:Pelouse  =:Route  ~:Riviere  H:Rails");
 
         // Affichage du type de case sous le joueur
-        int surface = m->surfaces[m->player.y];
+        int surface = m->surfaces[(int)ceilf(m->player.y)];
         char *type_case = "";
         switch (surface)
         {
@@ -98,11 +100,13 @@ int main()
             if (res == -1)
             {
                 mvprintw(LENGTH + 3, 2, "Vous etes mort ! Appuyez sur une touche pour quitter.");
+                getch();
                 refresh();
             }
             else if (res == 0)
             {
                 mvprintw(LENGTH + 3, 2, "Deplacement impossible ! Appuyez sur une touche pour continuer.");
+                getch();
                 refresh();
             }
             if (res >= 0)
