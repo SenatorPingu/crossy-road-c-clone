@@ -210,16 +210,24 @@ void SetTileSpec(CrossyRoadGame *CRGame, int x, int y, int surface, int lawnColo
 void SetObjSpec(CrossyRoadGame *CRGame, int y, float my_temp_mult) {
     for (int i = 0; i < CRGame->m->chunks[y]->objects->size; i++) {
         int objType = CRGame->m->chunks[y]->objects->types[i];
-        if (objType != 0) {
+        // printf("OBJ | Type: %d | i: %d, y: %d, x: %f\n", objType, i, y, CRGame->m->chunks[y]->objects->positions[i]);
+        if (objType >= 0) {
             loadObjDataIntoMesh(CRGame->allObjectsData, objType, CRGame->currentObjects[y][i]);
             MeshSpecification(CRGame->currentObjects[y][i]);
             
             mesh_scale(CRGame->currentObjects[y][i], my_temp_mult, my_temp_mult, my_temp_mult);
             mesh_translate(CRGame->currentObjects[y][i], CRGame->m->chunks[y]->objects->positions[i]*9.0f, 0.0f, ((float) y)*-9.0f);
+            
+            // Offset supplémentaire pour centrer le train
+            if (objType == 7) {
+                mesh_translate(CRGame->currentObjects[y][i], 0.0f, 0.0f, -0.5f);
+            }
+
+            // Rotation et offset pour véhicules hors train
             if (0 <= objType && objType < 10) {
                 int signOfVeloc = signOf(CRGame->m->chunks[y]->velocity);
                 mesh_rotate(CRGame->currentObjects[y][i], glm_rad(signOfVeloc*90.0f), &yAxis);
-                mesh_translate(CRGame->currentObjects[y][i], signOfVeloc*(CRGame->m->chunks[y]->objects->positions[i])*(len_movable(objType)/2.0f), 0.0f, 0.0f);
+                mesh_translate(CRGame->currentObjects[y][i], 0.0f, 0.0f, -signOfVeloc*(CRGame->m->chunks[y]->objects->positions[i])*(len_movable(objType)/2.0f));
             }
         }
     }
@@ -228,13 +236,14 @@ void SetObjSpec(CrossyRoadGame *CRGame, int y, float my_temp_mult) {
 void SetPowerupSpec(CrossyRoadGame *CRGame, int y, float my_temp_mult) {
     for (int i = 0; i < CRGame->m->chunks[y]->powerups->size; i++) {
         int pwupType = CRGame->m->chunks[y]->powerups->types[i];
-        if (pwupType) { // On en a qu'un seul finalement donc bon...
+        // printf("PWUP | Type: %d | i: %d, y: %d, x: %f\n", pwupType, i, y, CRGame->m->chunks[y]->powerups->positions[i]);
+        if (pwupType >= 0) { // On en a qu'un seul finalement donc bon...
             loadObjDataIntoMesh(CRGame->allObjectsData, 33, CRGame->powerupsObj[y][i]);
             MeshSpecification(CRGame->powerupsObj[y][i]);
             
             mesh_scale(CRGame->powerupsObj[y][i], my_temp_mult, my_temp_mult, my_temp_mult);
-            // +3.0f pour x car offset avec origine
-            mesh_translate(CRGame->powerupsObj[y][i], (CRGame->m->chunks[y]->powerups->positions[i]+3.0f)*9.0f, 2.0f, ((float) y)*-9.0f);
+            // +3.5f pour x car offset avec origine - A MODIFIER!!!
+            mesh_translate(CRGame->powerupsObj[y][i], (CRGame->m->chunks[y]->powerups->positions[i])*9.0f+3.5f, 2.0f, ((float) y)*-9.0f);
 
             // Translation verticale additionnelle en fonction du type de sol (car différentes hauteurs)
             int surface = CRGame->m->surfaces[y];
@@ -264,14 +273,18 @@ void OneRollUpdate(CrossyRoadGame *CRGame) {
         CRGame->powerupsObj[y] = CRGame->powerupsObj[y+1];
         for (int x = 0; x < WIDTH; x++) {
             mesh_translate(CRGame->map3DTiles[y][x], 0.0f, 0.0f, 9.0f);
+        }
 
-            if (CRGame->currentObjects[y][x]->id < 10) {
-                mesh_translate(CRGame->currentObjects[y][x], signOf(CRGame->m->chunks[y]->velocity)*-9.0f, 0.0f, 0.0f);
+        for (int i = 0; i < CRGame->m->chunks[y]->objects->size; i++) {
+             if (CRGame->currentObjects[y][i]->id < 10) {
+                mesh_translate(CRGame->currentObjects[y][i], signOf(CRGame->m->chunks[y]->velocity)*-9.0f, 0.0f, 0.0f);
             } else {
-                mesh_translate(CRGame->currentObjects[y][x], 0.0f, 0.0f, 9.0f);
+                mesh_translate(CRGame->currentObjects[y][i], 0.0f, 0.0f, 9.0f);
             }
+        }
 
-            mesh_translate(CRGame->powerupsObj[y][x], 0.0f, 0.0f, 9.0f);
+        for (int i = 0; i < CRGame->m->chunks[y]->powerups->size; i++) {
+            mesh_translate(CRGame->powerupsObj[y][i], 0.0f, 0.0f, 9.0f);
         }
     }
 
@@ -299,13 +312,19 @@ void OneRollUpdate(CrossyRoadGame *CRGame) {
         SetTileSpec(CRGame, x, LENGTH-1, newSurface, lawnColor, my_temp_mult);
         set_mesh_pipeline(CRGame->map3DTiles[LENGTH-1][x], gApp->graphicsPipelineShaderProgram);
 
-        // CRGame->currentObjects[LENGTH-1][x] = create_mesh();
-        // SetObjSpec(CRGame, x, LENGTH-1, my_temp_mult);
-        // set_mesh_pipeline(CRGame->currentObjects[LENGTH-1][x], gApp->graphicsPipelineShaderProgram);
+        CRGame->currentObjects[LENGTH-1][x] = create_mesh();
+        
+        CRGame->powerupsObj[LENGTH-1][x] = create_mesh();
+    }
 
-        // CRGame->powerupsObj[LENGTH-1][x] = create_mesh();
-        // SetPowerupSpec(CRGame, x, LENGTH-1, my_temp_mult);
-        // set_mesh_pipeline(CRGame->powerupsObj[LENGTH-1][x], gApp->graphicsPipelineShaderProgram);
+    SetObjSpec(CRGame, LENGTH-1, my_temp_mult);
+    for (int i = 0; i < CRGame->m->chunks[LENGTH-1]->objects->size; i++) {
+        set_mesh_pipeline(CRGame->currentObjects[LENGTH-1][i], gApp->graphicsPipelineShaderProgram);
+    }
+
+    SetPowerupSpec(CRGame, LENGTH-1, my_temp_mult);
+    for (int i = 0; i < CRGame->m->chunks[LENGTH-1]->powerups->size; i++) {
+        set_mesh_pipeline(CRGame->powerupsObj[LENGTH-1][i], gApp->graphicsPipelineShaderProgram);
     }
 
     // Finissons avec le déplacement du joueur avec la map
@@ -314,34 +333,32 @@ void OneRollUpdate(CrossyRoadGame *CRGame) {
     mesh_translate(CRGame->playerModel, translPlayer[0], translPlayer[1], translPlayer[2]);
 }
 
-void Move3DObj(CrossyRoadGame *CRGame, int x, int y, float dt) {
-    // Si on a une voiture alors attention la translation ne se fait pas sur le même axe
-    int objId = CRGame->currentObjects[y][x]->id;
-    int signVeloc = signOf(CRGame->m->chunks[y]->velocity);
-    if (objId < 10) {
-        mesh_translate(CRGame->currentObjects[y][x], 0.0f, 0.0f, signVeloc*CRGame->m->chunks[y]->velocity*9.0f*dt);
-        
-        float coordCritique = CRGame->currentObjects[y][x]->mTransformMatrix[3][0];
-        if (signVeloc == 1) {
-            if ((WIDTH-3) < coordCritique) {
-                mesh_translate(CRGame->currentObjects[y][x], 0.0f, 0.0f, WIDTH*-9.0f);
-            }
-        } else {
-            if (coordCritique < 0.0f) {
-                mesh_translate(CRGame->currentObjects[y][x], 0.0f, 0.0f, WIDTH*-9.0f);
-            }
-        }
-    } else if (22 < objId && objId < 26) {
-        mesh_translate(CRGame->currentObjects[y][x], CRGame->m->chunks[y]->velocity*9.0f*dt, 0.0f, 0.0f);
+void Update3DObj(CrossyRoadGame *CRGame) {
+    int objId, signOfVeloc;
 
-        float coordCritique = CRGame->currentObjects[y][x]->mTransformMatrix[3][0];
-        if (signVeloc == 1) {
-            if ((WIDTH-3) < coordCritique) {
-                mesh_translate(CRGame->currentObjects[y][x], WIDTH*-9.0f, 0.0f, 0.0f);
+    for (int y = 0; y < LENGTH; y++) {
+        // Si on a une voiture alors attention la translation ne se fait pas sur le même axe
+        signOfVeloc = signOf(CRGame->m->chunks[y]->velocity);
+        for (int i = 0; i < CRGame->m->chunks[y]->objects->size; i++) {
+            objId = CRGame->currentObjects[y][i]->id;
+
+            // Réinitialisation des transformations du modèle
+            glm_mat4_identity(CRGame->currentObjects[y][i]->mTransformMatrix);
+
+            // Il est l'heure de replacer l'objet
+            
+            mesh_scale(CRGame->currentObjects[y][i], my_temp_mult, my_temp_mult, my_temp_mult);
+            mesh_translate(CRGame->currentObjects[y][i], CRGame->m->chunks[y]->objects->positions[i]*9.0f, 0.0f, ((float) y)*-9.0f);
+            
+            // Offset supplémentaire pour centrer le train
+            if (objId == 7) {
+                mesh_translate(CRGame->currentObjects[y][i], 0.0f, 0.0f, -0.5f);
             }
-        } else {
-            if (coordCritique < 0.0f) {
-                mesh_translate(CRGame->currentObjects[y][x], WIDTH*9.0f, 0.0f, 0.0f);
+
+            // Rotation et offset pour véhicules hors train
+            if (0 <= objId && objId < 10) {
+                mesh_rotate(CRGame->currentObjects[y][i], glm_rad(signOfVeloc*90.0f), &yAxis);
+                mesh_translate(CRGame->currentObjects[y][i], 0.0f, 0.0f, -signOfVeloc*(CRGame->m->chunks[y]->objects->positions[i])*(len_movable(objId)/2.0f));
             }
         }
     }
@@ -359,6 +376,11 @@ GLint FindUniformLocation(GLuint pipeline, const GLchar *name) {
 void MeshDraw(Mesh3D *mesh) {
     // Protection anti-NULL
     if (mesh == NULL) {
+        return;
+    }
+    
+    // Protection anti-vide de données
+    if (mesh->id == -1) {
         return;
     }
 
@@ -508,13 +530,17 @@ void CR_Rendering(CrossyRoadGame *CRGame) {
     for (int y = 0; y < LENGTH; y++) {
         for (int x = 0; x < WIDTH; x++) {
             MeshDraw(CRGame->map3DTiles[y][x]);
+        }
 
-            if (CRGame->currentObjects[y][x] != NULL) {
-                MeshDraw(CRGame->currentObjects[y][x]);
+        for (int i = 0; i < CRGame->m->chunks[y]->objects->size; i++) {
+            if (CRGame->currentObjects[y][i] != NULL) {
+                MeshDraw(CRGame->currentObjects[y][i]);
             }
+        }
 
-            if (CRGame->powerupsObj[y][x] != NULL) {
-                MeshDraw(CRGame->powerupsObj[y][x]);
+        for (int i = 0; i < CRGame->m->chunks[y]->powerups->size; i++) {
+            if (CRGame->powerupsObj[y][i] != NULL) {
+                MeshDraw(CRGame->powerupsObj[y][i]);
             }
         }
     }
@@ -598,15 +624,13 @@ int main(void) {
 
     /// Boucle d'événement ///
     // Blocage de la souris
-    SDL_WarpMouseInWindow(gApp->window, gApp->scrWidth/2, gApp->scrHeight/2);
-    SDL_SetRelativeMouseMode(SDL_TRUE);
+    // SDL_WarpMouseInWindow(gApp->window, gApp->scrWidth/2, gApp->scrHeight/2);
+    // SDL_SetRelativeMouseMode(SDL_TRUE);
 
     int mouseX = gApp->scrWidth/2;
     int mouseY = gApp->scrHeight/2;
 
-    Uint64 oldTime = SDL_GetTicks64();
-    Uint64 newTime;
-    float deltaTime;
+    float time = get_time();
     while (gApp->running) {
         SDL_Event event;
 
@@ -616,8 +640,8 @@ int main(void) {
                 gApp->running = 0;
                 break;
             case SDL_MOUSEMOTION:
-                mouseX += event.motion.xrel;
-                mouseY += event.motion.yrel;
+                // mouseX += event.motion.xrel;
+                // mouseY += event.motion.yrel;
                 mouseLook(gApp->cam, mouseX, mouseY);
                 break;
             case SDL_KEYDOWN:
@@ -670,16 +694,12 @@ int main(void) {
         }
 
         /// Action des mobs & gestion des interactions ///
-        // newTime = SDL_GetTicks64();
-        // deltaTime = (float) (newTime-oldTime)*1e-3;
-        // for (int y = 0; y < LENGTH; y++) {
-        //     for (int x = 0; x < WIDTH; x++) {
-        //         Move3DObj(CRGame, x, y, deltaTime);
-        //     }
-        // }
-        // oldTime = newTime;
+        move_objects(CRGame->m, CRGame->score, time);
+        time = get_time();
+        Update3DObj(CRGame);
 
         /// Changement des états du jeu ///
+        printf("x: %f, y: %f, z: %f\n", CRGame->playerModel->mTransformMatrix[3][0], CRGame->playerModel->mTransformMatrix[3][1], CRGame->playerModel->mTransformMatrix[3][2]);
 
         /// Rendu graphique ///
         CR_Rendering(CRGame);

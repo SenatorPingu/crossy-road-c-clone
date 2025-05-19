@@ -153,7 +153,7 @@ void place_items(chunk *c, int surface, int score) {
     tries = 0;
 
     while (coins_placed < c->powerups->size && tries < 1000) {
-        int pos = 9 + rand() % (18 - 9); // entre 9 inclus et 18 exclu
+        int pos = (WIDTH_EXPLOITABLE-1) + rand() % WIDTH_EXPLOITABLE; // entre 9 inclus et 18 exclu
 
         bool can_place = true;
 
