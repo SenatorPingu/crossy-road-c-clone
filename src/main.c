@@ -207,28 +207,41 @@ void SetTileSpec(CrossyRoadGame *CRGame, int x, int y, int surface, int lawnColo
     mesh_translate(CRGame->map3DTiles[y][x], ((float) x)*9.0f, 0.0f, ((float) y)*-9.0f);
 }
 
-void SetObjSpec(CrossyRoadGame *CRGame, int x, int y, float my_temp_mult) {
-    int objType = CRGame->m->chunks[y]->objects[x];
-    if (objType != 0) {
-        loadObjDataIntoMesh(CRGame->allObjectsData, objType, CRGame->currentObjects[y][x]);
-        MeshSpecification(CRGame->currentObjects[y][x]);
-        
-        mesh_scale(CRGame->currentObjects[y][x], my_temp_mult, my_temp_mult, my_temp_mult);
-        mesh_translate(CRGame->currentObjects[y][x], ((float) x)*9.0f, 0.0f, ((float) y)*-9.0f);
-        if (0 <= objType && objType < 10) {
-            mesh_rotate(CRGame->currentObjects[y][x], glm_rad(signOf(CRGame->m->chunks[y]->velocity)*90.0f), &yAxis);
+void SetObjSpec(CrossyRoadGame *CRGame, int y, float my_temp_mult) {
+    for (int i = 0; i < CRGame->m->chunks[y]->objects->size; i++) {
+        int objType = CRGame->m->chunks[y]->objects->types[i];
+        if (objType != 0) {
+            loadObjDataIntoMesh(CRGame->allObjectsData, objType, CRGame->currentObjects[y][i]);
+            MeshSpecification(CRGame->currentObjects[y][i]);
+            
+            mesh_scale(CRGame->currentObjects[y][i], my_temp_mult, my_temp_mult, my_temp_mult);
+            mesh_translate(CRGame->currentObjects[y][i], CRGame->m->chunks[y]->objects->positions[i]*9.0f, 0.0f, ((float) y)*-9.0f);
+            if (0 <= objType && objType < 10) {
+                int signOfVeloc = signOf(CRGame->m->chunks[y]->velocity);
+                mesh_rotate(CRGame->currentObjects[y][i], glm_rad(signOfVeloc*90.0f), &yAxis);
+                mesh_translate(CRGame->currentObjects[y][i], signOfVeloc*(CRGame->m->chunks[y]->objects->positions[i])*(len_movable(objType)/2.0f), 0.0f, 0.0f);
+            }
         }
     }
 }
 
-void SetPowerupSpec(CrossyRoadGame *CRGame, int x, int y, float my_temp_mult) {
-    int pwupType = CRGame->m->chunks[y]->powerups[x];
-    if (pwupType) { // On en a qu'un seul finalement donc bon...
-        loadObjDataIntoMesh(CRGame->allObjectsData, 33, CRGame->powerupsObj[y][x]);
-        MeshSpecification(CRGame->powerupsObj[y][x]);
-        
-        mesh_scale(CRGame->powerupsObj[y][x], my_temp_mult, my_temp_mult, my_temp_mult);
-        mesh_translate(CRGame->powerupsObj[y][x], ((float) x)*9.0f, 2.0f, ((float) y)*-9.0f);
+void SetPowerupSpec(CrossyRoadGame *CRGame, int y, float my_temp_mult) {
+    for (int i = 0; i < CRGame->m->chunks[y]->powerups->size; i++) {
+        int pwupType = CRGame->m->chunks[y]->powerups->types[i];
+        if (pwupType) { // On en a qu'un seul finalement donc bon...
+            loadObjDataIntoMesh(CRGame->allObjectsData, 33, CRGame->powerupsObj[y][i]);
+            MeshSpecification(CRGame->powerupsObj[y][i]);
+            
+            mesh_scale(CRGame->powerupsObj[y][i], my_temp_mult, my_temp_mult, my_temp_mult);
+            // +3.0f pour x car offset avec origine
+            mesh_translate(CRGame->powerupsObj[y][i], (CRGame->m->chunks[y]->powerups->positions[i]+3.0f)*9.0f, 2.0f, ((float) y)*-9.0f);
+
+            // Translation verticale additionnelle en fonction du type de sol (car différentes hauteurs)
+            int surface = CRGame->m->surfaces[y];
+            if (surface == LAWN || surface == RIVER) {
+                mesh_translate(CRGame->powerupsObj[y][i], 0.0f, 1.0f, 0.0f);
+            }
+        }
     }
 }
 
@@ -286,13 +299,13 @@ void OneRollUpdate(CrossyRoadGame *CRGame) {
         SetTileSpec(CRGame, x, LENGTH-1, newSurface, lawnColor, my_temp_mult);
         set_mesh_pipeline(CRGame->map3DTiles[LENGTH-1][x], gApp->graphicsPipelineShaderProgram);
 
-        CRGame->currentObjects[LENGTH-1][x] = create_mesh();
-        SetObjSpec(CRGame, x, LENGTH-1, my_temp_mult);
-        set_mesh_pipeline(CRGame->currentObjects[LENGTH-1][x], gApp->graphicsPipelineShaderProgram);
+        // CRGame->currentObjects[LENGTH-1][x] = create_mesh();
+        // SetObjSpec(CRGame, x, LENGTH-1, my_temp_mult);
+        // set_mesh_pipeline(CRGame->currentObjects[LENGTH-1][x], gApp->graphicsPipelineShaderProgram);
 
-        CRGame->powerupsObj[LENGTH-1][x] = create_mesh();
-        SetPowerupSpec(CRGame, x, LENGTH-1, my_temp_mult);
-        set_mesh_pipeline(CRGame->powerupsObj[LENGTH-1][x], gApp->graphicsPipelineShaderProgram);
+        // CRGame->powerupsObj[LENGTH-1][x] = create_mesh();
+        // SetPowerupSpec(CRGame, x, LENGTH-1, my_temp_mult);
+        // set_mesh_pipeline(CRGame->powerupsObj[LENGTH-1][x], gApp->graphicsPipelineShaderProgram);
     }
 
     // Finissons avec le déplacement du joueur avec la map
@@ -562,13 +575,13 @@ int main(void) {
         for (int x = 0; x < WIDTH; x++) {
             // Espace Tuile
             SetTileSpec(CRGame, x, y, surface, lawnColor, my_temp_mult);
-
-            // Espace Objet
-            SetObjSpec(CRGame, x, y, my_temp_mult);
-
-            // Espace Powerup
-            SetPowerupSpec(CRGame, x, y, my_temp_mult);
         }
+
+        // Espace Objet
+        SetObjSpec(CRGame, y, my_temp_mult);
+
+        // Espace Powerup
+        SetPowerupSpec(CRGame, y, my_temp_mult);
 
         if (surface == LAWN) {
             lawnColor++;
@@ -585,8 +598,8 @@ int main(void) {
 
     /// Boucle d'événement ///
     // Blocage de la souris
-    //SDL_WarpMouseInWindow(gApp->window, gApp->scrWidth/2, gApp->scrHeight/2);
-    //SDL_SetRelativeMouseMode(SDL_TRUE);
+    SDL_WarpMouseInWindow(gApp->window, gApp->scrWidth/2, gApp->scrHeight/2);
+    SDL_SetRelativeMouseMode(SDL_TRUE);
 
     int mouseX = gApp->scrWidth/2;
     int mouseY = gApp->scrHeight/2;
@@ -603,8 +616,8 @@ int main(void) {
                 gApp->running = 0;
                 break;
             case SDL_MOUSEMOTION:
-                //mouseX += event.motion.xrel;
-                //mouseY += event.motion.yrel;
+                mouseX += event.motion.xrel;
+                mouseY += event.motion.yrel;
                 mouseLook(gApp->cam, mouseX, mouseY);
                 break;
             case SDL_KEYDOWN:
@@ -639,7 +652,7 @@ int main(void) {
                         break;
                     case SDLK_SPACE:
                         one_roll(CRGame->m, 0);
-                        move_objects(CRGame->m, 0);
+                        //move_objects(CRGame->m, 0);
                         OneRollUpdate(CRGame);
                         /*printf("Pos %f %f %f\n ViewDir %f %f %f\n UpVect %f %f %f\n", gApp->cam->cEye[0], gApp->cam->cEye[1], gApp->cam->cEye[2],
                                                                                     gApp->cam->cViewDirection[0], gApp->cam->cViewDirection[1], gApp->cam->cViewDirection[2],
@@ -657,14 +670,14 @@ int main(void) {
         }
 
         /// Action des mobs & gestion des interactions ///
-        newTime = SDL_GetTicks64();
-        deltaTime = (float) (newTime-oldTime)*1e-3;
-        for (int y = 0; y < LENGTH; y++) {
-            for (int x = 0; x < WIDTH; x++) {
-                Move3DObj(CRGame, x, y, deltaTime);
-            }
-        }
-        oldTime = newTime;
+        // newTime = SDL_GetTicks64();
+        // deltaTime = (float) (newTime-oldTime)*1e-3;
+        // for (int y = 0; y < LENGTH; y++) {
+        //     for (int x = 0; x < WIDTH; x++) {
+        //         Move3DObj(CRGame, x, y, deltaTime);
+        //     }
+        // }
+        // oldTime = newTime;
 
         /// Changement des états du jeu ///
 
