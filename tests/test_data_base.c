@@ -317,35 +317,36 @@ void test_get_fichier_objet() {
     printf("Test get_fichier_objet: OK\n");
 }
 
-//test get_fichier_son_objet
-void test_get_fichier_son_objet() {
+//test ajouter_son
+
+void test_ajouter_son() {
     reinitialiser_base_de_donnees();
     sqlite3 *db = ouvrir_connection(DB_NAME_TEST);
-    ajouter_maps(db, "map_test_son", "map_file_son.png");
-    ajouter_objets(db, "objet_test_son", "vehicle");
-    int map_id = get_map_id(db, "map_test_son");
+    ajouter_son(db, "son_test", "son_file.wav");
     sqlite3_stmt *stmt;
-    int rc = sqlite3_prepare_v2(db, "SELECT id FROM objets WHERE nom = 'objet_test_son'", -1, &stmt, 0);
+    int rc = sqlite3_prepare_v2(db, "SELECT COUNT(*) FROM sons WHERE nom = 'son_test' AND fichier = 'son_file.wav'", -1, &stmt, 0);
     assert(rc == SQLITE_OK);
     rc = sqlite3_step(stmt);
     assert(rc == SQLITE_ROW);
-    int objet_id = sqlite3_column_int(stmt, 0);
+    int count = sqlite3_column_int(stmt, 0);
+    assert(count == 1);
     sqlite3_finalize(stmt);
-    char *sql = "INSERT INTO son_objets (objet_id, map_id, nom, fichier) VALUES (?, ?, 'klaxon', 'klaxon.wav')";
-    rc = sqlite3_prepare_v2(db, sql, -1, &stmt, 0);
-    assert(rc == SQLITE_OK);
-    sqlite3_bind_int(stmt, 1, objet_id);
-    sqlite3_bind_int(stmt, 2, map_id);
-    rc = sqlite3_step(stmt);
-    assert(rc == SQLITE_DONE);
-    sqlite3_finalize(stmt);
-    char *fichier = get_fichier_son_objet(db, objet_id, map_id);
-    assert(fichier != NULL);
-    assert(strcmp(fichier, "klaxon.wav") == 0);
-    free(fichier); 
     fermer_connection(db);
-    printf("Test get_fichier_son_objet: OK\n");
+    printf("Test ajouter_son: OK\n");
 }
+//test get_fichier_sons
+void test_get_fichier_sons() {
+    reinitialiser_base_de_donnees();
+    sqlite3 *db = ouvrir_connection(DB_NAME_TEST);
+    ajouter_son(db, "son_test", "son_file.wav");
+    char *fichier = get_fichier_sons(db, "son_test");
+    assert(fichier != NULL);
+    assert(strcmp(fichier, "son_file.wav") == 0);
+    free(fichier); // attention il faut bien free parce qu'on utilise strdup dans la fonction
+    fermer_connection(db);
+    printf("Test get_fichier_sons: OK\n");
+}
+
 
 //test get_train   
 void test_get_train() {
@@ -474,7 +475,8 @@ int main() {
     test_get_clignotant();
     test_get_nenuphar();
     test_get_piece();
-    test_get_fichier_son_objet();
+    test_ajouter_son();
+    test_get_fichier_sons();
     test_count_objets();
     test_count_skins();
     remove(DB_NAME_TEST);
