@@ -5,10 +5,11 @@
 #include <cglm/cglm.h>
 #include <time.h>
 
+#include "conventions.h"
 #include "app_elem.h"
 #include "shader.h"
 #include "camera.h"
-#include "conventions.h"
+#include "regles.h"
 
 /* Note pour le groupe :
 Mis à part les commentaires qui sont en français,
@@ -26,6 +27,7 @@ sqlite3 *db;
 //const int HEIGHT = 720; //  720 - 480 -
 
 float my_temp_mult = 0.1f;
+float chicken_scale_mult = 0.5f;
 vec3 yAxis = {0.0f, 1.0f, 0.0f};
 
 // Secondaire
@@ -583,10 +585,8 @@ int main(void) {
 
     /// VertexSpecification ///
     MeshSpecification(CRGame->playerModel);
-    mesh_scale(CRGame->playerModel, my_temp_mult*0.5f, my_temp_mult*0.5f, my_temp_mult*0.5f);
-    mesh_rotate(CRGame->playerModel, glm_rad(180.0f), &yAxis);
-    mesh_translate(CRGame->playerModel, ((float) START.x)*-9.0f*2.f, 6.0f, ((float) START.y)*9.0f*2.f);
-    mesh_rotate(CRGame->playerModel, glm_rad(180.0f), &yAxis);
+    mesh_scale(CRGame->playerModel, my_temp_mult*chicken_scale_mult, my_temp_mult*chicken_scale_mult, my_temp_mult*chicken_scale_mult);
+    mesh_translate(CRGame->playerModel, ((float) CRGame->m->player.x)*9.0f/chicken_scale_mult, 6.0f, ((float) CRGame->m->player.y)*-9.0f/chicken_scale_mult);
 
     // loadObjDataIntoMesh(CRGame->allObjectsData, 7, gMesh1);
     // MeshSpecification(gMesh1);
@@ -676,7 +676,6 @@ int main(void) {
                         break;
                     case SDLK_SPACE:
                         one_roll(CRGame->m, 0);
-                        //move_objects(CRGame->m, 0);
                         OneRollUpdate(CRGame);
                         /*printf("Pos %f %f %f\n ViewDir %f %f %f\n UpVect %f %f %f\n", gApp->cam->cEye[0], gApp->cam->cEye[1], gApp->cam->cEye[2],
                                                                                     gApp->cam->cViewDirection[0], gApp->cam->cViewDirection[1], gApp->cam->cViewDirection[2],
@@ -699,7 +698,7 @@ int main(void) {
         Update3DObj(CRGame);
 
         /// Changement des états du jeu ///
-        printf("x: %f, y: %f, z: %f\n", CRGame->playerModel->mTransformMatrix[3][0], CRGame->playerModel->mTransformMatrix[3][1], CRGame->playerModel->mTransformMatrix[3][2]);
+        // printf("x: %f, y: %f, z: %f\n", CRGame->playerModel->mTransformMatrix[3][0], CRGame->playerModel->mTransformMatrix[3][1], CRGame->playerModel->mTransformMatrix[3][2]);
 
         /// Rendu graphique ///
         CR_Rendering(CRGame);
