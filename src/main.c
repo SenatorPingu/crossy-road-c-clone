@@ -22,6 +22,7 @@ App *gApp;
 CrossyRoadGame *CRGame;
 Mesh3D *gMesh1;
 sqlite3 *db;
+int isPlayerHuman = 1;
 
 //const int WIDTH = 1280;  // 1280 - 640 -
 //const int HEIGHT = 720; //  720 - 480 -
@@ -568,7 +569,70 @@ void CleanUp(void) {
     SDL_Quit();
 }
 
-//// Player input ////
+//// Inputs - Human player or AI ////
+void playerInput(void) {
+    SDL_Event event;
+
+    if (SDL_PollEvent(&event)) {
+        switch (event.type) {
+        case SDL_QUIT:
+            gApp->running = 0;
+            break;
+        case SDL_MOUSEMOTION:
+            // mouseX += event.motion.xrel;
+            // mouseY += event.motion.yrel;
+            // mouseLook(gApp->cam, mouseX, mouseY);
+            break;
+        case SDL_KEYDOWN:
+            //if (!event.key.repeat) {
+                switch (event.key.keysym.sym) {
+                case SDLK_UP:
+                    camMoveForward(gApp->cam);
+                    break;
+                case SDLK_DOWN:
+                    camMoveBackward(gApp->cam);
+                    break;
+                case SDLK_RIGHT:
+                    camMoveRight(gApp->cam);
+                    break;
+                case SDLK_LEFT:
+                    camMoveLeft(gApp->cam);
+                    break;
+                case SDLK_x:
+                    gApp->running = 0;
+                    break;
+                case SDLK_z:
+                    playerMove(CRGame, NORD);
+                    break;
+                case SDLK_q:
+                    playerMove(CRGame, OUEST);
+                    break;
+                case SDLK_s:
+                    playerMove(CRGame, SUD);
+                    break;
+                case SDLK_d:
+                    playerMove(CRGame, EST);
+                    break;
+                case SDLK_SPACE:
+                    one_roll(CRGame->m, 0);
+                    OneRollUpdate(CRGame);
+                    /*printf("Pos %f %f %f\n ViewDir %f %f %f\n UpVect %f %f %f\n", gApp->cam->cEye[0], gApp->cam->cEye[1], gApp->cam->cEye[2],
+                                                                                gApp->cam->cViewDirection[0], gApp->cam->cViewDirection[1], gApp->cam->cViewDirection[2],
+                                                                                gApp->cam->cUpVector[0], gApp->cam->cUpVector[1], gApp->cam->cUpVector[2]);
+                    */
+                    break;
+                }
+                break;
+            //}
+            
+        /// Gestion des autres événements ///
+        default:
+            break;
+        }
+    }
+}
+
+// Player input //
 void playerMove(CrossyRoadGame *CRGame, int dir) {
     mesh_rotate(CRGame->playerModel, glm_rad((CRGame->last_faced_direction - dir)*90.f), &yAxis);
     mesh_translate(CRGame->playerModel, 0.0f, 0.0f, 9.0f*2.f);
@@ -632,65 +696,65 @@ int main(void) {
 
     float time = get_time();
     while (gApp->running) {
-        SDL_Event event;
+            SDL_Event event;
 
-        if (SDL_PollEvent(&event)) {
-            switch (event.type) {
-            case SDL_QUIT:
-                gApp->running = 0;
-                break;
-            case SDL_MOUSEMOTION:
-                // mouseX += event.motion.xrel;
-                // mouseY += event.motion.yrel;
-                mouseLook(gApp->cam, mouseX, mouseY);
-                break;
-            case SDL_KEYDOWN:
-                //if (!event.key.repeat) {
-                    switch (event.key.keysym.sym) {
-                    case SDLK_UP:
-                        camMoveForward(gApp->cam);
-                        break;
-                    case SDLK_DOWN:
-                        camMoveBackward(gApp->cam);
-                        break;
-                    case SDLK_RIGHT:
-                        camMoveRight(gApp->cam);
-                        break;
-                    case SDLK_LEFT:
-                        camMoveLeft(gApp->cam);
-                        break;
-                    case SDLK_x:
-                        gApp->running = 0;
-                        break;
-                    case SDLK_z:
-                        playerMove(CRGame, NORD);
-                        break;
-                    case SDLK_q:
-                        playerMove(CRGame, OUEST);
-                        break;
-                    case SDLK_s:
-                        playerMove(CRGame, SUD);
-                        break;
-                    case SDLK_d:
-                        playerMove(CRGame, EST);
-                        break;
-                    case SDLK_SPACE:
-                        one_roll(CRGame->m, 0);
-                        OneRollUpdate(CRGame);
-                        /*printf("Pos %f %f %f\n ViewDir %f %f %f\n UpVect %f %f %f\n", gApp->cam->cEye[0], gApp->cam->cEye[1], gApp->cam->cEye[2],
-                                                                                    gApp->cam->cViewDirection[0], gApp->cam->cViewDirection[1], gApp->cam->cViewDirection[2],
-                                                                                    gApp->cam->cUpVector[0], gApp->cam->cUpVector[1], gApp->cam->cUpVector[2]);
-                        */
-                        break;
-                    }
+            if (SDL_PollEvent(&event)) {
+                switch (event.type) {
+                case SDL_QUIT:
+                    gApp->running = 0;
                     break;
-                //}
-                
-            /// Gestion des autres événements ///
-            default:
-                break;
+                case SDL_MOUSEMOTION:
+                    // mouseX += event.motion.xrel;
+                    // mouseY += event.motion.yrel;
+                    mouseLook(gApp->cam, mouseX, mouseY);
+                    break;
+                case SDL_KEYDOWN:
+                    //if (!event.key.repeat) {
+                        switch (event.key.keysym.sym) {
+                        case SDLK_UP:
+                            camMoveForward(gApp->cam);
+                            break;
+                        case SDLK_DOWN:
+                            camMoveBackward(gApp->cam);
+                            break;
+                        case SDLK_RIGHT:
+                            camMoveRight(gApp->cam);
+                            break;
+                        case SDLK_LEFT:
+                            camMoveLeft(gApp->cam);
+                            break;
+                        case SDLK_x:
+                            gApp->running = 0;
+                            break;
+                        case SDLK_z:
+                            playerMove(CRGame, NORD);
+                            break;
+                        case SDLK_q:
+                            playerMove(CRGame, OUEST);
+                            break;
+                        case SDLK_s:
+                            playerMove(CRGame, SUD);
+                            break;
+                        case SDLK_d:
+                            playerMove(CRGame, EST);
+                            break;
+                        case SDLK_SPACE:
+                            one_roll(CRGame->m, 0);
+                            OneRollUpdate(CRGame);
+                            /*printf("Pos %f %f %f\n ViewDir %f %f %f\n UpVect %f %f %f\n", gApp->cam->cEye[0], gApp->cam->cEye[1], gApp->cam->cEye[2],
+                                                                                        gApp->cam->cViewDirection[0], gApp->cam->cViewDirection[1], gApp->cam->cViewDirection[2],
+                                                                                        gApp->cam->cUpVector[0], gApp->cam->cUpVector[1], gApp->cam->cUpVector[2]);
+                            */
+                            break;
+                        }
+                        break;
+                    //}
+                    
+                /// Gestion des autres événements ///
+                default:
+                    break;
+                }
             }
-        }
 
         /// Action des mobs & gestion des interactions ///
         move_objects(CRGame->m, CRGame->score, time);
