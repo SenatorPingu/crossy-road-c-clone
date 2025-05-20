@@ -132,5 +132,5 @@ UPDATE sqlite_sequence SET seq = 0 WHERE name = 'skins';
 INSERT OR IGNORE INTO joueur_skins (skin_id) VALUES
 (0);
 UPDATE sqlite_sequence SET seq = 0 WHERE name = 'joueur_skins';
---ajout des sons objets
+--ajout des sons
 

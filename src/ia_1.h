@@ -6,33 +6,47 @@
 #include <stdbool.h>
 #include <limits.h>
 #include "affichage.h"
-// Structure pour représenter un nœud dans l'algorithme A*
+
+// Structure d'un nœud pour l'algorithme A*
 typedef struct Node {
-    coord position;
-    int ticks;         
-    int g;             
-    int h;             
-    int f;             
-    int direction;    
-    struct Node *parent;
+    coord position;    // Position x,y dans la grille
+    int ticks;         // Moment temporel
+    double g;          // Coût du chemin depuis le départ
+    double h;          // Heuristique (distance estimée à l'arrivée)
+    double f;          // f = g + h (coût total estimé)
+    int direction;     // Direction prise pour arriver à ce nœud
+    struct Node *parent; // Nœud parent (pour reconstruire le chemin)
+    struct Node *next;   // Pour le chaînage dans la table de hachage
 } Node;
 
-// Structure pour la liste ouverte/fermée
+// Structure pour la table de hachage (liste fermée)
+#define HASH_SIZE 1024
+typedef struct {
+    Node **buckets;
+    int size;
+} HashTable;
+
+// Structure pour le min-heap (liste ouverte)
 typedef struct {
     Node **nodes;
     int capacity;
     int size;
-} NodeList;
+} MinHeap;
 
-int heuristique(coord a, coord b);
-Node *create_node(coord position, int ticks, int g, int h, int direction, Node *parent);
-NodeList *create_node_list(int capacity);
-void add_to_list(NodeList *list, Node *node);
-Node *get_lowest_f_node(NodeList *openList);
-int node_in_list(NodeList *list, coord position, int ticks);
+// Prototypes de fonctions
+double heuristique(coord a, coord b);
+Node *create_node(coord position, int ticks, double g, double h, int direction, Node *parent);
+HashTable *create_hash_table();
+void hash_add(HashTable *table, Node *node);
+Node *hash_find(HashTable *table, coord position, int ticks);
+void free_hash_table(HashTable *table);
+MinHeap *create_min_heap(int capacity);
+void heap_push(MinHeap *heap, Node *node);
+Node *heap_pop(MinHeap *heap);
+void free_min_heap(MinHeap *heap);
 int *reconstruct_path(Node *node, int *path_length);
 int *find_path(map *gameMap, coord start, coord goal, int max_ticks, int *path_length);
-void play_ia(map *gameMap);
-void free_node_list(NodeList *list);
+void print_path(int *path, int length);
+void cleanup_memory(MinHeap *heap, HashTable *closed, HashTable *open);
 
 #endif
