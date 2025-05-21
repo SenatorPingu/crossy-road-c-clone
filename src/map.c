@@ -279,7 +279,7 @@ int* init_surfaces(){
 
     //la zone de départ est constituée d'herbe
     for(int i=0; i<7; i++){
-        surfaces[i] = LAWN;
+       surfaces[i] = LAWN;
     }
 
     for(int i=7; i<LENGTH; i++){

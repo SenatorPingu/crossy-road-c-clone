@@ -82,7 +82,8 @@ void *planning_thread(void *arg) {
         if (animation_active || iteration_count % 5 == 0) {
             // Simuler les mouvements des objets pour le nombre de ticks calculé
             for (int i = 0; i < ticks_to_simulate; i++) {
-                move_objects(local_map, 0);
+                int time = get_time();
+                move_objects(local_map, 0, time - TICKS);
             }
             
             // Calculer un nouveau chemin à partir de la position de départ
