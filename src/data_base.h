@@ -37,3 +37,5 @@ int count_skins(sqlite3 *db);
 char *get_fichier_sons(sqlite3 *db, char *name);
 void ajouter_son(sqlite3 *db, const char *nom, const char *fichier);
 #endif
+
+

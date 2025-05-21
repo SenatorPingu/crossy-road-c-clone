@@ -28,12 +28,6 @@ chunk* chunk_start(bool first){
     data *powerups = malloc(sizeof(data));
     chunk *c = malloc(sizeof(chunk));
 
-    // Initialisation sécurisée
-    objects->positions = NULL;
-    objects->types = NULL;
-    powerups->positions = NULL;
-    powerups->types = NULL;
-
     //si c'est la première ligne, elle est remplie d'arbres
     if(first){
         //allocation de la mémoire des objets
@@ -64,7 +58,11 @@ chunk* chunk_start(bool first){
 
     //on initialise les powerups
     powerups->size = 0;
-    // positions/types déjà NULL
+    powerups->positions = malloc(sizeof(float));
+    powerups->positions[0] = -200.0;
+    powerups->types = malloc(sizeof(int));
+    powerups->types[0] = -1;
+    
 
     c->objects = objects;
     c->powerups = powerups;
@@ -82,13 +80,13 @@ void place_items(chunk *c, int surface, int score) {
             c->objects->size = 1;
             break;
         case LAWN:
-            c->objects->size = rand() % WIDTH;
+            c->objects->size = rand() % (WIDTH-1) + 1; //on s'assure qu'on a jamais 0 objet par ligne pour éviter les bugs
             break;
         case RIVER:
-            c->objects->size = (c->velocity == 0) ? rand() % WIDTH : rand() % (WIDTH / LEN_LOGL3);
+            c->objects->size = (c->velocity == 0) ? rand() %(WIDTH-1) +1 : rand() % (WIDTH / LEN_LOGL3 -1) +1;
             break;
         case ROAD:
-            c->objects->size = rand() % (WIDTH / LEN_TRUCK);
+            c->objects->size = rand() % (WIDTH / LEN_TRUCK -1) +1;
             break;
     }
 
@@ -96,11 +94,26 @@ void place_items(chunk *c, int surface, int score) {
     c->objects->positions = malloc(c->objects->size*sizeof(float));
     c->objects->types = malloc(c->objects->size*sizeof(int));
 
-    // Initialisation du placement
-    bool occupied[WIDTH] = { false };
+
+    //nombre d'objets placés
     int placed = 0;
+    //nombre d'essais restants
     int tries = 0;
 
+    // Initialisation du placement
+    bool occupied[WIDTH] = {false};
+    //on bloque la colonne du milieu pour la laisser libre sur l'herbe
+    if(surface == LAWN) occupied[FORBIDDEN_INDEX] = true; 
+    
+    //cas particulier pour les nénuphars, on en pose un obligatoirement au milieu
+    if(surface == RIVER && c->velocity == 0){
+        occupied[FORBIDDEN_INDEX] = true;
+        c->objects->positions[placed] = (float)FORBIDDEN_INDEX;
+        c->objects->types[placed] = get_nenuphar(db);
+        placed++;
+    }
+
+    //placement des objets
     while (placed < c->objects->size && tries < 1000) {
         int id = -1;
 
@@ -144,7 +157,7 @@ void place_items(chunk *c, int surface, int score) {
     }
 
     //Détermination du nombre de powerups dans la ligne et allocations restantes
-    c->powerups->size = rand() % MAX_COIN_PER_CHUNK;
+    c->powerups->size = rand() % MAX_COIN_PER_CHUNK +1;
     c->powerups->positions = malloc(c->powerups->size*sizeof(float));
     c->powerups->types = malloc(c->powerups->size*sizeof(int));
 
@@ -226,11 +239,11 @@ chunk* generate_chunk(int surface, int score){
         velocity = MAX_VELOCITY;
     }else if(surface == RIVER){
         //vitesse max plus faible si c'est une rivière
-        velocity = sign*rand()%2 +1;
+        velocity = sign*(rand()%2 +1);
     }else if(surface== LAWN){
         velocity = 0;
     }else{
-        velocity = sign*rand()%5 + 1;
+        velocity = sign*(rand()%5 + 1);
     }
     c->velocity = velocity;
 
@@ -266,7 +279,7 @@ int* init_surfaces(){
 
     //la zone de départ est constituée d'herbe
     for(int i=0; i<7; i++){
-        surfaces[i] = LAWN;
+       surfaces[i] = LAWN;
     }
 
     for(int i=7; i<LENGTH; i++){

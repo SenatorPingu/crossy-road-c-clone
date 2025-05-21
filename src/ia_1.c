@@ -29,7 +29,9 @@ Node *create_node(coord position, int ticks, double g, double h, int direction, 
 
 // Fonctions pour la table de hachage avec des nombres premiers pour éviter les collisions
 unsigned int hash(coord position, int ticks) {
-    return ((position.x * 73856093) ^ (position.y * 19349663) ^ (ticks * 83492791)) & (HASH_SIZE - 1);
+    int x = (int)position.x;
+    int y = (int)position.y;
+    return ((x * 73856093) ^ (y * 19349663) ^ (ticks * 83492791)) & (HASH_SIZE - 1);
 }
 
 HashTable *create_hash_table() {
@@ -302,7 +304,7 @@ int main()
     map *m = init_map();
     int game_over = 0;
     int score = 0;
-    int ticks_max = 100;
+    int ticks_max = 200;
     int path_index = 0;
     int *path = NULL;
     int path_length = 0;
@@ -311,7 +313,8 @@ int main()
     while (!game_over)
     {
         // Déplacement automatique des objets à chaque tick
-        move_objects(m, score);
+        float time = get_time();
+        move_objects(m, score,time-TICKS);
 
         if (path_index >= path_length) {
             if (path != NULL) {
