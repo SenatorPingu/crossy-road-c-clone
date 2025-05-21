@@ -624,6 +624,9 @@ int playerInput(void) {
                 case SDLK_d:
                     return EST;
                     break;
+                case SDLK_i:
+                    isPlayerHuman = 0;
+                    break;
                 // case SDLK_SPACE:
                 //     one_roll(CRGame->m, 0);
                 //     OneRollUpdate(CRGame);
