@@ -28,16 +28,17 @@ pkgs.mkShell {
     udev
 
     # Graphics libraries
-    #mesa # For OpenGL
+    mesa # For OpenGL
+    libglvnd # Fournit libGL.so.1
     #vulkan-loader # Uncomment if you intend to use Vulkan
   ];
   
   shellHook = ''
     echo "C development environment loaded"
-    export LD_LIBRARY_PATH="${pkgs.mesa.driverLink}/lib:${pkgs.dbus.lib}/lib:${pkgs.pipewire}/lib:${pkgs.SDL2}/lib:${pkgs.SDL2_image}/lib:${pkgs.SDL2_ttf}/lib:${pkgs.udev}/lib:$LD_LIBRARY_PATH"
+    export LD_LIBRARY_PATH="${pkgs.libglvnd}/lib:${pkgs.mesa.driverLink}/lib:${pkgs.dbus.lib}/lib:${pkgs.pipewire}/lib:${pkgs.SDL2}/lib:${pkgs.SDL2_image}/lib:${pkgs.SDL2_ttf}/lib:${pkgs.udev}/lib:$LD_LIBRARY_PATH"
     export SDL_LOG_PRIORITY=debug # Pour un logging SDL détaillé
-    #export SDL_RENDER_DRIVER=opengl # Décommentez pour forcer OpenGL
-    export SDL_RENDER_DRIVER=software # Décommentez pour forcer le rendu logiciel (test)
+    export SDL_RENDER_DRIVER=opengl # Décommentez pour forcer OpenGL
+    #export SDL_RENDER_DRIVER=software # Décommentez pour forcer le rendu logiciel (test)
     
     export PKG_CONFIG_PATH="${pkgs.SDL2}/lib/pkgconfig:${pkgs.SDL2_image}/lib/pkgconfig:${pkgs.SDL2_ttf}/lib/pkgconfig:$PKG_CONFIG_PATH"
     

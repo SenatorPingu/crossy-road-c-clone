@@ -66,26 +66,38 @@ INSERT OR IGNORE INTO objets (id, nom, class, score) VALUES
 (7, 'train', 'train', 0),
 (8, 'taxi', 'vehicle', 0),
 (9, 'voiture_course', 'vehicle', 0),
+
 (10, 'herbe1', 'terrain_herbe', 0),
-(11, 'herbe2', 'terrain_herbe', 0),
-(12, 'routeT1', 'terrain_route', 0),
-(13, 'routeT2', 'terrain_route', 0),
-(14, 'routeT3', 'terrain_route', 0),
-(15, 'riviere', 'terrain_eau', 0),
-(16, 'voie_ferree', 'terrain_train', 0),
-(17, 'feu_clignotant', 'clignotant', 0),
-(18, 'troncL3', 'trunk', 0),
-(19, 'troncL2', 'trunk', 0),
-(20, 'troncL1', 'trunk', 100),
-(21, 'nenuphar', 'nenuphar', 0),
-(22, 'rocher', 'obstacle', 0),
-(23, 'souche_arbre', 'obstacle', 0),
-(24, 'arbreT1', 'obstacle', 0),
-(25, 'arbreT2', 'obstacle', 0),
-(26, 'arbreT3', 'obstacle', 0),
-(27, 'piece', 'piece', 0),
-(28, 'aigle', 'enemy', 0);
-UPDATE sqlite_sequence SET seq = 28 WHERE name = 'objets';
+(11, 'herbe1_ext', '', 0),
+(12, 'herbe2', 'terrain_herbe', 0),
+(13, 'herbe2_ext', '', 0),
+
+(14, 'routeSaMark', 'terrain_route', 0),
+(15, 'routeSaMark_ext', '', 0),
+(16, 'routeAvMark', 'terrain_route', 0),
+(17, 'routeAvMark_ext', '', 0),
+
+(18, 'riviere', 'terrain_eau', 0),
+(19, 'riviere_ext', '', 0),
+
+(20, 'voie_ferree', 'terrain_train', 0),
+(21, 'voie_ferree_ext', '', 0),
+(22, 'voie_ferree_signal', '', 0),
+
+(23, 'troncL3', 'trunk', 0),
+(24, 'troncL2', 'trunk', 0),
+(25, 'troncL1', 'trunk', 100),
+(26, 'nenuphar', 'nenuphar', 0),
+(27, 'rocher', 'obstacle', 0),
+(28, 'souche_arbre', 'obstacle', 0),
+(29, 'arbreT0', 'obstacle', 0),
+(30, 'arbreT1', 'obstacle', 0),
+(31, 'arbreT2', 'obstacle', 0),
+(32, 'arbreT3', 'obstacle', 0),
+
+(33, 'piece', 'piece', 0),
+(34, 'aigle', 'enemy', 0);
+UPDATE sqlite_sequence SET seq = 34 WHERE name = 'objets';
 
 -- Ajout de la map par défaut
 INSERT OR IGNORE INTO maps (id, nom, fichier) VALUES
@@ -93,39 +105,52 @@ INSERT OR IGNORE INTO maps (id, nom, fichier) VALUES
 UPDATE sqlite_sequence SET seq = 0 WHERE name = 'maps';
 --ajout des objets de la map
 INSERT OR IGNORE INTO map_objets (map_id, objet_id, fichier) VALUES
-(0, 0, '3D_Assets/goxFiles/BlueCar.gox'),
-(0, 1, '3D_Assets/goxFiles/GreenCar.gox'),
-(0, 2, '3D_Assets/goxFiles/OrangeCar.gox'),
-(0, 3, '3D_Assets/goxFiles/PurpleCar.gox'),
-(0, 4, '3D_Assets/goxFiles/PoliceCar.gox'),
-(0, 5, '3D_Assets/goxFiles/RedTruck.gox'),
-(0, 6, '3D_Assets/goxFiles/BlueTruck.gox'),
-(0, 7, '3D_Assets/goxFiles/Train.gox'),
-(0, 8, '3D_Assets/goxFiles/Taxi.gox'),
-(0, 9, '3D_Assets/goxFiles/RaceCar.gox'),
-(0, 10, '3D_Assets/goxFiles/AllTiles.gox'),
-(0, 11, '3D_Assets/goxFiles/AllTiles.gox'),
-(0, 12, '3D_Assets/goxFiles/AllTiles.gox'),
-(0, 13, '3D_Assets/goxFiles/AllTiles.gox'),
-(0, 14, '3D_Assets/goxFiles/AllTiles.gox'),
-(0, 15, '3D_Assets/goxFiles/AllTiles.gox'),
-(0, 16, '3D_Assets/goxFiles/AllTiles.gox'),
-(0, 17, '3D_Assets/goxFiles/AllTiles.gox'),
-(0, 18, '3D_Assets/goxFiles/LogL3.gox'),
-(0, 19, '3D_Assets/goxFiles/LogL2.gox'),
-(0, 20, '3D_Assets/goxFiles/LogL1.gox'),
-(0, 21, '3D_Assets/goxFiles/Lilypad.gox'),
-(0, 22, '3D_Assets/goxFiles/Boulder0.gox'),
-(0, 23, '3D_Assets/goxFiles/Stump.gox'),
-(0, 24, '3D_Assets/goxFiles/TreeT1.gox'),
-(0, 25, '3D_Assets/goxFiles/TreeT2.gox'),
-(0, 26, '3D_Assets/goxFiles/TreeT3.gox'),
-(0, 27, '3D_Assets/goxFiles/Coin.gox'),
-(0, 28, '3D_Assets/goxFiles/Eagle.gox');
-UPDATE sqlite_sequence SET seq = 28 WHERE name = 'map_objets';
+(0, 0, '3D_Assets/Vehicles/BlueCar.ply'),
+(0, 1, '3D_Assets/Vehicles/GreenCar.ply'),
+(0, 2, '3D_Assets/Vehicles/OrangeCar.ply'),
+(0, 3, '3D_Assets/Vehicles/PurpleCar.ply'),
+(0, 4, '3D_Assets/Vehicles/PoliceCar.ply'),
+(0, 5, '3D_Assets/Vehicles/RedTruck.ply'),
+(0, 6, '3D_Assets/Vehicles/BlueTruck.ply'),
+(0, 7, '3D_Assets/Vehicles/Train.ply'),
+(0, 8, '3D_Assets/Vehicles/Taxi.ply'),
+(0, 9, '3D_Assets/Vehicles/RaceCar.ply'),
+
+(0, 10, '3D_Assets/Terrain/MainLawnTileLight.ply'),
+(0, 11, '3D_Assets/Terrain/SideLawnTileLight.ply'),
+(0, 12, '3D_Assets/Terrain/MainLawnTileDark.ply'),
+(0, 13, '3D_Assets/Terrain/SideLawnTileDark.ply'),
+
+(0, 14, '3D_Assets/Terrain/MainRoadTile_SaMark.ply'),
+(0, 15, '3D_Assets/Terrain/SideRoadTile_SaMark.ply'),
+(0, 16, '3D_Assets/Terrain/MainRoadTile_AvMark.ply'),
+(0, 17, '3D_Assets/Terrain/SideRoadTile_AvMark.ply'),
+
+(0, 18, '3D_Assets/Terrain/MainRiverTile.ply'),
+(0, 19, '3D_Assets/Terrain/SideRiverTile.ply'),
+
+(0, 20, '3D_Assets/Terrain/MainTracksTile.ply'),
+(0, 21, '3D_Assets/Terrain/SideTracksTile.ply'),
+(0, 22, '3D_Assets/Terrain/MainTracksTile_Signal.ply'),
+
+(0, 23, '3D_Assets/Terrain/LogL3.ply'),
+(0, 24, '3D_Assets/Terrain/LogL2.ply'),
+(0, 25, '3D_Assets/Terrain/LogL1.ply'),
+(0, 26, '3D_Assets/Terrain/Lilypad.ply'),
+(0, 27, '3D_Assets/Terrain/Boulder0.ply'),
+
+(0, 28, '3D_Assets/Terrain/Stump.ply'),
+(0, 29, '3D_Assets/Terrain/TreeT0.ply'),
+(0, 30, '3D_Assets/Terrain/TreeT1.ply'),
+(0, 31, '3D_Assets/Terrain/TreeT2.ply'),
+(0, 32, '3D_Assets/Terrain/TreeT3.ply'),
+
+(0, 33, '3D_Assets/Objects/Coin.ply'),
+(0, 34, '3D_Assets/Enemies/Eagle.ply');
+UPDATE sqlite_sequence SET seq = 34 WHERE name = 'map_objets';
 --ajout des skins
 INSERT OR IGNORE INTO skins (id, nom, prix, fichier) VALUES
-(0, 'default', 0, '3D_Assets/goxFiles/Chicken.gox');
+(0, 'default', 0, '3D_Assets/Characters/Chicken.ply');
 UPDATE sqlite_sequence SET seq = 0 WHERE name = 'skins';
 
 --ajout des skins joueurs

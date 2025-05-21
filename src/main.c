@@ -1,108 +1,802 @@
-#include <SDL2/SDL.h>
-#include <SDL2/SDL_image.h>
+#include <SDL.h>
+#include <SDL_image.h>
 #include <stdio.h>
+#include "gl.h"
+#include <cglm/cglm.h>
+#include <time.h>
 
-// Windows dimension constants
-const int WIDTH = 640;
-const int HEIGHT = 480;
+#include "conventions.h"
+#include "app_elem.h"
+#include "shader.h"
+#include "camera.h"
+#include "regles.h"
+#include "ia_1.h"
 
-int main() {
+/* Note pour le groupe :
+Mis à part les commentaires qui sont en français,
+les noms de fonctions seront en anglais par cohérence avec
+les fonctions SDL qui le sont aussi et les tutoriels suivis */
+
+//// Mise en place ////
+// Variables globales
+App *gApp;
+CrossyRoadGame *CRGame;
+Mesh3D *gMesh1;
+sqlite3 *db;
+int isPlayerHuman = 1;
+
+//const int WIDTH = 1280;  // 1280 - 640 -
+//const int HEIGHT = 720; //  720 - 480 -
+
+float my_temp_mult = 0.1f;
+float chicken_scale_mult = 0.5f;
+vec3 yAxis = {0.0f, 1.0f, 0.0f};
+
+// Secondaire
+void openGL_info(void) {
+    printf("Vendor : %s\n", glGetString(GL_VENDOR));
+    printf("Renderer : %s\n", glGetString(GL_RENDERER));
+    printf("Version : %s\n", glGetString(GL_VERSION));
+    printf("Shading Language : %s\n", glGetString(GL_SHADING_LANGUAGE_VERSION));
+}
+
+float signOf(int i) {
+    if (i >= 0) {
+        return 1.0f;
+    } else {
+        return -1.0f;
+    }
+}
+//
+
+// Initialisation
+void InitializeProgram(App* app) {
     if (SDL_Init(SDL_INIT_EVERYTHING)) {
         SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "Error in init: %s", SDL_GetError());
         exit(-1);
     }
     atexit(SDL_Quit);
 
-    if (IMG_Init(IMG_INIT_PNG) != IMG_INIT_PNG) {
-        SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "Error in image init: %s", IMG_GetError());
-        exit(-1);
-    }
-    atexit(IMG_Quit);
+    // Configuration des attributs OpenGL
+    SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 4);
+    SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 1);
 
-    SDL_Window *window;
-    window = SDL_CreateWindow("demo sprite", SDL_WINDOWPOS_UNDEFINED, SDL_WINDOWPOS_UNDEFINED,
-                                             WIDTH, HEIGHT, SDL_WINDOW_SHOWN);
-    if (!window) {
+    SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_CORE);
+    SDL_GL_SetAttribute(SDL_GL_DOUBLEBUFFER, 1);
+    SDL_GL_SetAttribute(SDL_GL_DEPTH_SIZE, 24); // Fixé à 24 bits - A voir plus tard
+
+    // Initialisation des meshes - à supprimer
+    gMesh1 = create_mesh();
+
+    // Fenêtrage
+    app->window = SDL_CreateWindow("Crossy Road 2027",
+                                    SDL_WINDOWPOS_UNDEFINED, SDL_WINDOWPOS_UNDEFINED,
+                                    app->scrWidth, app->scrHeight,
+                                    SDL_WINDOW_OPENGL);
+    if (!app->window) {
         SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "Error in window init: %s", SDL_GetError());
         exit(-1);
     }
 
-    SDL_Renderer *renderer;
-    renderer = SDL_CreateRenderer(window, -1, SDL_RENDERER_ACCELERATED);
-    if (!renderer) {
-        SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "Error in renderer init: %s", SDL_GetError());
+    app->openGLContext = SDL_GL_CreateContext(app->window);
+    if (!app->openGLContext) {
+        SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "Error in openGL context creation: %s", SDL_GetError());
         exit(-1);
     }
 
-    SDL_Surface *spriteSurface = IMG_Load("sprite.png");
-    if (!spriteSurface) {
-        SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "Error in sprite surface init: %s", IMG_GetError());
+    // Initialisation de glad 2 (gl)
+    if (!gladLoadGL((GLADloadfunc) SDL_GL_GetProcAddress)) { // Je suis pas sûr de cette fonction de chargement
+        SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "Error in glad 2 init: %s", SDL_GetError());
         exit(-1);
     }
 
-    SDL_Texture *spriteTexture = SDL_CreateTextureFromSurface(renderer, spriteSurface);
-    if (!spriteTexture) {
-        SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "Error in sprite texture init: %s", SDL_GetError());
-        exit(-1);
+    openGL_info(); // Temporaire
+
+    // Initialisation de la caméra
+    vec3 camEye0 = {START.x+5.0f, 10.0f, 5.0f};
+    vec3 camViewDir0 = {-0.5f, -0.9f, -1.0f};
+    vec3 camUpVect0 = {0.0f, 1.0f, 0.0f};
+
+    vec3 camEye1 = {910.f, 661.f, 34.65f};
+    vec3 camViewDir1 = {0.307f, -0.547f, -0.779f};
+    vec3 camUpVect1 = {0.0f, 1.0f, 0.0f};
+
+    app->cam = create_camera(&camEye0, &camViewDir0, &camUpVect0, DEF_CAM_SPEED, DEF_FOV, DEF_NEAR_VISION_LIMIT, DEF_FAR_VISION_LIMIT);
+    //app->cam = create_camera(&camEye1, &camViewDir1, &camUpVect1, DEF_CAM_SPEED, DEF_FOV, -DEF_FAR_VISION_LIMIT, DEF_FAR_VISION_LIMIT);
+    setProjectionMatrix(app->cam, app->aspectRatio);
+
+    // Initialisation de la db
+    db = ouvrir_connection(DB_NAME);
+
+    // Initialisation jeu
+    CRGame = create_CrossyRoadGame(db);
+}
+
+// Recherche et Gestion d'erreurs - OpenGL
+void GLClearAllErrors(void) {
+    while (glGetError() != GL_NO_ERROR) {}
+}
+
+int GLCheckErrorStatus(const char* function, int line) {
+    GLenum error;
+    while ((error = glGetError())) {
+        printf("OpenGL Error: %d\nLine : %d\nFunction: %s\n\n",
+                error,
+                line,
+                function);
+        return 1;
     }
+    return 0;
+}
 
-    SDL_FreeSurface(spriteSurface);
+#define GLCheck(x) { GLClearAllErrors(); x; GLCheckErrorStatus(#x, __LINE__); }
 
-    int spriteFullWidth, spriteFullHeight;
-    if (SDL_QueryTexture(spriteTexture, NULL, NULL, &spriteFullWidth, &spriteFullHeight)) {
-        SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "Error in query texture: %s", SDL_GetError());
-        exit(-1);
-    }
+void MeshSpecification(Mesh3D *mesh) {
+    // GPU
+    glGenVertexArrays(1, &mesh->vertexArrayObject);
+    glBindVertexArray(mesh->vertexArrayObject);
 
-    int spriteWidth = spriteFullWidth / 4;
-    int spriteHeight = spriteFullHeight / 4;
+    // Génération des Vertex Buffer Object (VBOs)
+    glGenBuffers(1, &mesh->vertexBufferObject);
+    glBindBuffer(GL_ARRAY_BUFFER, mesh->vertexBufferObject);
+    glBufferData(GL_ARRAY_BUFFER, (6 * mesh->vertexCount * sizeof(GLfloat)), (const void*) (mesh->vertexProperties), GL_STATIC_DRAW);
 
-    SDL_Event event;
-    int running = 1;
-    int offset = 0;
-    int distance = 0;
+    // Propriété - Position
+    glEnableVertexAttribArray(0);
+    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, sizeof(GLfloat)*6, NULL);
+    // Propriété - Couleur
+    glEnableVertexAttribArray(1);
+    glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, sizeof(GLfloat)*6, (GLvoid*) (sizeof(GLfloat)*3));
 
-    while (running) {
-        if (SDL_PollEvent(&event)) {
-            switch (event.type) {
-            case SDL_QUIT:
-                running = 0;
-                break;
-            case SDL_KEYDOWN:
-                switch (event.key.keysym.sym) {
-                case SDLK_DOWN:
-                    distance += 1;
-                    offset += 1;
-                    offset %= 4;
-                    break;
+    // Génération de l'Element Buffer Object (EBO)
+    glGenBuffers(1, &mesh->elementBufferObject);
+    glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, mesh->elementBufferObject);
+    glBufferData(GL_ELEMENT_ARRAY_BUFFER, (2 * 3 * mesh->faceCount * sizeof(GLuint)), (const void*) (mesh->elementBufferData), GL_STATIC_DRAW);
+
+    // Fin - Unbind & Disable
+    glBindVertexArray(0);
+    glDisableVertexAttribArray(0);
+    glDisableVertexAttribArray(1);
+}
+
+void SetTileSpec(CrossyRoadGame *CRGame, int x, int y, int surface, int lawnColor, float scaleMult) {
+    int tileType;
+
+    switch (surface) {
+        case LAWN:
+            if (lawnColor != 0) {
+                if (CRGame->m->surfaces[y-1] == LAWN && lawnColor%2 == 1) {
+                    tileType = 12;
+                } else {
+                    tileType = 10;
                 }
-                break;
-            case SDL_KEYUP:
-                offset = 0;
-                break;
+            } else {
+                tileType = 10;
+            }
+            break;
+        case ROAD:
+            if (y > 0) {
+                if (CRGame->m->surfaces[y-1] == ROAD && x%2 == 0) {
+                    tileType = 16;
+                } else {
+                    tileType = 14;
+                }
+            } else {
+                tileType = 14;
+            }
+            break;
+        case RIVER:
+            tileType = 18;
+            break;
+        case RAILS:
+            if (x == (WIDTH/2 - 1)) {
+                tileType = 22;
+            } else {
+                tileType = 20;
+            }
+            break;
+        default:
+            tileType = 34; // CECI EST TEMPORAIRE BIEN EVIDEMMENT !
+            break;
+    }
+
+    if (x < (WIDTH-WIDTH_EXPLOITABLE)/2 || x >= WIDTH - ((WIDTH-WIDTH_EXPLOITABLE)/2)) {
+        tileType++;
+    }
+
+    loadObjDataIntoMesh(CRGame->allObjectsData, tileType, CRGame->map3DTiles[y][x]);
+    MeshSpecification(CRGame->map3DTiles[y][x]);
+
+    mesh_scale(CRGame->map3DTiles[y][x], scaleMult, scaleMult, scaleMult);
+    mesh_translate(CRGame->map3DTiles[y][x], ((float) x)*9.0f, 0.0f, ((float) y)*-9.0f);
+}
+
+void SetObjSpec(CrossyRoadGame *CRGame, int y, float my_temp_mult) {
+    for (int i = 0; i < CRGame->m->chunks[y]->objects->size; i++) {
+        int objType = CRGame->m->chunks[y]->objects->types[i];
+        // printf("OBJ | Type: %d | i: %d, y: %d, x: %f\n", objType, i, y, CRGame->m->chunks[y]->objects->positions[i]);
+        if (objType >= 0) {
+            loadObjDataIntoMesh(CRGame->allObjectsData, objType, CRGame->currentObjects[y][i]);
+            MeshSpecification(CRGame->currentObjects[y][i]);
+            
+            mesh_scale(CRGame->currentObjects[y][i], my_temp_mult, my_temp_mult, my_temp_mult);
+            mesh_translate(CRGame->currentObjects[y][i], CRGame->m->chunks[y]->objects->positions[i]*9.0f, 0.0f, ((float) y)*-9.0f);
+            
+            // Offset supplémentaire pour centrer le train
+            if (objType == 7) {
+                mesh_translate(CRGame->currentObjects[y][i], 0.0f, 0.0f, -0.5f);
             }
 
-            SDL_Color const BACKGROUND_COLOR = {.r = 0xFF, .g = 0xFF, .b = 0xFF, .a = SDL_ALPHA_OPAQUE};
+            // Rotation et offset pour véhicules hors train
+            if (0 <= objType && objType < 10) {
+                int signOfVeloc = signOf(CRGame->m->chunks[y]->velocity);
+                mesh_rotate(CRGame->currentObjects[y][i], glm_rad(signOfVeloc*90.0f), &yAxis);
+                mesh_translate(CRGame->currentObjects[y][i], 0.0f, 0.0f, -signOfVeloc*(CRGame->m->chunks[y]->objects->positions[i])*(len_movable(objType)/2.0f));
+            }
+        }
+    }
+}
 
-            if (SDL_SetRenderDrawColor(renderer, 
-                               BACKGROUND_COLOR.r, BACKGROUND_COLOR.g, BACKGROUND_COLOR.b, BACKGROUND_COLOR.a))
-                SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "Error in set render draw color: %s", SDL_GetError());
+void SetPowerupSpec(CrossyRoadGame *CRGame, int y, float my_temp_mult) {
+    for (int i = 0; i < CRGame->m->chunks[y]->powerups->size; i++) {
+        int pwupType = CRGame->m->chunks[y]->powerups->types[i];
+        // printf("PWUP | Type: %d | i: %d, y: %d, x: %f\n", pwupType, i, y, CRGame->m->chunks[y]->powerups->positions[i]);
+        if (pwupType >= 0) { // On en a qu'un seul finalement donc bon...
+            loadObjDataIntoMesh(CRGame->allObjectsData, 33, CRGame->powerupsObj[y][i]);
+            MeshSpecification(CRGame->powerupsObj[y][i]);
+            
+            mesh_scale(CRGame->powerupsObj[y][i], my_temp_mult, my_temp_mult, my_temp_mult);
+            // +3.5f pour x car offset avec origine - A MODIFIER!!!
+            mesh_translate(CRGame->powerupsObj[y][i], (CRGame->m->chunks[y]->powerups->positions[i])*9.0f+3.5f, 2.0f, ((float) y)*-9.0f);
 
-            if (SDL_RenderClear(renderer))
-                SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "Error in render clear: %s", SDL_GetError());
-    
-            SDL_Rect spriteRect = {.x = offset*spriteWidth, .y = 0, .w = spriteWidth, .h = spriteHeight};
-            SDL_Rect destRect = {.x = 0, .y = distance*10, .w = spriteWidth, .h = spriteHeight};
-            if (SDL_RenderCopy(renderer, spriteTexture, &spriteRect, &destRect))
-                SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "Error in render copy: %s", SDL_GetError());
+            // Translation verticale additionnelle en fonction du type de sol (car différentes hauteurs)
+            int surface = CRGame->m->surfaces[y];
+            if (surface == LAWN || surface == RIVER) {
+                mesh_translate(CRGame->powerupsObj[y][i], 0.0f, 1.0f, 0.0f);
+            }
+        }
+    }
+}
 
-            SDL_RenderPresent(renderer);
+void OneRollUpdate(CrossyRoadGame *CRGame) {
+    //// D'abord on libère la mémoire qui va être oubliée lors du roulement
+    for (int x = 0; x < WIDTH; x++) {
+        destroy_mesh(CRGame->map3DTiles[0][x]);
+        destroy_mesh(CRGame->currentObjects[0][x]);
+        destroy_mesh(CRGame->powerupsObj[0][x]);
+    }
+    // Ne pas oublier les lignes en elles-mêmes (et oui...)
+    free(CRGame->map3DTiles[0]); 
+    free(CRGame->currentObjects[0]); 
+    free(CRGame->powerupsObj[0]); 
+
+    //// Ensuite ROULEMENT !
+    for (int y = 0; y < LENGTH-1; y++) {
+        CRGame->map3DTiles[y] = CRGame->map3DTiles[y+1];
+        CRGame->currentObjects[y] = CRGame->currentObjects[y+1];
+        CRGame->powerupsObj[y] = CRGame->powerupsObj[y+1];
+        for (int x = 0; x < WIDTH; x++) {
+            mesh_translate(CRGame->map3DTiles[y][x], 0.0f, 0.0f, 9.0f);
+        }
+
+        for (int i = 0; i < CRGame->m->chunks[y]->objects->size; i++) {
+             if (CRGame->currentObjects[y][i]->id < 10) {
+                mesh_translate(CRGame->currentObjects[y][i], signOf(CRGame->m->chunks[y]->velocity)*-9.0f, 0.0f, 0.0f);
+            } else {
+                mesh_translate(CRGame->currentObjects[y][i], 0.0f, 0.0f, 9.0f);
+            }
+        }
+
+        for (int i = 0; i < CRGame->m->chunks[y]->powerups->size; i++) {
+            mesh_translate(CRGame->powerupsObj[y][i], 0.0f, 0.0f, 9.0f);
         }
     }
 
-    SDL_DestroyTexture(spriteTexture);
-    SDL_DestroyRenderer(renderer);
-    SDL_DestroyWindow(window);
+    //// Maintenant, complétons avec une nouvelle ligne
+    CRGame->map3DTiles[LENGTH-1] = (Mesh3D**) malloc(WIDTH * sizeof(Mesh3D*));
+    CRGame->currentObjects[LENGTH-1] = (Mesh3D**) malloc(WIDTH * sizeof(Mesh3D*));
+    CRGame->powerupsObj[LENGTH-1] = (Mesh3D**) malloc(WIDTH * sizeof(Mesh3D*));
+
+    // Détermination du lawnColor
+    int lawnColor = 0;
+    int newSurface = CRGame->m->surfaces[LENGTH-1];
+    if (newSurface == LAWN) {
+        for (int y = 0; y < LENGTH-1; y++) {
+            if (CRGame->m->surfaces[y] == LAWN) {
+                lawnColor++;
+            } else {
+                lawnColor = 0;
+            }
+        }
+    }
+
+    // Remplissage de cette nouvelle ligne et mise en place pour envoi vers GPU
+    for (int x = 0; x < WIDTH; x++) {
+        CRGame->map3DTiles[LENGTH-1][x] = create_mesh();
+        SetTileSpec(CRGame, x, LENGTH-1, newSurface, lawnColor, my_temp_mult);
+        set_mesh_pipeline(CRGame->map3DTiles[LENGTH-1][x], gApp->graphicsPipelineShaderProgram);
+
+        CRGame->currentObjects[LENGTH-1][x] = create_mesh();
+        
+        CRGame->powerupsObj[LENGTH-1][x] = create_mesh();
+    }
+
+    SetObjSpec(CRGame, LENGTH-1, my_temp_mult);
+    for (int i = 0; i < CRGame->m->chunks[LENGTH-1]->objects->size; i++) {
+        set_mesh_pipeline(CRGame->currentObjects[LENGTH-1][i], gApp->graphicsPipelineShaderProgram);
+    }
+
+    SetPowerupSpec(CRGame, LENGTH-1, my_temp_mult);
+    for (int i = 0; i < CRGame->m->chunks[LENGTH-1]->powerups->size; i++) {
+        set_mesh_pipeline(CRGame->powerupsObj[LENGTH-1][i], gApp->graphicsPipelineShaderProgram);
+    }
+
+    // Finissons avec le déplacement du joueur avec la map
+    vec3 translPlayer = {0.0f, 0.0f, -9.0f*2.0f};
+    glm_vec3_rotate(translPlayer, glm_rad(CRGame->lastFacedDir*90.0f), yAxis);
+    mesh_translate(CRGame->playerModel, translPlayer[0], translPlayer[1], translPlayer[2]);
+}
+
+void Update3DObj(CrossyRoadGame *CRGame, float scaleMult) {
+    int objId, signOfVeloc;
+
+    //// Mise à jour des objets mouvants (Véhicules, troncs, ...) ////
+    for (int y = 0; y < LENGTH; y++) {
+        // Si on a une voiture alors attention la translation ne se fait pas sur le même axe
+        signOfVeloc = signOf(CRGame->m->chunks[y]->velocity);
+        for (int i = 0; i < CRGame->m->chunks[y]->objects->size; i++) {
+            objId = CRGame->currentObjects[y][i]->id;
+
+            // Réinitialisation des transformations du modèle
+            glm_mat4_identity(CRGame->currentObjects[y][i]->mTransformMatrix);
+
+            // Il est l'heure de replacer l'objet
+            
+            mesh_scale(CRGame->currentObjects[y][i], scaleMult, scaleMult, scaleMult);
+            mesh_translate(CRGame->currentObjects[y][i], CRGame->m->chunks[y]->objects->positions[i]*9.0f, 0.0f, ((float) y)*-9.0f);
+            
+            // Offset supplémentaire pour centrer le train
+            if (objId == 7) {
+                mesh_translate(CRGame->currentObjects[y][i], 0.0f, 0.0f, -0.5f);
+            }
+
+            // Rotation et offset pour véhicules hors train
+            if (0 <= objId && objId < 10) {
+                mesh_rotate(CRGame->currentObjects[y][i], glm_rad(signOfVeloc*90.0f), &yAxis);
+                mesh_translate(CRGame->currentObjects[y][i], 0.0f, 0.0f, -signOfVeloc*(CRGame->m->chunks[y]->objects->positions[i])*(len_movable(objId)/2.0f));
+            }
+        }
+    }
+
+    //// Mise à jour du modèle du joueur ////
+    // Réinitialisation des transformations du modèle
+    glm_mat4_identity(CRGame->playerModel->mTransformMatrix);
+
+    // Replaçons !
+    mesh_scale(CRGame->playerModel, scaleMult*chicken_scale_mult, scaleMult*chicken_scale_mult, scaleMult*chicken_scale_mult);
+    mesh_translate(CRGame->playerModel, ((float) CRGame->m->player.x)*9.0f/chicken_scale_mult, 6.0f, ((float) CRGame->m->player.y)*-9.0f/chicken_scale_mult);
+    mesh_rotate(CRGame->playerModel, glm_rad((SUD - CRGame->lastFacedDir)*90.f), &yAxis);    
+}
+
+GLint FindUniformLocation(GLuint pipeline, const GLchar *name) {
+    GLint location = glGetUniformLocation(pipeline, name);
+    if (location < 0) {
+        SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "Error while trying to get a location for the uniform %s : %s", name, SDL_GetError());
+    }
+
+    return location;
+}
+
+void MeshDraw(Mesh3D *mesh) {
+    // Protection anti-NULL
+    if (mesh == NULL) {
+        return;
+    }
+    
+    // Protection anti-vide de données
+    if (mesh->id == -1) {
+        return;
+    }
+
+    glUseProgram(mesh->meshPipeline);
+
+    // Donne une "location" pour la matrice du modèle
+    GLint modelMatrixLocation = FindUniformLocation(gApp->graphicsPipelineShaderProgram, "u_ModelMatrix");
+    glUniformMatrix4fv(modelMatrixLocation, 1, GL_FALSE, &mesh->mTransformMatrix[0][0]);
+
+    // Mise en place de la caméra
+    mat4 mView;
+    getViewMatrix(gApp->cam, &mView);
+
+    // Donne une "location" pour la matrice de vue caméra
+    GLint viewMatrixLocation = FindUniformLocation(gApp->graphicsPipelineShaderProgram, "u_ViewMatrix");
+    glUniformMatrix4fv(viewMatrixLocation, 1, GL_FALSE, &mView[0][0]);
+
+    // ProjectionMatrix - Ici, on a une Perspective
+    mat4 mPerspective;
+    getProjectionMatrix(gApp->cam, &mPerspective);
+
+    // Donne une "location" pour la matrice de projection
+    GLint projectionMatrixLocation = FindUniformLocation(gApp->graphicsPipelineShaderProgram, "u_Projection");
+    glUniformMatrix4fv(projectionMatrixLocation, 1, GL_FALSE, &mPerspective[0][0]);
+    
+    /// On sépare du code précédent ///
+    glBindVertexArray(mesh->vertexArrayObject);
+
+    // Rendu graphique des Elements (EBO)
+    glDrawElements(GL_TRIANGLES, 6*mesh->faceCount, GL_UNSIGNED_INT, 0);
+
+    // Afin d'arrêter d'utiliser la graphicPipeline actuelle 
+    glUseProgram(0);
+}
+
+// Program Object (Shaders)
+const char *LoadShaderAsString(char *filename) {
+    // Ouverture du fichier et vérification
+    FILE *f = fopen(filename, "r");
+    if (!f) {
+        SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "Error when opening a file for a shader : %s", SDL_GetError());
+    }
+
+    // Lecture du fichier
+    fseek(f, 0, SEEK_END); // 0 octet à partir de la fin
+    int length = ftell(f);
+    fseek(f, 0, SEEK_SET); // Retour au début
+
+    char *buffer = (char *) malloc((length+1)*sizeof(char));
+    size_t read_size = fread(buffer, 1, length, f);
+    buffer[read_size] = '\0';
+
+    // Fermeture du fichier et vérification
+    if (fclose(f)) {
+        SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "Error when closing a file for a shader : %s", SDL_GetError());
+    }
+
+    // Retour
+    return (const char *) buffer; // Ne pas oublier de libérer après utilisation !
+}
+
+GLuint CompileShader(GLuint type, const char* source) {
+    GLuint shaderObject;
+    
+    if (type == GL_VERTEX_SHADER) {
+        shaderObject = glCreateShader(GL_VERTEX_SHADER);
+    } else if (type == GL_FRAGMENT_SHADER) {
+        shaderObject = glCreateShader(GL_FRAGMENT_SHADER);
+    } else {
+        // Cas supplémentaire
+        SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "Error in CompileShader with invalid type : %s", SDL_GetError());
+        exit(-1);
+    }
+
+    glShaderSource(shaderObject, 1, &source, NULL);
+    glCompileShader(shaderObject);
+
+    GLint success;
+    glGetShaderiv(shaderObject, GL_COMPILE_STATUS, &success);
+    if (success == GL_FALSE) {
+        SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "Error in shaderObject compilation: %s", SDL_GetError());
+        exit(-1);
+    }
+
+    return shaderObject;
+}
+
+GLuint CreateShaderProgram(const char* vertexshaderSource, const char* fragmentshaderSource) {
+    GLuint programObject = glCreateProgram();
+
+    GLuint vertexShader = CompileShader(GL_VERTEX_SHADER, vertexshaderSource);
+    GLuint fragmentShader = CompileShader(GL_FRAGMENT_SHADER, fragmentshaderSource);
+
+    glAttachShader(programObject, vertexShader);
+    glAttachShader(programObject, fragmentShader);
+    glLinkProgram(programObject);
+
+    // Validation
+    glValidateProgram(programObject);
+
+    // Suppression - Libération
+    glDetachShader(programObject, vertexShader);
+    glDetachShader(programObject, fragmentShader);
+
+    glDeleteShader(vertexShader);
+    glDeleteShader(fragmentShader);
+
+    return programObject;
+}
+
+void CreateGraphicsPipeline(void) {
+    const char *vertexShaderSource = LoadShaderAsString("shaders/shader.vs");
+    const char *fragmentShaderSource = LoadShaderAsString("shaders/shader.fs");
+
+    gApp->graphicsPipelineShaderProgram = CreateShaderProgram(vertexShaderSource, fragmentShaderSource);
+
+    free((void *) vertexShaderSource); // (void *) pour retirer un warning
+    free((void *) fragmentShaderSource);
+}
+
+void SetMeshesPipeline(CrossyRoadGame *CRGame) {
+    set_mesh_pipeline(CRGame->playerModel, gApp->graphicsPipelineShaderProgram);
+    set_mesh_pipeline(gMesh1, gApp->graphicsPipelineShaderProgram);
+    for (int y = 0; y < LENGTH; y++) {
+        for (int x = 0; x < WIDTH; x++) {
+            set_mesh_pipeline(CRGame->map3DTiles[y][x], gApp->graphicsPipelineShaderProgram);
+            set_mesh_pipeline(CRGame->currentObjects[y][x], gApp->graphicsPipelineShaderProgram);
+            set_mesh_pipeline(CRGame->powerupsObj[y][x], gApp->graphicsPipelineShaderProgram);
+        }
+    }
+}
+
+void CR_Rendering(CrossyRoadGame *CRGame) {
+    glEnable(GL_DEPTH_TEST);
+    glEnable(GL_CULL_FACE);
+
+    glViewport(0, 0, gApp->scrWidth, gApp->scrHeight);
+    glClearColor(0.5f, 0.25f, 1.0f, 1.0f);
+
+    glClear(GL_DEPTH_BUFFER_BIT | GL_COLOR_BUFFER_BIT); // Réinitialisation écran
+
+    // Dessin du personnage (Le p'tit poulet)
+    MeshDraw(CRGame->playerModel);
+    // MeshDraw(gMesh1);
+
+    // Dessin des tuiles de la map, des objets et des powerups
+    for (int y = 0; y < LENGTH; y++) {
+        for (int x = 0; x < WIDTH; x++) {
+            MeshDraw(CRGame->map3DTiles[y][x]);
+        }
+
+        for (int i = 0; i < CRGame->m->chunks[y]->objects->size; i++) {
+            if (CRGame->currentObjects[y][i] != NULL) {
+                MeshDraw(CRGame->currentObjects[y][i]);
+            }
+        }
+
+        for (int i = 0; i < CRGame->m->chunks[y]->powerups->size; i++) {
+            if (CRGame->powerupsObj[y][i] != NULL) {
+                MeshDraw(CRGame->powerupsObj[y][i]);
+            }
+        }
+    }
+
+    // Mise à jour de l'écran
+    SDL_GL_SwapWindow(gApp->window);
+}
+
+void CleanUp(void) {
+    // Suppression de notre application
+    destroy_Application(gApp);
+
+    // Supression des objects d'OpenGL
+    destroy_mesh(gMesh1);
+
+    // Suppression de la structure de jeu
+    destroy_CrossyRoadGame(CRGame);
+
+    // Extinction de la connexion avec la db
+    fermer_connection(db);
+
+    // SDL Quit - Dernière chose à faire
+    SDL_Quit();
+}
+
+//// Inputs - Human player or AI ////
+int playerInput(void) {
+    SDL_Event event;
+
+    if (SDL_PollEvent(&event)) {
+        switch (event.type) {
+        case SDL_QUIT:
+            gApp->running = 0;
+            break;
+        case SDL_MOUSEMOTION:
+            // mouseX += event.motion.xrel;
+            // mouseY += event.motion.yrel;
+            // mouseLook(gApp->cam, mouseX, mouseY);
+            break;
+        case SDL_KEYDOWN:
+            //if (!event.key.repeat) {
+                switch (event.key.keysym.sym) {
+                case SDLK_UP:
+                    camMoveForward(gApp->cam);
+                    break;
+                case SDLK_DOWN:
+                    camMoveBackward(gApp->cam);
+                    break;
+                case SDLK_RIGHT:
+                    camMoveRight(gApp->cam);
+                    break;
+                case SDLK_LEFT:
+                    camMoveLeft(gApp->cam);
+                    break;
+                case SDLK_x:
+                    gApp->running = 0;
+                    break;
+                case SDLK_z:
+                    return NORD;
+                    break;
+                case SDLK_q:
+                    return OUEST;
+                    break;
+                case SDLK_s:
+                    return SUD;
+                    break;
+                case SDLK_d:
+                    return EST;
+                    break;
+                case SDLK_i:
+                    isPlayerHuman = 0;
+                    break;
+                // case SDLK_SPACE:
+                //     one_roll(CRGame->m, 0);
+                //     OneRollUpdate(CRGame);
+                //     /*printf("Pos %f %f %f\n ViewDir %f %f %f\n UpVect %f %f %f\n", gApp->cam->cEye[0], gApp->cam->cEye[1], gApp->cam->cEye[2],
+                //                                                                 gApp->cam->cViewDirection[0], gApp->cam->cViewDirection[1], gApp->cam->cViewDirection[2],
+                //                                                                 gApp->cam->cUpVector[0], gApp->cam->cUpVector[1], gApp->cam->cUpVector[2]);
+                //     */
+                //     break;
+                }
+                break;
+            //}
+            
+        /// Gestion des autres événements ///
+        default:
+            return ATTENDRE;
+            break;
+        }
+    }
+
+    return ATTENDRE;
+}
+
+// Player input //
+void playerMove(CrossyRoadGame *CRGame, int dir) {
+    mesh_rotate(CRGame->playerModel, glm_rad((CRGame->lastFacedDir - dir)*90.f), &yAxis);
+    mesh_translate(CRGame->playerModel, 0.0f, 0.0f, 9.0f*2.f);
+    CRGame->lastFacedDir = dir;
+}
+
+//// Main ////
+int main(void) {
+    /// Démarrage de l'application ///
+    gApp = create_Application(1280, 720);
+
+    /// Initialisation SDL, OpenGL et autres ///
+    InitializeProgram(gApp);
+
+    /// VertexSpecification ///
+    MeshSpecification(CRGame->playerModel);
+    mesh_scale(CRGame->playerModel, my_temp_mult*chicken_scale_mult, my_temp_mult*chicken_scale_mult, my_temp_mult*chicken_scale_mult);
+    mesh_translate(CRGame->playerModel, ((float) CRGame->m->player.x)*9.0f/chicken_scale_mult, 6.0f, ((float) CRGame->m->player.y)*-9.0f/chicken_scale_mult);
+
+    // loadObjDataIntoMesh(CRGame->allObjectsData, 7, gMesh1);
+    // MeshSpecification(gMesh1);
+    // mesh_scale(gMesh1, my_temp_mult, my_temp_mult, my_temp_mult);
+    // mesh_rotate(gMesh1, glm_rad(90.0f), &yAxis);
+    // mesh_translate(gMesh1, ((float) START.x)*9.0f, 3.0f, 10.0f*9.0f);
+
+    int lawnColor = 0;
+    for (int y = 0; y < LENGTH; y++) {
+        int surface = CRGame->m->surfaces[y];
+
+        for (int x = 0; x < WIDTH; x++) {
+            // Espace Tuile
+            SetTileSpec(CRGame, x, y, surface, lawnColor, my_temp_mult);
+        }
+
+        // Espace Objet
+        SetObjSpec(CRGame, y, my_temp_mult);
+
+        // Espace Powerup
+        SetPowerupSpec(CRGame, y, my_temp_mult);
+
+        if (surface == LAWN) {
+            lawnColor++;
+        } else {
+            lawnColor = 0;
+        }
+    }
+
+    /// CreateGraphicsPipeline ///
+    CreateGraphicsPipeline();
+
+    /// Lien meshes et pipeline ///
+    SetMeshesPipeline(CRGame);
+
+    /// Boucle d'événement ///
+    // Blocage de la souris
+    // SDL_WarpMouseInWindow(gApp->window, gApp->scrWidth/2, gApp->scrHeight/2);
+    // SDL_SetRelativeMouseMode(SDL_TRUE);
+
+    int mouseX = gApp->scrWidth/2;
+    int mouseY = gApp->scrHeight/2;
+
+    float time = get_time();
+    int move = ATTENDRE;
+    int resMove = 0;
+    int rollLink = 0;
+
+    // Partie IA //
+    int ticks_max = 300;
+    int path_index = 0;
+    int *path = NULL;
+    int path_length = 0;
+
+    while (gApp->running) {
+        // Récupération des coups
+        if (isPlayerHuman) {
+            move = playerInput();
+        } else {
+            // L'ia fera ses coups ici !
+            // if (path_index >= path_length) {
+            //     if (path != NULL) {
+            //         free(path);
+            //     }
+            //     path_index = 0;
+            //     path = find_path(CRGame->m, CRGame->m->player, GOAL, ticks_max, &path_length);
+                
+            //     if (path == NULL || path_length == 0) {
+            //         break;
+            //     }
+            //     //print_path(path, path_length);
+            // }
+            
+            // move = path[path_index];
+            // path_index++;
+            move = ATTENDRE;
+        }
+
+        if (move != ATTENDRE) {
+            resMove = play(CRGame->m, move, &rollLink);
+            CRGame->lastFacedDir = move;
+        } else {
+            resMove = 0;
+        }
+        
+        /* ATTENTION /!\
+        play utilise le one_roll de la map. Si ça pose trop de problèmes pour la fluidité
+        du gameplay il fera tout réunir ici !
+        
+        /!\ Ne pas oublier cette problématique
+        */
+
+        if (rollLink) {
+            OneRollUpdate(CRGame);
+            rollLink = 0;
+        }
+
+        // Conséquences des coups
+        if (resMove > 0) {
+            CRGame->m->score = CRGame->m->score + 1;
+            printf("Score: %d\n", CRGame->m->score);
+        } else if (resMove == -1) {
+            // Game over !
+            printf("Game Over !\n");
+            gApp->running = 0;
+        }
+ 
+        /// Action des mobs & gestion des interactions ///
+        move_objects(CRGame->m, CRGame->m->score, time);
+        time = get_time();
+        Update3DObj(CRGame, my_temp_mult);
+
+        // Animation joueur //
+        /* Pourquoi ici ? Car on applique le déplacement classique puis on ajoute la couche animation supplémentaire 
+        Si c'est fait avant ça va me déplacer le modèle n'importe comment à cause du fonctionnement des transformations */
+
+        /// Changement des états du jeu ///
+        // printf("x: %f, y: %f, z: %f\n", CRGame->playerModel->mTransformMatrix[3][0], CRGame->playerModel->mTransformMatrix[3][1], CRGame->playerModel->mTransformMatrix[3][2]);
+
+        /// Rendu graphique ///
+        CR_Rendering(CRGame);
+    }
+
+    // Zone de libération mémoire avant clôture
+    CleanUp();
+
+    if (path != NULL) {
+        free(path);
+    }
 
     return 0;
 }

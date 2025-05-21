@@ -406,7 +406,7 @@ char *get_fichier_objet(sqlite3 *db, const int map_id, const int objet_id) {
         return NULL;
     }
     const char *fichier = (const char *)sqlite3_column_text(stmt, 0);
-    char *result = strdup(fichier);
+    char *result = strdup(fichier); // Ceci est un MALLOC déguisé ! Attention à bien free la mémoire !
     sqlite3_finalize(stmt);
     return result;
 }

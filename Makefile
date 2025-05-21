@@ -4,7 +4,7 @@ MAIN = $(addsuffix .c, $(addprefix $(SRCS_DIR)/, $(MAIN_TARGET)))
 MAIN_OBJS = $(MAIN:.c=.o)
 
 SRCS_DIR = src
-SRCS_TARGETS = data_base map regles affichage
+SRCS_TARGETS = app_elem shader gl camera data_base map regles affichage
 SRCS = $(addsuffix .c, $(addprefix $(SRCS_DIR)/, $(SRCS_TARGETS)))
 SRCS_OBJS = $(SRCS:.c=.o)
 
@@ -23,13 +23,15 @@ CFLAGS  += -fsanitize=address -fno-omit-frame-pointer
 LDFLAGS += -fsanitize=address
 
 # Libs
-LIBS = -lsqlite3 -lncurses
+LIBS = -lsqlite3 -lncurses -lm
 CFLAGS += $(LIBS)
 LDFLAGS += $(LIBS)
 CFLAGS  += $(shell pkg-config --cflags sdl2)
 LDFLAGS += $(shell pkg-config --libs   sdl2)
 CFLAGS  += $(shell pkg-config --cflags SDL2_image)
 LDFLAGS += $(shell pkg-config --libs   SDL2_image)
+# Pour inclure CGLM - (GL Mathematics for C)
+CFLAGS += -I./thirdparty/
 
 # Par défaut
 all: $(MAIN_TARGET) $(TESTS_TARGETS)
@@ -58,18 +60,17 @@ test: $(TESTS_TARGETS)
 
 # Résultat du 1er jalon - Laissez cette target toute seule pour le moment - NE PAS L'AJOUTER AU SRCS_TARGETS
 terminal: src/terminal.c $(SRCS_OBJS)
-	$(CC) $(CFLAGS) -o $@ $^ $(LIBS) -lncurses
+	$(CC) $(CFLAGS) -o $@ $^ $(LIBS) -lncurses -lm
 	./terminal
 
 ia: src/ia_1.c $(SRCS_OBJS)
-	$(CC) $(CFLAGS) -o $@ $^ $(LIBS) -lncurses
+	$(CC) $(CFLAGS) -o $@ $^ $(LIBS) $(LDFLAGS) -lncurses
 	./ia
 
 # Nettoyage
 clean:
 	rm -f $(MAIN_OBJS) $(MAIN_TARGET) $(SRCS_OBJS) $(SRCS_TARGETS) $(TESTS_OBJS) $(TESTS_TARGETS)
-	rm -f terminal
-	rm -f ia
+	rm -f terminal ia
 	rm -f *.exe
 	rm -f *.dSYM
 

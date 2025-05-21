@@ -1,4 +1,0 @@
-Les fichiers en .gox sont les fichiers utilisés par Goxel.
-
-On ne conservera pas ce format pour une utilisation en jeu des modèles 3D.
-

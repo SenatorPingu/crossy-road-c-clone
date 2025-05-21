@@ -1,8 +1,0 @@
-Pour le # Compilation :
-CC = gcc
-CFLAGS = -std=gnu11 -Wall -Wextra -pedantic -O3
-# Dans le fichier fourni par M. Bouthier
-##CC = clang
-##CFLAGS = -std=gnu11 -Wall -pedantic -O3
-# Ce qu'on avait mis :
-## -Wall -Wextra -std=c11 -g

@@ -24,6 +24,6 @@ int is_valid(map *gameMap, coord co, int ticks);
 int is_valid_move(map *gameMap, coord co, int direction, int ticks);
 
 // Déplace le joueur selon la direction et met à jour la map.
-int play(map *gameMap, int direction);
+int play(map *gameMap, int direction, int *rollLink);
 
 #endif // REGLES_H

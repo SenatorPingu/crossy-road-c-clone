@@ -28,8 +28,19 @@ void test_one_roll() {
 
 void test_move_objects() {
     map* m = init_map();
-    move_objects(m, m->score);
+    move_objects(m, m->score, 0.0f);
     free_map(m);
+}
+
+void test_free_chunk_empty() {
+    chunk* c = malloc(sizeof(chunk));
+    c->objects = malloc(sizeof(data));
+    c->powerups = malloc(sizeof(data));
+    c->objects->positions = NULL;
+    c->objects->types = NULL;
+    c->powerups->positions = NULL;
+    c->powerups->types = NULL;
+    free_chunk(c);
 }
 
 int main(void) {
@@ -47,6 +58,10 @@ int main(void) {
 
     printf("Test move_objects...\n");
     test_move_objects();
+    printf("OK\n");
+
+    printf("Test free_chunk with empty data...\n");
+    test_free_chunk_empty();
     printf("OK\n");
 
     printf("Tous les tests sont passés !\n");
