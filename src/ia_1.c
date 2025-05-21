@@ -334,7 +334,8 @@ int main()
 
         if (move != ATTENDRE)
         {
-            int res = play(m, move);
+            int rollLink = 0;
+            int res = play(m, move, &rollLink);
             if (res == 1)
             {
                printf("mouvement reussi\n");
