@@ -184,7 +184,7 @@ int score(map *gameMap, coord *co, int len)
     return score;
 }
 
-int play(map *gameMap, int direction)
+int play(map *gameMap, int direction, int *rollLink)
 {
     // Calculer la nouvelle position potentielle du joueur
     coord next = gameMap->player;
@@ -227,6 +227,7 @@ int play(map *gameMap, int direction)
     if (direction == NORD && next.y > START.y)
     {
         one_roll(gameMap, gameMap->score);
+        *rollLink = 1;
     }
     else
     {

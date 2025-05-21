@@ -10,6 +10,7 @@
 #include "shader.h"
 #include "camera.h"
 #include "regles.h"
+#include "ia_1.h"
 
 /* Note pour le groupe :
 Mis à part les commentaires qui sont en français,
@@ -92,7 +93,7 @@ void InitializeProgram(App* app) {
     openGL_info(); // Temporaire
 
     // Initialisation de la caméra
-    vec3 camEye0 = {START.x+2.5f, 5.0f, 0.0f};
+    vec3 camEye0 = {START.x+5.0f, 10.0f, 5.0f};
     vec3 camViewDir0 = {-0.5f, -0.9f, -1.0f};
     vec3 camUpVect0 = {0.0f, 1.0f, 0.0f};
 
@@ -332,13 +333,14 @@ void OneRollUpdate(CrossyRoadGame *CRGame) {
 
     // Finissons avec le déplacement du joueur avec la map
     vec3 translPlayer = {0.0f, 0.0f, -9.0f*2.0f};
-    glm_vec3_rotate(translPlayer, glm_rad(CRGame->last_faced_direction*90.0f), yAxis);
+    glm_vec3_rotate(translPlayer, glm_rad(CRGame->lastFacedDir*90.0f), yAxis);
     mesh_translate(CRGame->playerModel, translPlayer[0], translPlayer[1], translPlayer[2]);
 }
 
-void Update3DObj(CrossyRoadGame *CRGame) {
+void Update3DObj(CrossyRoadGame *CRGame, float scaleMult) {
     int objId, signOfVeloc;
 
+    //// Mise à jour des objets mouvants (Véhicules, troncs, ...) ////
     for (int y = 0; y < LENGTH; y++) {
         // Si on a une voiture alors attention la translation ne se fait pas sur le même axe
         signOfVeloc = signOf(CRGame->m->chunks[y]->velocity);
@@ -350,7 +352,7 @@ void Update3DObj(CrossyRoadGame *CRGame) {
 
             // Il est l'heure de replacer l'objet
             
-            mesh_scale(CRGame->currentObjects[y][i], my_temp_mult, my_temp_mult, my_temp_mult);
+            mesh_scale(CRGame->currentObjects[y][i], scaleMult, scaleMult, scaleMult);
             mesh_translate(CRGame->currentObjects[y][i], CRGame->m->chunks[y]->objects->positions[i]*9.0f, 0.0f, ((float) y)*-9.0f);
             
             // Offset supplémentaire pour centrer le train
@@ -365,6 +367,15 @@ void Update3DObj(CrossyRoadGame *CRGame) {
             }
         }
     }
+
+    //// Mise à jour du modèle du joueur ////
+    // Réinitialisation des transformations du modèle
+    glm_mat4_identity(CRGame->playerModel->mTransformMatrix);
+
+    // Replaçons !
+    mesh_scale(CRGame->playerModel, scaleMult*chicken_scale_mult, scaleMult*chicken_scale_mult, scaleMult*chicken_scale_mult);
+    mesh_translate(CRGame->playerModel, ((float) CRGame->m->player.x)*9.0f/chicken_scale_mult, 6.0f, ((float) CRGame->m->player.y)*-9.0f/chicken_scale_mult);
+    mesh_rotate(CRGame->playerModel, glm_rad((SUD - CRGame->lastFacedDir)*90.f), &yAxis);    
 }
 
 GLint FindUniformLocation(GLuint pipeline, const GLchar *name) {
@@ -570,7 +581,7 @@ void CleanUp(void) {
 }
 
 //// Inputs - Human player or AI ////
-void playerInput(void) {
+int playerInput(void) {
     SDL_Event event;
 
     if (SDL_PollEvent(&event)) {
@@ -602,41 +613,44 @@ void playerInput(void) {
                     gApp->running = 0;
                     break;
                 case SDLK_z:
-                    playerMove(CRGame, NORD);
+                    return NORD;
                     break;
                 case SDLK_q:
-                    playerMove(CRGame, OUEST);
+                    return OUEST;
                     break;
                 case SDLK_s:
-                    playerMove(CRGame, SUD);
+                    return SUD;
                     break;
                 case SDLK_d:
-                    playerMove(CRGame, EST);
+                    return EST;
                     break;
-                case SDLK_SPACE:
-                    one_roll(CRGame->m, 0);
-                    OneRollUpdate(CRGame);
-                    /*printf("Pos %f %f %f\n ViewDir %f %f %f\n UpVect %f %f %f\n", gApp->cam->cEye[0], gApp->cam->cEye[1], gApp->cam->cEye[2],
-                                                                                gApp->cam->cViewDirection[0], gApp->cam->cViewDirection[1], gApp->cam->cViewDirection[2],
-                                                                                gApp->cam->cUpVector[0], gApp->cam->cUpVector[1], gApp->cam->cUpVector[2]);
-                    */
-                    break;
+                // case SDLK_SPACE:
+                //     one_roll(CRGame->m, 0);
+                //     OneRollUpdate(CRGame);
+                //     /*printf("Pos %f %f %f\n ViewDir %f %f %f\n UpVect %f %f %f\n", gApp->cam->cEye[0], gApp->cam->cEye[1], gApp->cam->cEye[2],
+                //                                                                 gApp->cam->cViewDirection[0], gApp->cam->cViewDirection[1], gApp->cam->cViewDirection[2],
+                //                                                                 gApp->cam->cUpVector[0], gApp->cam->cUpVector[1], gApp->cam->cUpVector[2]);
+                //     */
+                //     break;
                 }
                 break;
             //}
             
         /// Gestion des autres événements ///
         default:
+            return ATTENDRE;
             break;
         }
     }
+
+    return ATTENDRE;
 }
 
 // Player input //
 void playerMove(CrossyRoadGame *CRGame, int dir) {
-    mesh_rotate(CRGame->playerModel, glm_rad((CRGame->last_faced_direction - dir)*90.f), &yAxis);
+    mesh_rotate(CRGame->playerModel, glm_rad((CRGame->lastFacedDir - dir)*90.f), &yAxis);
     mesh_translate(CRGame->playerModel, 0.0f, 0.0f, 9.0f*2.f);
-    CRGame->last_faced_direction = dir;
+    CRGame->lastFacedDir = dir;
 }
 
 //// Main ////
@@ -695,71 +709,77 @@ int main(void) {
     int mouseY = gApp->scrHeight/2;
 
     float time = get_time();
+    int move = ATTENDRE;
+    int resMove = 0;
+    int rollLink = 0;
+
+    // Partie IA //
+    int ticks_max = 300;
+    int path_index = 0;
+    int *path = NULL;
+    int path_length = 0;
+
     while (gApp->running) {
-            SDL_Event event;
+        // Récupération des coups
+        if (isPlayerHuman) {
+            move = playerInput();
+        } else {
+            // L'ia fera ses coups ici !
+            // if (path_index >= path_length) {
+            //     if (path != NULL) {
+            //         free(path);
+            //     }
+            //     path_index = 0;
+            //     path = find_path(CRGame->m, CRGame->m->player, GOAL, ticks_max, &path_length);
+                
+            //     if (path == NULL || path_length == 0) {
+            //         break;
+            //     }
+            //     //print_path(path, path_length);
+            // }
+            
+            // move = path[path_index];
+            // path_index++;
+            move = ATTENDRE;
+        }
 
-            if (SDL_PollEvent(&event)) {
-                switch (event.type) {
-                case SDL_QUIT:
-                    gApp->running = 0;
-                    break;
-                case SDL_MOUSEMOTION:
-                    // mouseX += event.motion.xrel;
-                    // mouseY += event.motion.yrel;
-                    mouseLook(gApp->cam, mouseX, mouseY);
-                    break;
-                case SDL_KEYDOWN:
-                    //if (!event.key.repeat) {
-                        switch (event.key.keysym.sym) {
-                        case SDLK_UP:
-                            camMoveForward(gApp->cam);
-                            break;
-                        case SDLK_DOWN:
-                            camMoveBackward(gApp->cam);
-                            break;
-                        case SDLK_RIGHT:
-                            camMoveRight(gApp->cam);
-                            break;
-                        case SDLK_LEFT:
-                            camMoveLeft(gApp->cam);
-                            break;
-                        case SDLK_x:
-                            gApp->running = 0;
-                            break;
-                        case SDLK_z:
-                            playerMove(CRGame, NORD);
-                            break;
-                        case SDLK_q:
-                            playerMove(CRGame, OUEST);
-                            break;
-                        case SDLK_s:
-                            playerMove(CRGame, SUD);
-                            break;
-                        case SDLK_d:
-                            playerMove(CRGame, EST);
-                            break;
-                        case SDLK_SPACE:
-                            one_roll(CRGame->m, 0);
-                            OneRollUpdate(CRGame);
-                            /*printf("Pos %f %f %f\n ViewDir %f %f %f\n UpVect %f %f %f\n", gApp->cam->cEye[0], gApp->cam->cEye[1], gApp->cam->cEye[2],
-                                                                                        gApp->cam->cViewDirection[0], gApp->cam->cViewDirection[1], gApp->cam->cViewDirection[2],
-                                                                                        gApp->cam->cUpVector[0], gApp->cam->cUpVector[1], gApp->cam->cUpVector[2]);
-                            */
-                            break;
-                        }
-                        break;
-                    //}
-                    
-                /// Gestion des autres événements ///
-                default:
-                    break;
-                }
-            }
+        if (move != ATTENDRE) {
+            resMove = play(CRGame->m, move, &rollLink);
+            CRGame->lastFacedDir = move;
+        } else {
+            resMove = 0;
+        }
+        
+        /* ATTENTION /!\
+        play utilise le one_roll de la map. Si ça pose trop de problèmes pour la fluidité
+        du gameplay il fera tout réunir ici !
+        
+        /!\ Ne pas oublier cette problématique
+        */
 
+        if (rollLink) {
+            OneRollUpdate(CRGame);
+            rollLink = 0;
+        }
+
+        // Conséquences des coups
+        if (resMove > 0) {
+            CRGame->m->score = CRGame->m->score + 1;
+            printf("Score: %d\n", CRGame->m->score);
+        } else if (resMove == -1) {
+            // Game over !
+            printf("Game Over !\n");
+            gApp->running = 0;
+        }
+ 
         /// Action des mobs & gestion des interactions ///
-        move_objects(CRGame->m, CRGame->score, time);
+        move_objects(CRGame->m, CRGame->m->score, time);
         time = get_time();
-        Update3DObj(CRGame);
+        Update3DObj(CRGame, my_temp_mult);
+
+        // Animation joueur //
+        /* Pourquoi ici ? Car on applique le déplacement classique puis on ajoute la couche animation supplémentaire 
+        Si c'est fait avant ça va me déplacer le modèle n'importe comment à cause du fonctionnement des transformations */
 
         /// Changement des états du jeu ///
         // printf("x: %f, y: %f, z: %f\n", CRGame->playerModel->mTransformMatrix[3][0], CRGame->playerModel->mTransformMatrix[3][1], CRGame->playerModel->mTransformMatrix[3][2]);
@@ -770,6 +790,10 @@ int main(void) {
 
     // Zone de libération mémoire avant clôture
     CleanUp();
+
+    if (path != NULL) {
+        free(path);
+    }
 
     return 0;
 }

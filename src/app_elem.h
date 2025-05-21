@@ -96,10 +96,8 @@ typedef struct _CrossyRoadGame {
     Mesh3D ***powerupsObj;
 
     // Propriétés Joueur
-    int last_faced_direction;
-    int score;
+    int lastFacedDir;
     // int game_over;
-    // int score;
 } CrossyRoadGame;
 
 CrossyRoadGame* create_CrossyRoadGame(sqlite3 *db);

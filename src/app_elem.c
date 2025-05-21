@@ -96,11 +96,6 @@ void mesh_scale(Mesh3D *mesh, float x, float y, float z) {
     glm_scale(mesh->mTransformMatrix, vect_scale);
 }
 
-void mesh_setPos(Mesh3D *mesh, float x, float y, float z) {
-    /* ça va poser problème ce machin car TOUT est combiné
-    Dans ma matrice là j'ai translation, rotation et scale */ 
-}
-
 ObjectData *create_objectData(int object_id) {
     ObjectData *new_objData = (ObjectData*) malloc(sizeof(ObjectData));
     
@@ -265,8 +260,8 @@ CrossyRoadGame* create_CrossyRoadGame(sqlite3 *db) {
     new_CRGame->powerupsObj = powerupsObj;
 
     // Initialisation d'une partie --> A faire dans une fonction à part plus tard
-    new_CRGame->last_faced_direction = SUD;
-    new_CRGame->score = 0;
+    new_CRGame->m->score = 0;
+    new_CRGame->lastFacedDir = SUD;
 
     return new_CRGame;
 }
