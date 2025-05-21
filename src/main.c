@@ -23,7 +23,7 @@ App *gApp;
 CrossyRoadGame *CRGame;
 Mesh3D *gMesh1;
 sqlite3 *db;
-int isPlayerHuman = 1;
+int isPlayerHuman = 0;
 
 //const int WIDTH = 1280;  // 1280 - 640 -
 //const int HEIGHT = 720; //  720 - 480 -
@@ -728,22 +728,21 @@ int main(void) {
             move = playerInput();
         } else {
             // L'ia fera ses coups ici !
-            // if (path_index >= path_length) {
-            //     if (path != NULL) {
-            //         free(path);
-            //     }
-            //     path_index = 0;
-            //     path = find_path(CRGame->m, CRGame->m->player, GOAL, ticks_max, &path_length);
+            if (path_index >= path_length) {
+                if (path != NULL) {
+                    free(path);
+                }
+                path_index = 0;
+                path = find_path(CRGame->m, CRGame->m->player, GOAL, ticks_max, &path_length);
                 
-            //     if (path == NULL || path_length == 0) {
-            //         break;
-            //     }
-            //     //print_path(path, path_length);
-            // }
+                if (path == NULL || path_length == 0) {
+                    break;
+                }
+                //print_path(path, path_length);
+            }
             
-            // move = path[path_index];
-            // path_index++;
-            move = ATTENDRE;
+            move = path[path_index];
+            path_index++;
         }
 
         if (move != ATTENDRE) {
