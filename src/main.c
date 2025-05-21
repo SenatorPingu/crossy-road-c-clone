@@ -721,28 +721,38 @@ int main(void) {
     int path_index = 0;
     int *path = NULL;
     int path_length = 0;
+    int iaWait = 60;
 
     while (gApp->running) {
         // Récupération des coups
+        move = ATTENDRE;
+
         if (isPlayerHuman) {
             move = playerInput();
         } else {
             // L'ia fera ses coups ici !
-            if (path_index >= path_length) {
-                if (path != NULL) {
-                    free(path);
+            if (iaWait == 0) {
+                if (path_index >= path_length) {
+                    if (path != NULL) {
+                        free(path);
+                    }
+                    path_index = 0;
+                    path = find_path(CRGame->m, CRGame->m->player, GOAL, ticks_max, &path_length);
+                    
+                    if (path == NULL || path_length == 0) {
+                        break;
+                    }
+                    //print_path(path, path_length);
                 }
-                path_index = 0;
-                path = find_path(CRGame->m, CRGame->m->player, GOAL, ticks_max, &path_length);
                 
-                if (path == NULL || path_length == 0) {
-                    break;
-                }
-                //print_path(path, path_length);
+                move = path[path_index];
+                path_index++;
+
+                iaWait = 60;
+            } else {
+                iaWait--;
             }
-            
-            move = path[path_index];
-            path_index++;
+            printf("IA Wait: %d\n", iaWait);
         }
 
         if (move != ATTENDRE) {
@@ -751,7 +761,7 @@ int main(void) {
         } else {
             resMove = 0;
         }
-        
+
         /* ATTENTION /!\
         play utilise le one_roll de la map. Si ça pose trop de problèmes pour la fluidité
         du gameplay il fera tout réunir ici !
