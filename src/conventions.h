@@ -8,7 +8,7 @@
 #define WIDTH 27
 
 // largeur exploitable
-#define WIDTH_EXPLOITABLE 15
+#define WIDTH_EXPLOITABLE 9
 
 //probabilité d'apparition d'un obstacle
 #define PROBA_OBSTACLES 15
@@ -20,10 +20,13 @@
 #define MAX_OBSTACLES 8
 
 //case centrale à laisser libre quoiqu'il arrive 
-#define FORBIDDEN_INDEX 4
+#define FORBIDDEN_INDEX 13
 
 //vitesse maximale possible
 #define MAX_VELOCITY 10
+
+//nombre de pièces max par lignes 
+#define MAX_COIN_PER_CHUNK 5
 
 //une constante qui dit qu'on est en présence de pelouse
 #define LAWN 0
@@ -37,15 +40,18 @@
 //une constante qui dit qu'on est en présence de rails 
 #define RAILS 3
 
+// TICKS en seconde
+#define TICKS 1
+
 //position de départ du joueur : centré en bas de la map
-#define START ((coord){WIDTH / 2, 4})
+#define START ((coord){roundf(WIDTH / 2), 4})
 //objectif de l'IA : centré en haut de la map
-#define GOAL ((coord){WIDTH / 2, LENGTH - 1})
+#define GOAL ((coord){roundf(WIDTH / 2), LENGTH - 1})
 
 //utilisé pour maintenir les coordonnées du joueur 
 typedef struct coord
 {
-    int x,y;
+    float x,y;
 }coord;
 // indique la direction
 #define ATTENDRE -1
