@@ -43,7 +43,7 @@ int is_valid(map *gameMap, coord co, int ticks)
         {
             for (int i = 0; i < gameMap->chunks[(int)roundf(co.y)]->objects->size; i++)
             {
-                if ((int)roundf((gameMap->chunks[(int)roundf(co.y)]->objects->positions[i]) + offset) == roundf(co.x)  && gameMap->chunks[(int)roundf(co.y)]->objects->types[i] != 0)
+                if ((int)roundf((gameMap->chunks[(int)roundf(co.y)]->objects->positions[i]) + offset) == roundf(co.x) && gameMap->chunks[(int)roundf(co.y)]->objects->types[i] != 0)
                 {
                     found_object = 1;
                     break;
@@ -162,7 +162,15 @@ coord *directions_to_coords(map *gameMap, int *directions, int len)
 // On donne le chemin pour obtimiser le score espéré
 int score(map *gameMap, coord *co, int len)
 {
-    int score = gameMap->score + co[len - 1].y - gameMap->player.y;
+    int maxy = gameMap->player.y;
+    for (int i = 0; i < len; i++)
+    {
+        if ((int)roundf(co[i].y) > maxy)
+        {
+            maxy = (int)roundf(co[i].y);
+        }
+    }
+    int score = gameMap->score + maxy - gameMap->player.y;
     for (int i = 0; i < len; i++)
     {
         // Recherche d'un powerup à la position (co[i].x, co[i].y)
@@ -255,5 +263,6 @@ int play(map *gameMap, int direction, int *rollLink)
             powerups->types[powerup_index] = 0;
         }
     }
+
     return 1; // Mouvement réussi
 }

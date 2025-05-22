@@ -766,7 +766,6 @@ int main(void) {
 
         // Conséquences des coups
         if (resMove > 0) {
-            CRGame->m->score = CRGame->m->score + 1;
             printf("Score: %d\n", CRGame->m->score);
         } else if (resMove == -1) {
             // Game over !
