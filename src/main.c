@@ -23,7 +23,7 @@ App *gApp;
 CrossyRoadGame *CRGame;
 Mesh3D *gMesh1;
 sqlite3 *db;
-int isPlayerHuman = 0;
+int isPlayerHuman = 1;
 
 //const int WIDTH = 1280;  // 1280 - 640 -
 //const int HEIGHT = 720; //  720 - 480 -
@@ -109,6 +109,7 @@ void InitializeProgram(App* app) {
     db = ouvrir_connection(DB_NAME);
 
     // Initialisation jeu
+    printf("Début init\n");
     CRGame = create_CrossyRoadGame(db);
 }
 
@@ -662,6 +663,7 @@ int main(void) {
     gApp = create_Application(1280, 720);
 
     /// Initialisation SDL, OpenGL et autres ///
+    printf("Hi\n");
     InitializeProgram(gApp);
 
     /// VertexSpecification ///
@@ -784,7 +786,7 @@ int main(void) {
         }
  
         /// Action des mobs & gestion des interactions ///
-        move_objects(CRGame->m, CRGame->m->score, time);
+        move_objects(CRGame->m, time);
         time = get_time();
         Update3DObj(CRGame, my_temp_mult);
 
