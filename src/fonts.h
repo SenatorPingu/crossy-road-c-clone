@@ -14,6 +14,7 @@ typedef struct _Character {
     unsigned int Advance;
 } Character;
 
-Character* create_char(char *biduleARAJOUTER);
+Character* create_char(unsigned int TextureID, FT_Face *face);
+void free_char(Character *character);
 
 #endif

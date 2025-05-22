@@ -138,7 +138,7 @@ void InitializeProgram(App* app) {
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
 
-        Character* new_char = create_char("Hi"); // A compléter dans le .h
+        Character* new_char = create_char(texture, &face); // A compléter dans le .h
         Characters[c] = new_char;
     }
 
