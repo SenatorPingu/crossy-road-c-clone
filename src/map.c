@@ -349,7 +349,7 @@ int abs(int x){
 }
 
 //déplace les objets sur un chunk
-void move_objects_chunk(chunk *c, int surface, int score, float previous_frame){
+void move_objects_chunk(chunk *c, int surface, float previous_frame){
     float current_time = get_time();
     float delta_time = current_time - previous_frame;
     float delta_pos = delta_time * c->velocity * TICKS;
@@ -386,10 +386,10 @@ void move_objects_chunk(chunk *c, int surface, int score, float previous_frame){
 
 
 //déplace les objets 
-void move_objects(map *m, int score, float previous_frame){
+void move_objects(map *m, float previous_frame){
     //on bouge les objets de chaque chunk
     for(int i=0; i<LENGTH; i++){
-        move_objects_chunk(m->chunks[i],m->surfaces[i],score,previous_frame);
+        move_objects_chunk(m->chunks[i],m->surfaces[i],previous_frame);
     }
 }
 
