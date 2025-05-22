@@ -353,18 +353,34 @@ void move_objects_chunk(chunk *c, int surface, int score, float previous_frame){
     float current_time = get_time();
     float delta_time = current_time - previous_frame;
     float delta_pos = delta_time * c->velocity * TICKS;
+    float new_pos;
+    //déplacement des objets mobiles
+    if(surface != LAWN){ //double vérif pour éviter les calculs, on déplace jamais sur l'herbe
+        for (int i = 0; i < c->objects->size; i++) {
+            new_pos = c->objects->positions[i] + delta_pos;
 
-    for (int i = 0; i < c->objects->size; i++) {
-        float new_pos = c->objects->positions[i] + delta_pos;
+            // Réduction modulo WIDTH pour cycler
+            if (new_pos >= WIDTH) {
+                new_pos = fmod(new_pos, WIDTH);
+            } else if (new_pos < 0) {
+                new_pos = fmod(new_pos + WIDTH, WIDTH); // gère le négatif
+            }
 
-        // Réduction modulo WIDTH pour cycler
-        if (new_pos >= WIDTH) {
-            new_pos = fmod(new_pos, WIDTH);
-        } else if (new_pos < 0) {
-            new_pos = fmod(new_pos + WIDTH, WIDTH); // gère le négatif
+            c->objects->positions[i] = new_pos;
         }
+    }
+    //si on a une rivière alors on déplace aussi les pièces
+    if(surface == RIVER){
+        for(int i=0; i<c->powerups->size; i++){
+            new_pos = c->powerups->positions[i] + delta_pos;
 
-        c->objects->positions[i] = new_pos;
+            //Réduction modulo pour cycler
+            if(new_pos >= WIDTH){
+                new_pos = fmod(new_pos,WIDTH);
+            }else if(new_pos < 0){
+                new_pos = fmod(new_pos + WIDTH, WIDTH);
+            }
+        }
     }
 }
 
