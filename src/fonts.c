@@ -1,6 +1,6 @@
 #include "fonts.h"
 
-Character* create_char(unsigned int TextureID, FT_Face *face) {
+Character* create_char(GLuint TextureID, FT_Face *face) {
     Character *new_char = (Character*) malloc(sizeof(Character));
 
     ivec2 vecSize = {(*face)->glyph->bitmap.width, (*face)->glyph->bitmap.rows};

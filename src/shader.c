@@ -1,6 +1,9 @@
 #include "shader.h"
 
-// Program Object (Shaders)
+void UseShader(Shader *s) {
+    glUseProgram(s->ID);
+}
+
 const char *LoadShaderAsString(char *filename) {
     // Ouverture du fichier et vérification
     FILE *f = fopen(filename, "r");
@@ -55,6 +58,7 @@ GLuint CompileShader(GLuint type, const char* source) {
 GLuint CreateShaderProgram(const char* vertexshaderSource, const char* fragmentshaderSource) {
     GLuint programObject = glCreateProgram();
 
+    // Compilation des shaders
     GLuint vertexShader = CompileShader(GL_VERTEX_SHADER, vertexshaderSource);
     GLuint fragmentShader = CompileShader(GL_FRAGMENT_SHADER, fragmentshaderSource);
 
@@ -73,4 +77,13 @@ GLuint CreateShaderProgram(const char* vertexshaderSource, const char* fragments
     glDeleteShader(fragmentShader);
 
     return programObject;
+}
+
+GLint FindUniformLocation(GLuint pipeline, const GLchar *name) {
+    GLint location = glGetUniformLocation(pipeline, name);
+    if (location < 0) {
+        SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "Error while trying to get a location for the uniform %s : %s", name, SDL_GetError());
+    }
+
+    return location;
 }

@@ -126,7 +126,7 @@ void InitializeProgram(App* app) {
         }
 
         // Génération de la texture
-        unsigned int texture;
+        GLuint texture;
         glGenTextures(1, &texture);
         glBindTexture(GL_TEXTURE_2D, texture);
         glTexImage2D(GL_TEXTURE_2D, 0, GL_RED,
@@ -457,15 +457,6 @@ void Update3DObj(CrossyRoadGame *CRGame, float scaleMult) {
     mesh_scale(CRGame->playerModel, scaleMult*chicken_scale_mult, scaleMult*chicken_scale_mult, scaleMult*chicken_scale_mult);
     mesh_translate(CRGame->playerModel, ((float) CRGame->m->player.x)*9.0f/chicken_scale_mult, 6.0f, ((float) CRGame->m->player.y)*-9.0f/chicken_scale_mult);
     mesh_rotate(CRGame->playerModel, glm_rad((SUD - CRGame->lastFacedDir)*90.f), &yAxis);    
-}
-
-GLint FindUniformLocation(GLuint pipeline, const GLchar *name) {
-    GLint location = glGetUniformLocation(pipeline, name);
-    if (location < 0) {
-        SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "Error while trying to get a location for the uniform %s : %s", name, SDL_GetError());
-    }
-
-    return location;
 }
 
 void MeshDraw(Mesh3D *mesh) {

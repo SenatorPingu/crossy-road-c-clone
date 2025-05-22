@@ -8,13 +8,13 @@
 #include <cglm/cglm.h>
 
 typedef struct _Character {
-    unsigned int TextureID;
+    GLuint TextureID;
     ivec2 Size;
     ivec2 Bearing;
-    unsigned int Advance;
+    GLuint Advance;
 } Character;
 
-Character* create_char(unsigned int TextureID, FT_Face *face);
+Character* create_char(GLuint TextureID, FT_Face *face);
 void free_char(Character *character);
 
 #endif
