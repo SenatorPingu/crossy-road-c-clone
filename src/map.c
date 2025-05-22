@@ -139,7 +139,7 @@ void place_items(chunk *c, int surface, int score) {
             }else{//ou à droite
                 sign = -1;
             }
-            c->objects->positions[0] = sign*TRAIN_SPAWN;
+            c->objects->positions[0] = sign*TRAIN_OFFSET;
             c->objects->types[0] = id;
         }else{
             int len = len_movable(id);
@@ -367,8 +367,9 @@ void move_objects_chunk(chunk *c, int surface, float previous_frame){
     float delta_time = current_time - previous_frame;
     float delta_pos = delta_time * c->velocity * TICKS;
     float new_pos;
-    //déplacement des objets mobiles
-    if(surface != LAWN){ //double vérif pour éviter les calculs, on déplace jamais sur l'herbe
+    
+    //déplacement des objets mobiles sur route et eau
+    if(surface == ROAD || surface == RIVER){ 
         for (int i = 0; i < c->objects->size; i++) {
             new_pos = c->objects->positions[i] + delta_pos;
 
@@ -382,6 +383,22 @@ void move_objects_chunk(chunk *c, int surface, float previous_frame){
             c->objects->positions[i] = new_pos;
         }
     }
+    
+    //si on déplace le train il a un modulo spécial
+    if(surface == RAILS){
+        new_pos = c->objects->positions[0] + delta_pos;
+
+        //On garde la position dans [-TRAIN_OFFSET, WIDTH + TRAIN_OFFSET[
+        //Intervalle de taille WIDTH + 2 * TRAIN_OFFSET
+
+        float range = WIDTH + 2 * TRAIN_OFFSET;
+        new_pos = fmod(new_pos + TRAIN_OFFSET, range); // décalage pour avoir du [0, range[
+        if (new_pos < 0) new_pos += range;              // sécurité si fmod retourne un négatif
+        new_pos -= TRAIN_OFFSET;                        // on recentre l’intervalle
+
+        c->objects->positions[0] = new_pos;
+    }
+
     //si on a une rivière alors on déplace aussi les pièces
     if(surface == RIVER){
         for(int i=0; i<c->powerups->size; i++){

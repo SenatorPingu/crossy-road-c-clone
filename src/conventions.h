@@ -1,7 +1,7 @@
 #ifndef CONVENTIONS_H
 #define CONVENTIONS_H
 
-#define TRAIN_SPAWN 100
+#define TRAIN_OFFSET 100
 
 //la longueur de la map
 #define LENGTH 30
