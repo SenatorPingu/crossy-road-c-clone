@@ -143,35 +143,44 @@ void place_items(chunk *c, int surface, int score)
             id = get_vehicle(db);
             break;
         }
-
-        int len = len_movable(id);
-        int pos = rand() % (WIDTH - len + 1); // position entière
-        bool can_place = true;
-
-        // Vérifie s'il y a chevauchement
-        for (int j = pos; j < pos + len; j++)
-        {
-            if (occupied[j])
-            {
-                can_place = false;
-                break;
+        
+        //on place le train plus loin que les autres objets 
+        if(surface == RAILS){
+            int sign;
+            //à gauche
+            if(c->velocity > 0){
+                sign = 1;
+            }else{//ou à droite
+                sign = -1;
             }
-        }
+            c->objects->positions[0] = sign*TRAIN_OFFSET;
+            c->objects->types[0] = id;
+        }else{
+            int len = len_movable(id);
+            int pos = rand() % (WIDTH - len + 1); // position entière
+            bool can_place = true;
 
-        // Si possible, on place
-        if (can_place)
-        {
-            for (int j = pos; j < pos + len; j++)
-            {
-                occupied[j] = true;
+            // Vérifie s'il y a chevauchement
+            for (int j = pos; j < pos + len; j++) {
+                if (occupied[j]) {
+                    can_place = false;
+                    break;
+                }
             }
 
-            c->objects->positions[placed] = (float)pos; // cast en float ici
-            c->objects->types[placed] = id;
-            placed++;
-        }
+            // Si possible, on place
+            if (can_place) {
+                for (int j = pos; j < pos + len; j++) {
+                    occupied[j] = true;
+                }
 
-        tries++;
+                c->objects->positions[placed] = (float)pos; // cast en float ici
+                c->objects->types[placed] = id;
+                placed++;
+            }
+
+            tries++;
+        }
     }
 
     // Détermination du nombre de powerups dans la ligne et allocations restantes
@@ -396,38 +405,65 @@ int abs(int x)
     return -x;
 }
 
-// déplace les objets sur un chunk
-void move_objects_chunk(chunk *c, int surface, int score, float previous_frame)
-{
+//déplace les objets sur un chunk
+void move_objects_chunk(chunk *c, int surface, float previous_frame){
     float current_time = get_time();
     float delta_time = current_time - previous_frame;
     float delta_pos = delta_time * c->velocity * TICKS;
+    float new_pos;
+    
+    //déplacement des objets mobiles sur route et eau
+    if(surface == ROAD || surface == RIVER){ 
+        for (int i = 0; i < c->objects->size; i++) {
+            new_pos = c->objects->positions[i] + delta_pos;
 
-    for (int i = 0; i < c->objects->size; i++)
-    {
-        float new_pos = c->objects->positions[i] + delta_pos;
+            // Réduction modulo WIDTH pour cycler
+            if (new_pos >= WIDTH) {
+                new_pos = fmod(new_pos, WIDTH);
+            } else if (new_pos < 0) {
+                new_pos = fmod(new_pos + WIDTH, WIDTH); // gère le négatif
+            }
 
-        // Réduction modulo WIDTH pour cycler
-        if (new_pos >= WIDTH)
-        {
-            new_pos = fmod(new_pos, WIDTH);
+            c->objects->positions[i] = new_pos;
         }
-        else if (new_pos < 0)
-        {
-            new_pos = fmod(new_pos + WIDTH, WIDTH); // gère le négatif
-        }
+    }
+    
+    //si on déplace le train il a un modulo spécial
+    if(surface == RAILS){
+        new_pos = c->objects->positions[0] + delta_pos;
 
-        c->objects->positions[i] = new_pos;
+        //On garde la position dans [-TRAIN_OFFSET, WIDTH + TRAIN_OFFSET[
+        //Intervalle de taille WIDTH + 2 * TRAIN_OFFSET
+
+        float range = WIDTH + 2 * TRAIN_OFFSET;
+        new_pos = fmod(new_pos + TRAIN_OFFSET, range); // décalage pour avoir du [0, range[
+        if (new_pos < 0) new_pos += range;              // sécurité si fmod retourne un négatif
+        new_pos -= TRAIN_OFFSET;                        // on recentre l’intervalle
+
+        c->objects->positions[0] = new_pos;
+    }
+
+    //si on a une rivière alors on déplace aussi les pièces
+    if(surface == RIVER){
+        for(int i=0; i<c->powerups->size; i++){
+            new_pos = c->powerups->positions[i] + delta_pos;
+
+            //Réduction modulo pour cycler
+            if(new_pos >= WIDTH){
+                new_pos = fmod(new_pos,WIDTH);
+            }else if(new_pos < 0){
+                new_pos = fmod(new_pos + WIDTH, WIDTH);
+            }
+        }
     }
 }
 
-// déplace les objets
-void move_objects(map *m, int score, float previous_frame)
-{
-    // on bouge les objets de chaque chunk
-    for (int i = 0; i < LENGTH; i++)
-    {
-        move_objects_chunk(m->chunks[i], m->surfaces[i], score, previous_frame);
+
+//déplace les objets 
+void move_objects(map *m, float previous_frame){
+    //on bouge les objets de chaque chunk
+    for(int i=0; i<LENGTH; i++){
+        move_objects_chunk(m->chunks[i],m->surfaces[i],previous_frame);
     }
 }
 
