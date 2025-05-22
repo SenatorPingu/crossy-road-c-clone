@@ -28,6 +28,8 @@ int isPlayerHuman = 1;
 
 Character** Characters;
 
+GLuint VAOText, VBOText;
+
 //const int WIDTH = 1280;  // 1280 - 640 -
 //const int HEIGHT = 720; //  720 - 480 -
 
@@ -143,10 +145,7 @@ void InitializeProgram(App* app) {
         Characters[c] = new_char;
     }
 
-    glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
-
     // On a fini, on nettoie
-    free(Characters); // HEU faudra déplacer ça non?
     FT_Done_Face(face);
     FT_Done_FreeType(ft);
 
@@ -168,7 +167,7 @@ void InitializeProgram(App* app) {
     setProjectionMatrix(app->cam, app->aspectRatio);
 
     // Matrice de projection pour le rendu de texte
-    glm_ortho(0.0f, app->scrWidth, 0.0f, app->scrHeight, -app->cam->farVisionLimit, app->cam->farVisionLimit, u_textProj);
+    glm_ortho(0.0f, app->scrWidth, 0.0f, app->scrHeight, -1.0f, 1.0f, u_textProj);
 
     // Initialisation de la db
     db = ouvrir_connection(DB_NAME);
@@ -224,14 +223,14 @@ void MeshSpecification(Mesh3D *mesh) {
     glDisableVertexAttribArray(1);
 }
 
-void TextSpecification(Mesh3D *mesh) {
+void TextSpecification(GLuint *VAO, GLuint *VBO) {
     // GPU
-    glGenVertexArrays(1, &mesh->vertexArrayObject);
-    glBindVertexArray(mesh->vertexArrayObject);
+    glGenVertexArrays(1, VAO);
+    glBindVertexArray(*VAO);
 
     // Génération des Vertex Buffer Object (VBOs)
-    glGenBuffers(1, &mesh->vertexBufferObject);
-    glBindBuffer(GL_ARRAY_BUFFER, mesh->vertexBufferObject);
+    glGenBuffers(1, VBO);
+    glBindBuffer(GL_ARRAY_BUFFER, *VBO);
     glBufferData(GL_ARRAY_BUFFER, (6*4 * sizeof(float)), NULL, GL_DYNAMIC_DRAW);
 
     // Propriété - Position
@@ -241,7 +240,6 @@ void TextSpecification(Mesh3D *mesh) {
 
     // Fin - Unbind & Disable
     glBindVertexArray(0);
-    glDisableVertexAttribArray(0);
 }
 
 void SetTileSpec(CrossyRoadGame *CRGame, int x, int y, int surface, int lawnColor, float scaleMult) {
@@ -474,7 +472,7 @@ void MeshDraw(Mesh3D *mesh) {
         return;
     }
 
-    UseShader(mesh->meshPipeline);
+    glUseProgram(mesh->meshPipeline);
 
     // Donne une "location" pour la matrice du modèle
     GLint modelMatrixLocation = FindUniformLocation(gApp->mainShader, "u_ModelMatrix");
@@ -506,8 +504,65 @@ void MeshDraw(Mesh3D *mesh) {
     glUseProgram(0);
 }
 
-void RenderText() {
+void RenderText(Shader *s, char *text, float x, float y, float scale, vec3 *color) {
+    // Activation du rendu texte
+    UseShader(s);
 
+    // Donne une "location" pour la matrice de projection
+    GLint textProjMatrixLocation = FindUniformLocation(s, "u_TextProjection");
+    glUniformMatrix4fv(textProjMatrixLocation, 1, GL_FALSE, &u_textProj[0][0]);
+
+    GLint textColorLocation = FindUniformLocation(s, "textColor");
+    glUniform3f(textColorLocation, (*color)[0], (*color)[1], (*color)[2]);
+    glActiveTexture(GL_TEXTURE0);
+    glBindVertexArray(VAOText);
+
+    GLint sampledLocation = FindUniformLocation(s, "text");
+    glUniform1i(sampledLocation, 0);
+
+    // Itération sur tous les caractères
+    while (*text != '\0') {
+        Character *ch = Characters[(int) *text];
+        printf("ch->n: %d\nTexture ID: %d\n\n", *text, ch->TextureID);
+
+        float xpos = x + ch->Bearing[0] * scale;
+        float ypos = y - (ch->Size[1] - ch->Bearing[1]) * scale;
+
+        float w = ch->Size[0] * scale;
+        float h = ch->Size[1] * scale;
+
+        // Mise à jour du VBO
+        float vertices[6][4] = {
+            {  xpos, ypos+h, 0.0f, 0.0f},
+            {  xpos,   ypos, 0.0f, 1.0f},
+            {xpos+w,   ypos, 1.0f, 1.0f},
+
+            {  xpos, ypos+h, 0.0f, 0.0f},
+            {xpos+w,   ypos, 1.0f, 1.0f},
+            {xpos+w, ypos+h, 1.0f, 0.0f}
+        };
+
+        // Rendu du texte sur un quad
+        glBindTexture(GL_TEXTURE_2D, ch->TextureID);
+
+        // Mise à jour du contenu du VBO
+        glBindBuffer(GL_ARRAY_BUFFER, VBOText);
+        glBufferSubData(GL_ARRAY_BUFFER, 0, sizeof(vertices), vertices);
+        glBindBuffer(GL_ARRAY_BUFFER, 0);
+
+        // Rendu quad
+        glDrawArrays(GL_TRIANGLES, 0, 6);
+
+        // Déplacement du curseur pour le prochain glyph
+        x += (ch->Advance >> 6) * scale;
+
+        // On déplace sinon bah ça loop infini
+        text++;
+    }
+
+    // Déconnexion
+    glBindVertexArray(0);
+    glBindTexture(GL_TEXTURE_2D, 0);
 }
 
 void CreateGraphicsPipeline(App *app) {
@@ -545,21 +600,17 @@ void SetMeshesPipeline(CrossyRoadGame *CRGame) {
 void CR_Rendering(CrossyRoadGame *CRGame) {
     glEnable(GL_DEPTH_TEST);
     glEnable(GL_CULL_FACE);
-    
-    // Options pour ajout du texte
-    glEnable(GL_BLEND);
-    glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
 
     glViewport(0, 0, gApp->scrWidth, gApp->scrHeight);
     glClearColor(0.5f, 0.25f, 1.0f, 1.0f);
 
     glClear(GL_DEPTH_BUFFER_BIT | GL_COLOR_BUFFER_BIT); // Réinitialisation écran
 
-    // Dessin du personnage (Le p'tit poulet)
+    //// Dessin du personnage (Le p'tit poulet)
     MeshDraw(CRGame->playerModel);
     // MeshDraw(gMesh1);
 
-    // Dessin des tuiles de la map, des objets et des powerups
+    //// Dessin des tuiles de la map, des objets et des powerups
     for (int y = 0; y < LENGTH; y++) {
         for (int x = 0; x < WIDTH; x++) {
             MeshDraw(CRGame->map3DTiles[y][x]);
@@ -578,14 +629,24 @@ void CR_Rendering(CrossyRoadGame *CRGame) {
         }
     }
 
-    // Affichage du texte
+    //// Affichage du texte ////
+    // Options OpenGL pour ajout du texte
+    glDisable(GL_DEPTH_TEST);
+    glEnable(GL_BLEND);
+    glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
 
+    vec3 textColorRT = {1.0f, 1.0f, 1.0f};
+    RenderText(gApp->textShader, "Juste Crossy Road", gApp->scrWidth/2, gApp->scrHeight/2, 1.0f,
+    &textColorRT);
 
     // Mise à jour de l'écran
     SDL_GL_SwapWindow(gApp->window);
 }
 
 void CleanUp(void) {
+    // Suppression de la liste des caractères (Rendu Texte)
+    free(Characters);
+
     // Suppression de notre application
     destroy_Application(gApp);
 
@@ -696,6 +757,9 @@ int main(void) {
     // mesh_scale(gMesh1, my_temp_mult, my_temp_mult, my_temp_mult);
     // mesh_rotate(gMesh1, glm_rad(90.0f), &yAxis);
     // mesh_translate(gMesh1, ((float) START.x)*9.0f, 3.0f, 10.0f*9.0f);
+
+    /// TextSpecification ///
+    TextSpecification(&VAOText, &VBOText);
 
     int lawnColor = 0;
     for (int y = 0; y < LENGTH; y++) {

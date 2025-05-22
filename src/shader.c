@@ -84,8 +84,6 @@ void CreateShaderProgram(Shader *s, const char* vertexshaderSource, const char* 
     if (success == GL_FALSE) {
         SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "Error when linking shader to program: %s", SDL_GetError());
         exit(-1);
-    } else {
-        printf("Success!\n");
     }
 
     // Suppression - Libération
