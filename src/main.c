@@ -759,7 +759,7 @@ int main(void) {
             resMove = play(CRGame->m, move, &rollLink);
             CRGame->lastFacedDir = move;
         } else {
-            resMove = 0;
+            resMove = play(CRGame->m, ATTENDRE, &rollLink);
         }
 
         /* ATTENTION /!\
@@ -776,7 +776,6 @@ int main(void) {
 
         // Conséquences des coups
         if (resMove > 0) {
-            CRGame->m->score = CRGame->m->score + 1;
             printf("Score: %d\n", CRGame->m->score);
         } else if (resMove == -1) {
             // Game over !

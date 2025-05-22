@@ -45,7 +45,7 @@ int initialiser_base_de_donnees_depuis_fichier(const char *db_name) {
         fermer_connection(db);
         return 0;
     }
-    fread(sql, fsize, 1, file);
+    int nb = fread(sql, fsize, 1, file);
     fclose(file);
     sql[fsize] = 0;
     
