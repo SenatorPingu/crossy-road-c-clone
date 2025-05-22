@@ -19,6 +19,7 @@ App *create_Application(int width, int height) {
 
     // Shader
     new_app->graphicsPipelineShaderProgram = (GLuint) 0;
+    new_app->textGraphicsPipelineShaderProgram = (GLuint) 0;
 
     // Caméra
     new_app->cam = NULL;
@@ -36,6 +37,7 @@ void destroy_Application(App *app) {
 
     // Suppression de la graphics pipeline
     glDeleteProgram(app->graphicsPipelineShaderProgram);
+    glDeleteProgram(app->textGraphicsPipelineShaderProgram);
 
     // Free application - Fin.
     free(app);

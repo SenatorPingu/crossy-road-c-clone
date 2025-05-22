@@ -34,6 +34,7 @@ Character** Characters;
 float my_temp_mult = 0.1f;
 float chicken_scale_mult = 0.5f;
 vec3 yAxis = {0.0f, 1.0f, 0.0f};
+mat4 u_textProj;
 
 // Secondaire
 void openGL_info(void) {
@@ -162,6 +163,9 @@ void InitializeProgram(App* app) {
     //app->cam = create_camera(&camEye1, &camViewDir1, &camUpVect1, DEF_CAM_SPEED, DEF_FOV, -DEF_FAR_VISION_LIMIT, DEF_FAR_VISION_LIMIT);
     setProjectionMatrix(app->cam, app->aspectRatio);
 
+    // Matrice de projection pour le rendu de texte
+    glm_ortho(0.0f, gApp->scrWidth, 0.0f, gApp->scrHeight, -gApp->cam->farVisionLimit, gApp->cam->farVisionLimit, u_textProj);
+
     // Initialisation de la db
     db = ouvrir_connection(DB_NAME);
 
@@ -214,6 +218,26 @@ void MeshSpecification(Mesh3D *mesh) {
     glBindVertexArray(0);
     glDisableVertexAttribArray(0);
     glDisableVertexAttribArray(1);
+}
+
+void TextSpecification(Mesh3D *mesh) {
+    // GPU
+    glGenVertexArrays(1, &mesh->vertexArrayObject);
+    glBindVertexArray(mesh->vertexArrayObject);
+
+    // Génération des Vertex Buffer Object (VBOs)
+    glGenBuffers(1, &mesh->vertexBufferObject);
+    glBindBuffer(GL_ARRAY_BUFFER, mesh->vertexBufferObject);
+    glBufferData(GL_ARRAY_BUFFER, (6*4 * sizeof(float)), NULL, GL_DYNAMIC_DRAW);
+
+    // Propriété - Position
+    glEnableVertexAttribArray(0);
+    glVertexAttribPointer(0, 4, GL_FLOAT, GL_FALSE, 4*sizeof(float), 0);
+    glBindBuffer(GL_ARRAY_BUFFER, 0);
+
+    // Fin - Unbind & Disable
+    glBindVertexArray(0);
+    glDisableVertexAttribArray(0);
 }
 
 void SetTileSpec(CrossyRoadGame *CRGame, int x, int y, int surface, int lawnColor, float scaleMult) {
@@ -487,79 +511,8 @@ void MeshDraw(Mesh3D *mesh) {
     glUseProgram(0);
 }
 
-// Program Object (Shaders)
-const char *LoadShaderAsString(char *filename) {
-    // Ouverture du fichier et vérification
-    FILE *f = fopen(filename, "r");
-    if (!f) {
-        SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "Error when opening a file for a shader : %s", SDL_GetError());
-    }
+void RenderText() {
 
-    // Lecture du fichier
-    fseek(f, 0, SEEK_END); // 0 octet à partir de la fin
-    int length = ftell(f);
-    fseek(f, 0, SEEK_SET); // Retour au début
-
-    char *buffer = (char *) malloc((length+1)*sizeof(char));
-    size_t read_size = fread(buffer, 1, length, f);
-    buffer[read_size] = '\0';
-
-    // Fermeture du fichier et vérification
-    if (fclose(f)) {
-        SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "Error when closing a file for a shader : %s", SDL_GetError());
-    }
-
-    // Retour
-    return (const char *) buffer; // Ne pas oublier de libérer après utilisation !
-}
-
-GLuint CompileShader(GLuint type, const char* source) {
-    GLuint shaderObject;
-    
-    if (type == GL_VERTEX_SHADER) {
-        shaderObject = glCreateShader(GL_VERTEX_SHADER);
-    } else if (type == GL_FRAGMENT_SHADER) {
-        shaderObject = glCreateShader(GL_FRAGMENT_SHADER);
-    } else {
-        // Cas supplémentaire
-        SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "Error in CompileShader with invalid type : %s", SDL_GetError());
-        exit(-1);
-    }
-
-    glShaderSource(shaderObject, 1, &source, NULL);
-    glCompileShader(shaderObject);
-
-    GLint success;
-    glGetShaderiv(shaderObject, GL_COMPILE_STATUS, &success);
-    if (success == GL_FALSE) {
-        SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "Error in shaderObject compilation: %s", SDL_GetError());
-        exit(-1);
-    }
-
-    return shaderObject;
-}
-
-GLuint CreateShaderProgram(const char* vertexshaderSource, const char* fragmentshaderSource) {
-    GLuint programObject = glCreateProgram();
-
-    GLuint vertexShader = CompileShader(GL_VERTEX_SHADER, vertexshaderSource);
-    GLuint fragmentShader = CompileShader(GL_FRAGMENT_SHADER, fragmentshaderSource);
-
-    glAttachShader(programObject, vertexShader);
-    glAttachShader(programObject, fragmentShader);
-    glLinkProgram(programObject);
-
-    // Validation
-    glValidateProgram(programObject);
-
-    // Suppression - Libération
-    glDetachShader(programObject, vertexShader);
-    glDetachShader(programObject, fragmentShader);
-
-    glDeleteShader(vertexShader);
-    glDeleteShader(fragmentShader);
-
-    return programObject;
 }
 
 void CreateGraphicsPipeline(void) {
@@ -567,6 +520,16 @@ void CreateGraphicsPipeline(void) {
     const char *fragmentShaderSource = LoadShaderAsString("shaders/shader.fs");
 
     gApp->graphicsPipelineShaderProgram = CreateShaderProgram(vertexShaderSource, fragmentShaderSource);
+
+    free((void *) vertexShaderSource); // (void *) pour retirer un warning
+    free((void *) fragmentShaderSource);
+}
+
+void CreateTextGraphicsPipeline(void) {
+    const char *vertexShaderSource = LoadShaderAsString("shaders/shaderText.vs");
+    const char *fragmentShaderSource = LoadShaderAsString("shaders/shaderText.fs");
+
+    gApp->textGraphicsPipelineShaderProgram = CreateShaderProgram(vertexShaderSource, fragmentShaderSource);
 
     free((void *) vertexShaderSource); // (void *) pour retirer un warning
     free((void *) fragmentShaderSource);
@@ -587,6 +550,10 @@ void SetMeshesPipeline(CrossyRoadGame *CRGame) {
 void CR_Rendering(CrossyRoadGame *CRGame) {
     glEnable(GL_DEPTH_TEST);
     glEnable(GL_CULL_FACE);
+    
+    // Options pour ajout du texte
+    glEnable(GL_BLEND);
+    glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
 
     glViewport(0, 0, gApp->scrWidth, gApp->scrHeight);
     glClearColor(0.5f, 0.25f, 1.0f, 1.0f);
@@ -615,6 +582,9 @@ void CR_Rendering(CrossyRoadGame *CRGame) {
             }
         }
     }
+
+    // Affichage du texte
+
 
     // Mise à jour de l'écran
     SDL_GL_SwapWindow(gApp->window);
@@ -756,6 +726,7 @@ int main(void) {
 
     /// CreateGraphicsPipeline ///
     CreateGraphicsPipeline();
+    CreateTextGraphicsPipeline();
 
     /// Lien meshes et pipeline ///
     SetMeshesPipeline(CRGame);
