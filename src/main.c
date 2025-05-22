@@ -748,8 +748,7 @@ int main(void) {
             resMove = play(CRGame->m, move, &rollLink);
             CRGame->lastFacedDir = move;
         } else {
-            resMove = 0;
-
+            resMove = play(CRGame->m, ATTENDRE, &rollLink);
         }
         
         /* ATTENTION /!\
