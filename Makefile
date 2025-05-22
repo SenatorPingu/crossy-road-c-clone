@@ -4,12 +4,12 @@ MAIN = $(addsuffix .c, $(addprefix $(SRCS_DIR)/, $(MAIN_TARGET)))
 MAIN_OBJS = $(MAIN:.c=.o)
 
 SRCS_DIR = src
-SRCS_TARGETS = app_elem shader gl camera data_base map regles affichage
+SRCS_TARGETS = app_elem shader gl camera data_base map regles affichage ia_1
 SRCS = $(addsuffix .c, $(addprefix $(SRCS_DIR)/, $(SRCS_TARGETS)))
 SRCS_OBJS = $(SRCS:.c=.o)
 
 TESTS_DIR = tests
-TESTS_TARGETS = test_data_base map_test # Ajoutez vos fichiers tests ici !
+TESTS_TARGETS = test_data_base map_test test_ia # Ajoutez vos fichiers tests ici !
 TESTS = $(addsuffix .c, $(addprefix $(TESTS_DIR)/, $(TESTS_TARGETS)))
 TESTS_OBJS = $(TESTS:.c=.o)
 
@@ -63,9 +63,6 @@ terminal: src/terminal.c $(SRCS_OBJS)
 	$(CC) $(CFLAGS) -o $@ $^ $(LIBS) -lncurses -lm
 	./terminal
 
-ia: src/ia_1.c $(SRCS_OBJS)
-	$(CC) $(CFLAGS) -o $@ $^ $(LIBS) $(LDFLAGS) -lncurses
-	./ia
 
 # Nettoyage
 clean:

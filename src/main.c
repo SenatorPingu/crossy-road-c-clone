@@ -727,23 +727,21 @@ int main(void) {
         if (isPlayerHuman) {
             move = playerInput();
         } else {
-            // L'ia fera ses coups ici !
-            // if (path_index >= path_length) {
-            //     if (path != NULL) {
-            //         free(path);
-            //     }
-            //     path_index = 0;
-            //     path = find_path(CRGame->m, CRGame->m->player, GOAL, ticks_max, &path_length);
+            if (path_index >= path_length) {
+                if (path != NULL) {
+                    free(path);
+                }
+                path_index = 0;
+                path = find_path(CRGame->m, CRGame->m->player, GOAL, ticks_max, &path_length);
                 
-            //     if (path == NULL || path_length == 0) {
-            //         break;
-            //     }
-            //     //print_path(path, path_length);
-            // }
+                if (path == NULL || path_length == 0) {
+                    break;
+                }
+                print_path(path, path_length);
+            }
             
-            // move = path[path_index];
-            // path_index++;
-            move = ATTENDRE;
+            move = path[path_index];
+            path_index++;
         }
 
         if (move != ATTENDRE) {
@@ -751,6 +749,7 @@ int main(void) {
             CRGame->lastFacedDir = move;
         } else {
             resMove = 0;
+
         }
         
         /* ATTENTION /!\
