@@ -6,6 +6,10 @@ Shader *create_shader(void) {
     return new_shader;
 }
 
+void destroy_shader(Shader* s) {
+    free(s);
+}
+
 void UseShader(Shader *s) {
     glUseProgram(s->ID);
 }
@@ -61,7 +65,7 @@ GLuint CompileShader(GLuint type, const char* source) {
     return shaderObject;
 }
 
-GLuint CreateShaderProgram(Shader *s, const char* vertexshaderSource, const char* fragmentshaderSource) {
+void CreateShaderProgram(Shader *s, const char* vertexshaderSource, const char* fragmentshaderSource) {
     GLuint programObject = glCreateProgram();
 
     // Compilation des shaders
@@ -73,13 +77,16 @@ GLuint CreateShaderProgram(Shader *s, const char* vertexshaderSource, const char
     glLinkProgram(programObject);
 
     // Validation
-    // glValidateProgram(programObject); -> Remplacement
+    glValidateProgram(programObject);
+
     GLint success;
-    glGetProgramiv(s->ID, GL_LINK_STATUS, &success);
+    glGetProgramiv(programObject, GL_LINK_STATUS, &success);
     if (success == GL_FALSE) {
         SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "Error when linking shader to program: %s", SDL_GetError());
         exit(-1);
-    } 
+    } else {
+        printf("Success!\n");
+    }
 
     // Suppression - Libération
     glDetachShader(programObject, vertexShader);
@@ -88,7 +95,7 @@ GLuint CreateShaderProgram(Shader *s, const char* vertexshaderSource, const char
     glDeleteShader(vertexShader);
     glDeleteShader(fragmentShader);
 
-    return programObject;
+    s->ID = programObject;
 }
 
 GLint FindUniformLocation(Shader *s, const GLchar *name) {

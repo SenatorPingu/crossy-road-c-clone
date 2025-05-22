@@ -18,8 +18,8 @@ App *create_Application(int width, int height) {
     new_app->running = 1;
 
     // Shader
-    new_app->graphicsPipelineShaderProgram = (GLuint) 0;
-    new_app->textGraphicsPipelineShaderProgram = (GLuint) 0;
+    new_app->mainShader = NULL;
+    new_app->textShader = NULL;
 
     // Caméra
     new_app->cam = NULL;
@@ -35,9 +35,11 @@ void destroy_Application(App *app) {
     SDL_GL_DeleteContext(app->openGLContext);
     SDL_DestroyWindow(app->window);
 
-    // Suppression de la graphics pipeline
-    glDeleteProgram(app->graphicsPipelineShaderProgram);
-    glDeleteProgram(app->textGraphicsPipelineShaderProgram);
+    // Suppression des graphic pipelines/shaders
+    glDeleteProgram(app->mainShader->ID);
+    glDeleteProgram(app->textShader->ID);
+    destroy_shader(app->mainShader);
+    destroy_shader(app->textShader);
 
     // Free application - Fin.
     free(app);

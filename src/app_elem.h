@@ -25,8 +25,6 @@ typedef struct _App {
     // Shader
     Shader *mainShader;
     Shader *textShader;
-    GLuint graphicsPipelineShaderProgram;
-    GLuint textGraphicsPipelineShaderProgram;
 
     // Caméra
     camera *cam;

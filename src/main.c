@@ -73,7 +73,7 @@ void InitializeProgram(App* app) {
     gMesh1 = create_mesh();
 
     // Fenêtrage
-    app->window = SDL_CreateWindow("Crossy Road 2027",
+    app->window = SDL_CreateWindow("Juste Crossy Road",
                                     SDL_WINDOWPOS_UNDEFINED, SDL_WINDOWPOS_UNDEFINED,
                                     app->scrWidth, app->scrHeight,
                                     SDL_WINDOW_OPENGL);
@@ -150,6 +150,10 @@ void InitializeProgram(App* app) {
     FT_Done_Face(face);
     FT_Done_FreeType(ft);
 
+    // Initialisation des shaders
+    app->mainShader = create_shader();
+    app->textShader = create_shader();
+    
     // Initialisation de la caméra
     vec3 camEye0 = {START.x+5.0f, 10.0f, 5.0f};
     vec3 camViewDir0 = {-0.5f, -0.9f, -1.0f};
@@ -164,7 +168,7 @@ void InitializeProgram(App* app) {
     setProjectionMatrix(app->cam, app->aspectRatio);
 
     // Matrice de projection pour le rendu de texte
-    glm_ortho(0.0f, gApp->scrWidth, 0.0f, gApp->scrHeight, -gApp->cam->farVisionLimit, gApp->cam->farVisionLimit, u_textProj);
+    glm_ortho(0.0f, app->scrWidth, 0.0f, app->scrHeight, -app->cam->farVisionLimit, app->cam->farVisionLimit, u_textProj);
 
     // Initialisation de la db
     db = ouvrir_connection(DB_NAME);
@@ -395,7 +399,7 @@ void OneRollUpdate(CrossyRoadGame *CRGame) {
     for (int x = 0; x < WIDTH; x++) {
         CRGame->map3DTiles[LENGTH-1][x] = create_mesh();
         SetTileSpec(CRGame, x, LENGTH-1, newSurface, lawnColor, my_temp_mult);
-        set_mesh_pipeline(CRGame->map3DTiles[LENGTH-1][x], gApp->graphicsPipelineShaderProgram);
+        set_mesh_pipeline(CRGame->map3DTiles[LENGTH-1][x], gApp->mainShader->ID);
 
         CRGame->currentObjects[LENGTH-1][x] = create_mesh();
         
@@ -404,12 +408,12 @@ void OneRollUpdate(CrossyRoadGame *CRGame) {
 
     SetObjSpec(CRGame, LENGTH-1, my_temp_mult);
     for (int i = 0; i < CRGame->m->chunks[LENGTH-1]->objects->size; i++) {
-        set_mesh_pipeline(CRGame->currentObjects[LENGTH-1][i], gApp->graphicsPipelineShaderProgram);
+        set_mesh_pipeline(CRGame->currentObjects[LENGTH-1][i], gApp->mainShader->ID);
     }
 
     SetPowerupSpec(CRGame, LENGTH-1, my_temp_mult);
     for (int i = 0; i < CRGame->m->chunks[LENGTH-1]->powerups->size; i++) {
-        set_mesh_pipeline(CRGame->powerupsObj[LENGTH-1][i], gApp->graphicsPipelineShaderProgram);
+        set_mesh_pipeline(CRGame->powerupsObj[LENGTH-1][i], gApp->mainShader->ID);
     }
 
     // Finissons avec le déplacement du joueur avec la map
@@ -470,10 +474,10 @@ void MeshDraw(Mesh3D *mesh) {
         return;
     }
 
-    glUseProgram(mesh->meshPipeline);
+    UseShader(mesh->meshPipeline);
 
     // Donne une "location" pour la matrice du modèle
-    GLint modelMatrixLocation = FindUniformLocation(gApp->graphicsPipelineShaderProgram, "u_ModelMatrix");
+    GLint modelMatrixLocation = FindUniformLocation(gApp->mainShader, "u_ModelMatrix");
     glUniformMatrix4fv(modelMatrixLocation, 1, GL_FALSE, &mesh->mTransformMatrix[0][0]);
 
     // Mise en place de la caméra
@@ -481,7 +485,7 @@ void MeshDraw(Mesh3D *mesh) {
     getViewMatrix(gApp->cam, &mView);
 
     // Donne une "location" pour la matrice de vue caméra
-    GLint viewMatrixLocation = FindUniformLocation(gApp->graphicsPipelineShaderProgram, "u_ViewMatrix");
+    GLint viewMatrixLocation = FindUniformLocation(gApp->mainShader, "u_ViewMatrix");
     glUniformMatrix4fv(viewMatrixLocation, 1, GL_FALSE, &mView[0][0]);
 
     // ProjectionMatrix - Ici, on a une Perspective
@@ -489,7 +493,7 @@ void MeshDraw(Mesh3D *mesh) {
     getProjectionMatrix(gApp->cam, &mPerspective);
 
     // Donne une "location" pour la matrice de projection
-    GLint projectionMatrixLocation = FindUniformLocation(gApp->graphicsPipelineShaderProgram, "u_Projection");
+    GLint projectionMatrixLocation = FindUniformLocation(gApp->mainShader, "u_Projection");
     glUniformMatrix4fv(projectionMatrixLocation, 1, GL_FALSE, &mPerspective[0][0]);
     
     /// On sépare du code précédent ///
@@ -506,34 +510,34 @@ void RenderText() {
 
 }
 
-void CreateGraphicsPipeline(void) {
+void CreateGraphicsPipeline(App *app) {
     const char *vertexShaderSource = LoadShaderAsString("shaders/shader.vs");
     const char *fragmentShaderSource = LoadShaderAsString("shaders/shader.fs");
 
-    gApp->graphicsPipelineShaderProgram = CreateShaderProgram(vertexShaderSource, fragmentShaderSource);
+    CreateShaderProgram(app->mainShader, vertexShaderSource, fragmentShaderSource);
 
     free((void *) vertexShaderSource); // (void *) pour retirer un warning
     free((void *) fragmentShaderSource);
 }
 
-void CreateTextGraphicsPipeline(void) {
+void CreateTextGraphicsPipeline(App *app) {
     const char *vertexShaderSource = LoadShaderAsString("shaders/shaderText.vs");
     const char *fragmentShaderSource = LoadShaderAsString("shaders/shaderText.fs");
 
-    gApp->textGraphicsPipelineShaderProgram = CreateShaderProgram(vertexShaderSource, fragmentShaderSource);
+    CreateShaderProgram(app->textShader, vertexShaderSource, fragmentShaderSource);
 
     free((void *) vertexShaderSource); // (void *) pour retirer un warning
     free((void *) fragmentShaderSource);
 }
 
 void SetMeshesPipeline(CrossyRoadGame *CRGame) {
-    set_mesh_pipeline(CRGame->playerModel, gApp->graphicsPipelineShaderProgram);
-    set_mesh_pipeline(gMesh1, gApp->graphicsPipelineShaderProgram);
+    set_mesh_pipeline(CRGame->playerModel, gApp->mainShader->ID);
+    set_mesh_pipeline(gMesh1, gApp->mainShader->ID);
     for (int y = 0; y < LENGTH; y++) {
         for (int x = 0; x < WIDTH; x++) {
-            set_mesh_pipeline(CRGame->map3DTiles[y][x], gApp->graphicsPipelineShaderProgram);
-            set_mesh_pipeline(CRGame->currentObjects[y][x], gApp->graphicsPipelineShaderProgram);
-            set_mesh_pipeline(CRGame->powerupsObj[y][x], gApp->graphicsPipelineShaderProgram);
+            set_mesh_pipeline(CRGame->map3DTiles[y][x], gApp->mainShader->ID);
+            set_mesh_pipeline(CRGame->currentObjects[y][x], gApp->mainShader->ID);
+            set_mesh_pipeline(CRGame->powerupsObj[y][x], gApp->mainShader->ID);
         }
     }
 }
@@ -716,8 +720,8 @@ int main(void) {
     }
 
     /// CreateGraphicsPipeline ///
-    CreateGraphicsPipeline();
-    CreateTextGraphicsPipeline();
+    CreateGraphicsPipeline(gApp);
+    CreateTextGraphicsPipeline(gApp);
 
     /// Lien meshes et pipeline ///
     SetMeshesPipeline(CRGame);
