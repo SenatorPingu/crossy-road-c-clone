@@ -1,5 +1,11 @@
 #include "shader.h"
 
+Shader *create_shader(void) {
+    Shader *new_shader = (Shader*) malloc(sizeof(Shader));
+    new_shader->ID = (GLuint) 0;
+    return new_shader;
+}
+
 void UseShader(Shader *s) {
     glUseProgram(s->ID);
 }
@@ -55,7 +61,7 @@ GLuint CompileShader(GLuint type, const char* source) {
     return shaderObject;
 }
 
-GLuint CreateShaderProgram(const char* vertexshaderSource, const char* fragmentshaderSource) {
+GLuint CreateShaderProgram(Shader *s, const char* vertexshaderSource, const char* fragmentshaderSource) {
     GLuint programObject = glCreateProgram();
 
     // Compilation des shaders
@@ -67,7 +73,13 @@ GLuint CreateShaderProgram(const char* vertexshaderSource, const char* fragments
     glLinkProgram(programObject);
 
     // Validation
-    glValidateProgram(programObject);
+    // glValidateProgram(programObject); -> Remplacement
+    GLint success;
+    glGetProgramiv(s->ID, GL_LINK_STATUS, &success);
+    if (success == GL_FALSE) {
+        SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "Error when linking shader to program: %s", SDL_GetError());
+        exit(-1);
+    } 
 
     // Suppression - Libération
     glDetachShader(programObject, vertexShader);
@@ -79,8 +91,8 @@ GLuint CreateShaderProgram(const char* vertexshaderSource, const char* fragments
     return programObject;
 }
 
-GLint FindUniformLocation(GLuint pipeline, const GLchar *name) {
-    GLint location = glGetUniformLocation(pipeline, name);
+GLint FindUniformLocation(Shader *s, const GLchar *name) {
+    GLint location = glGetUniformLocation(s->ID, name);
     if (location < 0) {
         SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "Error while trying to get a location for the uniform %s : %s", name, SDL_GetError());
     }

@@ -8,6 +8,7 @@
 #include "map.h"
 #include "conventions.h"
 #include "data_base.h"
+#include "shader.h"
 
 typedef struct _App {
     // Taille de la fenêtre d'app
@@ -22,6 +23,8 @@ typedef struct _App {
     int running;
 
     // Shader
+    Shader *mainShader;
+    Shader *textShader;
     GLuint graphicsPipelineShaderProgram;
     GLuint textGraphicsPipelineShaderProgram;
 
