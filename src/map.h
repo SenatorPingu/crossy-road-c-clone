@@ -117,7 +117,6 @@ void move_objects_chunk(chunk* c, int surface, float previous_frame);
 
 /**
  * @brief Déplace les objets de toute la map (véhicules, troncs…).
- * 
  * @param[in,out] m              Map à mettre à jour.
  * @param[in]     previous_frame Temps écoulé depuis la dernière frame.
  */
@@ -125,7 +124,6 @@ void move_objects(map* m, float previous_frame);
 
 /**
  * @brief Libère la mémoire allouée à un chunk.
- * 
  * @param[in,out] c Chunk à désallouer.
  */
 void free_chunk(chunk* c);

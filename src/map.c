@@ -129,31 +129,44 @@ void place_items(chunk *c, int surface, int score) {
             case ROAD:
                 id = get_vehicle(db); break;
         }
-
-        int len = len_movable(id);
-        int pos = rand() % (WIDTH - len + 1); // position entière
-        bool can_place = true;
-
-        // Vérifie s'il y a chevauchement
-        for (int j = pos; j < pos + len; j++) {
-            if (occupied[j]) {
-                can_place = false;
-                break;
+        
+        //on place le train plus loin que les autres objets 
+        if(surface == RAILS){
+            int sign;
+            //à gauche
+            if(c->velocity > 0){
+                sign = 1;
+            }else{//ou à droite
+                sign = -1;
             }
-        }
+            c->objects->positions[0] = sign*TRAIN_SPAWN;
+            c->objects->types[0] = id;
+        }else{
+            int len = len_movable(id);
+            int pos = rand() % (WIDTH - len + 1); // position entière
+            bool can_place = true;
 
-        // Si possible, on place
-        if (can_place) {
+            // Vérifie s'il y a chevauchement
             for (int j = pos; j < pos + len; j++) {
-                occupied[j] = true;
+                if (occupied[j]) {
+                    can_place = false;
+                    break;
+                }
             }
 
-            c->objects->positions[placed] = (float)pos; // cast en float ici
-            c->objects->types[placed] = id;
-            placed++;
-        }
+            // Si possible, on place
+            if (can_place) {
+                for (int j = pos; j < pos + len; j++) {
+                    occupied[j] = true;
+                }
 
-        tries++;
+                c->objects->positions[placed] = (float)pos; // cast en float ici
+                c->objects->types[placed] = id;
+                placed++;
+            }
+
+            tries++;
+        }
     }
 
     //Détermination du nombre de powerups dans la ligne et allocations restantes
