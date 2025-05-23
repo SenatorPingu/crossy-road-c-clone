@@ -36,7 +36,7 @@ typedef struct {
 // Prototypes de fonctions
 double heuristique(coord a, coord b);
 Node *create_node(coord position, int ticks, double g, double h, int direction, Node *parent);
-HashTable *create_hash_table();
+HashTable *create_hash_table(void);
 void hash_add(HashTable *table, Node *node);
 Node *hash_find(HashTable *table, coord position, int ticks);
 void free_hash_table(HashTable *table);

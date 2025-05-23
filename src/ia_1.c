@@ -34,7 +34,7 @@ unsigned int hash(coord position, int ticks) {
     return ((x * 73856093) ^ (y * 19349663) ^ (ticks * 83492791)) & (HASH_SIZE - 1);
 }
 
-HashTable *create_hash_table() {
+HashTable *create_hash_table(void) {
     HashTable *table = malloc(sizeof(HashTable));
     if (!table) exit(EXIT_FAILURE);
     
