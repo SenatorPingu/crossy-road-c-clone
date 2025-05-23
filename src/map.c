@@ -276,7 +276,7 @@ chunk *generate_chunk(int surface, int score)
     else if (surface == RIVER)
     {
         // vitesse max plus faible si c'est une rivière
-        velocity = sign * (rand() % 2 + 1);
+        velocity = sign * (rand() % 10 + 5);
     }
     else if (surface == LAWN)
     {
