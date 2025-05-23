@@ -23,7 +23,7 @@ App *gApp;
 CrossyRoadGame *CRGame;
 Mesh3D *gMesh1;
 sqlite3 *db;
-int isPlayerHuman = 0;
+int isPlayerHuman = 1;
 
 //const int WIDTH = 1280;  // 1280 - 640 -
 //const int HEIGHT = 720; //  720 - 480 -
@@ -741,7 +741,7 @@ int main(void) {
     int path_index = 0;
     int *path = NULL;
     int path_length = 0;
-    int iaWait = 60;
+    int iaWait = 10;
 
     while (gApp->running) {
         // Récupération des coups
@@ -768,7 +768,7 @@ int main(void) {
                 move = path[path_index];
                 path_index++;
 
-                iaWait = 60;
+                iaWait = 10;
             } else {
                 iaWait--;
             }
