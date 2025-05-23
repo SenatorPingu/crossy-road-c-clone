@@ -155,7 +155,7 @@ void InitializeProgram(App* app) {
     app->textShader = create_shader();
     
     // Initialisation de la caméra
-    vec3 camEye0 = {START.x+5.0f, 10.0f, 5.0f};
+    vec3 camEye0 = {START.x+5.0f, 20.0f, 5.0f};
     vec3 camViewDir0 = {-0.5f, -0.9f, -1.0f};
     vec3 camUpVect0 = {0.0f, 1.0f, 0.0f};
 
@@ -459,7 +459,7 @@ void Update3DObj(CrossyRoadGame *CRGame, float scaleMult) {
     // Replaçons !
     mesh_scale(CRGame->playerModel, scaleMult*chicken_scale_mult, scaleMult*chicken_scale_mult, scaleMult*chicken_scale_mult);
     mesh_translate(CRGame->playerModel, ((float) CRGame->m->player.x)*9.0f/chicken_scale_mult, 6.0f, ((float) CRGame->m->player.y)*-9.0f/chicken_scale_mult);
-    mesh_rotate(CRGame->playerModel, glm_rad((SUD - CRGame->lastFacedDir)*90.f), &yAxis);    
+    mesh_rotate(CRGame->playerModel, glm_rad((SUD - CRGame->lastFacedDir)*90.f), &yAxis);
 }
 
 void MeshDraw(Mesh3D *mesh) {
@@ -608,7 +608,7 @@ void CR_Rendering(CrossyRoadGame *CRGame) {
 
     //// Dessin du personnage (Le p'tit poulet)
     MeshDraw(CRGame->playerModel);
-    // MeshDraw(gMesh1);
+    MeshDraw(gMesh1);
 
     //// Dessin des tuiles de la map, des objets et des powerups
     for (int y = 0; y < LENGTH; y++) {
@@ -751,11 +751,12 @@ int main(void) {
     mesh_scale(CRGame->playerModel, my_temp_mult*chicken_scale_mult, my_temp_mult*chicken_scale_mult, my_temp_mult*chicken_scale_mult);
     mesh_translate(CRGame->playerModel, ((float) CRGame->m->player.x)*9.0f/chicken_scale_mult, 6.0f, ((float) CRGame->m->player.y)*-9.0f/chicken_scale_mult);
 
-    // loadObjDataIntoMesh(CRGame->allObjectsData, 7, gMesh1);
-    // MeshSpecification(gMesh1);
-    // mesh_scale(gMesh1, my_temp_mult, my_temp_mult, my_temp_mult);
-    // mesh_rotate(gMesh1, glm_rad(90.0f), &yAxis);
-    // mesh_translate(gMesh1, ((float) START.x)*9.0f, 3.0f, 10.0f*9.0f);
+    loadObjDataIntoMesh(CRGame->allExtraData, 0, gMesh1);
+    MeshSpecification(gMesh1);
+    mesh_scale(gMesh1, my_temp_mult, my_temp_mult, my_temp_mult);
+    mesh_translate(gMesh1, (START.x)*9.0f/3.0f, 90.0f/3.0f, (START.y)*-9.0f/3.0f);
+    mesh_scale(gMesh1, 1.0f/my_temp_mult, 1.0f/my_temp_mult, 1.0f/my_temp_mult);
+    mesh_rotate(gMesh1, glm_rad(180.0f), &yAxis);
 
     /// TextSpecification ///
     TextSpecification(&VAOText, &VBOText);
@@ -807,6 +808,9 @@ int main(void) {
     int path_index = 0;
     int *path = NULL;
     int path_length = 0;
+
+    // Partie animation logo //
+    float rotAngleLogo = 0.0f;
 
     while (gApp->running) {
         // Récupération des coups
@@ -865,6 +869,16 @@ int main(void) {
         move_objects(CRGame->m, CRGame->m->score, time);
         time = get_time();
         Update3DObj(CRGame, my_temp_mult);
+
+        glm_mat4_identity(gMesh1->mTransformMatrix);
+
+        mesh_scale(gMesh1, my_temp_mult*3.0f, my_temp_mult*3.0f, my_temp_mult*3.0f);
+        mesh_translate(gMesh1, (START.x)*9.0f/3.0f, 90.0f/3.0f, (START.y)*-9.0f/3.0f);
+        mesh_rotate(gMesh1, glm_rad(180.0f), &yAxis);
+
+        mesh_translate(gMesh1, 0.0f, 2.0*sinf(time), 0.0f);
+        rotAngleLogo += glm_rad(0.5f);
+        mesh_rotate(gMesh1, rotAngleLogo, &yAxis);
 
         // Animation joueur //
         /* Pourquoi ici ? Car on applique le déplacement classique puis on ajoute la couche animation supplémentaire 

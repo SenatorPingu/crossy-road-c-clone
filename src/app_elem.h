@@ -92,6 +92,9 @@ typedef struct _CrossyRoadGame {
     ObjectData **allCharacterData;
     int objCaracterCount;
 
+    ObjectData **allExtraData;
+    int objExtraCount;
+
     map *m;
     Mesh3D ***map3DTiles;
     Mesh3D ***currentObjects;
