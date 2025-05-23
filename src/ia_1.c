@@ -277,14 +277,23 @@ void print_path(int *path, int length) {
 }
 
 void cleanup_memory(MinHeap *heap, HashTable *closed, HashTable *open) {
-    // 1. D'abord libérer les structures mais pas les nœuds
+    // 1. Libérer la structure heap
     free(heap->nodes);
     free(heap);
     
+    // 2. Libérer les nœuds dans la table closed
+    for (int i = 0; i < HASH_SIZE; i++) {
+        Node *current = closed->buckets[i];
+        while (current) {
+            Node *temp = current;
+            current = current->next;
+            free(temp);
+        }
+    }
     free(closed->buckets);
     free(closed);
     
-    // 2. Maintenant libérer tous les nœuds puis la structure open
+    // 3. Libérer les nœuds dans la table open
     for (int i = 0; i < HASH_SIZE; i++) {
         Node *current = open->buckets[i];
         while (current) {
