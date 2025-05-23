@@ -27,6 +27,7 @@ sqlite3 *db;
 int isPlayerHuman = 1;
 
 Character** Characters;
+const char *gameName = "Juste Crossy Road";
 
 GLuint VAOText, VBOText;
 
@@ -105,11 +106,11 @@ void InitializeProgram(App* app) {
     }
 
     FT_Face face;
-    if (FT_New_Face(ft, "fonts/NotoSerif-Regular.ttf", 0, &face)) {
+    if (FT_New_Face(ft, "fonts/xtrusion.ttf", 0, &face)) {
         printf("ERROR::FREETYPE: Failed to load font\n");
     }
 
-    FT_Set_Pixel_Sizes(face, 0, 48);
+    FT_Set_Pixel_Sizes(face, 0, 2*48);
 
     if (FT_Load_Char(face, 'X', FT_LOAD_RENDER)) {
         printf("ERROR::FREETYPE: Failed to load Glyph\n");
@@ -523,7 +524,6 @@ void RenderText(Shader *s, char *text, float x, float y, float scale, vec3 *colo
     // Itération sur tous les caractères
     while (*text != '\0') {
         Character *ch = Characters[(int) *text];
-        printf("ch->n: %d\nTexture ID: %d\n\n", *text, ch->TextureID);
 
         float xpos = x + ch->Bearing[0] * scale;
         float ypos = y - (ch->Size[1] - ch->Bearing[1]) * scale;
@@ -635,8 +635,8 @@ void CR_Rendering(CrossyRoadGame *CRGame) {
     glEnable(GL_BLEND);
     glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
 
-    vec3 textColorRT = {1.0f, 1.0f, 1.0f};
-    RenderText(gApp->textShader, "Juste Crossy Road", gApp->scrWidth/2, gApp->scrHeight/2, 1.0f,
+    vec3 textColorRT = {0.0f, 0.0f, 0.0f};
+    RenderText(gApp->textShader, gameName, (gApp->scrWidth - GetTextRenderWidth(Characters, gameName, 1.0f))/2.0f, gApp->scrHeight-150.0f, 1.0f,
     &textColorRT);
 
     // Mise à jour de l'écran
