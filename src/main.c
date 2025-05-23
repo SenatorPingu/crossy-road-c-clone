@@ -23,7 +23,7 @@ App *gApp;
 CrossyRoadGame *CRGame;
 Mesh3D *gMesh1;
 sqlite3 *db;
-int isPlayerHuman = 1;
+int isPlayerHuman = 0;
 
 //const int WIDTH = 1280;  // 1280 - 640 -
 //const int HEIGHT = 720; //  720 - 480 -
@@ -350,7 +350,6 @@ void Update3DObj(CrossyRoadGame *CRGame, float scaleMult) {
             glm_mat4_identity(CRGame->currentObjects[y][i]->mTransformMatrix);
 
             // Il est l'heure de replacer l'objet
-            
             mesh_scale(CRGame->currentObjects[y][i], scaleMult, scaleMult, scaleMult);
             mesh_translate(CRGame->currentObjects[y][i], CRGame->m->chunks[y]->objects->positions[i]*9.0f, 0.0f, ((float) y)*-9.0f);
             
@@ -375,6 +374,13 @@ void Update3DObj(CrossyRoadGame *CRGame, float scaleMult) {
     mesh_scale(CRGame->playerModel, scaleMult*chicken_scale_mult, scaleMult*chicken_scale_mult, scaleMult*chicken_scale_mult);
     mesh_translate(CRGame->playerModel, ((float) CRGame->m->player.x)*9.0f/chicken_scale_mult, 6.0f, ((float) CRGame->m->player.y)*-9.0f/chicken_scale_mult);
     mesh_rotate(CRGame->playerModel, glm_rad((SUD - CRGame->lastFacedDir)*90.f), &yAxis);    
+
+    // Mise à jour des powerups sur la ligne du joueur à ajouter
+    int yPlayer = CRGame->m->player.y;
+    for (int x = 0; x < WIDTH; x++) {
+        mesh_specification_deletion(CRGame->powerupsObj[yPlayer][x]);
+    }
+    SetPowerupSpec(CRGame, yPlayer, scaleMult);
 }
 
 GLint FindUniformLocation(GLuint pipeline, const GLchar *name) {
