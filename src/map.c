@@ -409,7 +409,7 @@ int abs(int x)
 }
 
 //déplace les objets sur un chunk
-bool move_objects_chunk(chunk *c, int surface, float previous_frame){
+bool move_objects_chunk(chunk *c, int surface, float previous_frame, coord *player){
     float current_time = get_time();
     float delta_time = current_time - previous_frame;
     float delta_pos = delta_time * c->velocity * TICKS;
@@ -446,8 +446,9 @@ bool move_objects_chunk(chunk *c, int surface, float previous_frame){
         c->objects->positions[0] = new_pos;
     }
 
-    //si on a une rivière alors on déplace aussi les pièces
+    //si on a une rivière alors on déplace aussi les pièces et le joueur
     if(surface == RIVER){
+        //d'abord les pièces
         for(int i=0; i<c->powerups->size; i++){
             new_pos = c->powerups->positions[i] + delta_pos;
 
@@ -460,6 +461,8 @@ bool move_objects_chunk(chunk *c, int surface, float previous_frame){
 
             c->powerups->positions[i] = new_pos;
         }
+        //ensuite le joueur
+        player->x += delta_pos;
     }
     //si le chunk est un voie ferrée et que le train est assez proche on déclenche l'alarme
     if(surface == RAILS && abs(c->objects->positions[0])<TRIGGER){
@@ -475,7 +478,7 @@ bool* move_objects(map *m, float previous_frame){
     bool* trigtab = malloc(LENGTH*sizeof(bool));
     //on bouge les objets de chaque chunk
     for(int i=0; i<LENGTH; i++){
-        trigtab[i] = move_objects_chunk(m->chunks[i],m->surfaces[i],previous_frame);
+        trigtab[i] = move_objects_chunk(m->chunks[i],m->surfaces[i],previous_frame,&m->player);
     }
     return trigtab;
 }
