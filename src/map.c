@@ -54,7 +54,7 @@ chunk *chunk_start(bool first)
         // Place trees at the sides, rest is empty
         for (int i = 0; i < objects->size; i++)
         {
-            objects->types[i] = 0;
+            objects->types[i] = -1;
             objects->positions[i] = 0;
         }
         objects->types[0] = 32;
@@ -241,6 +241,7 @@ void place_items(chunk *c, int surface, int score)
         if (can_place)
         {
             c->powerups->positions[coins_placed] = (float)pos;
+            c->powerups->types[coins_placed] = get_piece(db);
             coins_placed++;
         }
 
@@ -454,6 +455,7 @@ void move_objects_chunk(chunk *c, int surface, float previous_frame){
             }else if(new_pos < 0){
                 new_pos = fmod(new_pos + WIDTH, WIDTH);
             }
+            c->powerups->positions[i] = new_pos; 
         }
     }
 }
