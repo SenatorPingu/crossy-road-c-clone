@@ -80,7 +80,7 @@ void place_items(chunk *c, int surface, int score) {
             c->objects->size = 1;
             break;
         case LAWN:
-            c->objects->size = rand() % (WIDTH-1) + 1; //on s'assure qu'on a jamais 0 objet par ligne pour éviter les bugs
+            c->objects->size = rand() % (WIDTH-2) + 1; //on s'assure qu'on a jamais 0 objet par ligne pour éviter les bugs
             break;
         case RIVER:
             c->objects->size = (c->velocity == 0) ? rand() %(WIDTH-1) +1 : rand() % (WIDTH / LEN_LOGL3 -1) +1;
