@@ -106,11 +106,11 @@ void InitializeProgram(App* app) {
     }
 
     FT_Face face;
-    if (FT_New_Face(ft, "fonts/From Cartoon Blocks.ttf", 0, &face)) {
+    if (FT_New_Face(ft, "fonts/Energy.ttf", 0, &face)) {
         printf("ERROR::FREETYPE: Failed to load font\n");
     }
 
-    FT_Set_Pixel_Sizes(face, 0, 2*48);
+    FT_Set_Pixel_Sizes(face, 0, 52);
 
     if (FT_Load_Char(face, 'X', FT_LOAD_RENDER)) {
         printf("ERROR::FREETYPE: Failed to load Glyph\n");
@@ -635,12 +635,16 @@ void CR_Rendering(CrossyRoadGame *CRGame) {
     glEnable(GL_BLEND);
     glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
 
-    vec3 textColorRT = {0.0f, 0.0f, 0.0f};
-    vec3 textColorRT2 = {1.0f, 1.0f, 1.0f};
-    RenderText(gApp->textShader, gameName, (gApp->scrWidth - GetTextRenderWidth(Characters, gameName, 1.0f))/2.0f, gApp->scrHeight-150.0f, 1.0f,
-    &textColorRT);
-    RenderText(gApp->textShader, gameName, (gApp->scrWidth - GetTextRenderWidth(Characters, gameName, 1.1f))/2.0f, gApp->scrHeight-150.0f, 1.1f,
-    &textColorRT2);
+    vec3 textYellowColor = {1.0f, 1.0f, 0.0f};
+    vec3 textWhiteColor = {1.0f, 1.0f, 1.0f};
+    char scoreText[30]; // Attention au dépassement (ça n'arrive pas j'espère)
+    char coinsText[30]; // Attention au dépassement (ça n'arrive pas j'espère)
+    sprintf(scoreText, "Score : %d", CRGame->m->score);
+    sprintf(coinsText, "%d Coins", CRGame->coinsCollected);
+    RenderText(gApp->textShader, scoreText, 15.0f, gApp->scrHeight-50.0f, 1.0f, &textWhiteColor);
+    RenderText(gApp->textShader, coinsText, gApp->scrWidth-15.0f-GetTextRenderWidth(Characters, coinsText, 1.0f), gApp->scrHeight-50.0f, 1.0f, &textYellowColor);
+    // C'est un peu dégueu mais on verra plus tard
+    // (gApp->scrWidth - GetTextRenderWidth(Characters, scoreText, 1.0f))/2.0f
 
     // Mise à jour de l'écran
     SDL_GL_SwapWindow(gApp->window);
@@ -713,14 +717,6 @@ int playerInput(void) {
                 case SDLK_i:
                     isPlayerHuman = 0;
                     break;
-                // case SDLK_SPACE:
-                //     one_roll(CRGame->m, 0);
-                //     OneRollUpdate(CRGame);
-                //     /*printf("Pos %f %f %f\n ViewDir %f %f %f\n UpVect %f %f %f\n", gApp->cam->cEye[0], gApp->cam->cEye[1], gApp->cam->cEye[2],
-                //                                                                 gApp->cam->cViewDirection[0], gApp->cam->cViewDirection[1], gApp->cam->cViewDirection[2],
-                //                                                                 gApp->cam->cUpVector[0], gApp->cam->cUpVector[1], gApp->cam->cUpVector[2]);
-                //     */
-                //     break;
                 }
                 break;
             //}

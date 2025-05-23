@@ -266,6 +266,7 @@ CrossyRoadGame* create_CrossyRoadGame(sqlite3 *db) {
     // Initialisation d'une partie --> A faire dans une fonction à part plus tard
     new_CRGame->m->score = 0;
     new_CRGame->lastFacedDir = SUD;
+    new_CRGame->coinsCollected = 0;
 
     return new_CRGame;
 }
