@@ -284,7 +284,7 @@ chunk *generate_chunk(int surface, int score)
     }
     else
     {
-        velocity = sign * (rand() % 5 + 1);
+        velocity = sign * (rand() % 20 + 10);
     }
     c->velocity = velocity;
 
