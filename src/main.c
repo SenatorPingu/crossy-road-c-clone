@@ -106,7 +106,7 @@ void InitializeProgram(App* app) {
     }
 
     FT_Face face;
-    if (FT_New_Face(ft, "fonts/xtrusion.ttf", 0, &face)) {
+    if (FT_New_Face(ft, "fonts/From Cartoon Blocks.ttf", 0, &face)) {
         printf("ERROR::FREETYPE: Failed to load font\n");
     }
 
@@ -636,8 +636,11 @@ void CR_Rendering(CrossyRoadGame *CRGame) {
     glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
 
     vec3 textColorRT = {0.0f, 0.0f, 0.0f};
+    vec3 textColorRT2 = {1.0f, 1.0f, 1.0f};
     RenderText(gApp->textShader, gameName, (gApp->scrWidth - GetTextRenderWidth(Characters, gameName, 1.0f))/2.0f, gApp->scrHeight-150.0f, 1.0f,
     &textColorRT);
+    RenderText(gApp->textShader, gameName, (gApp->scrWidth - GetTextRenderWidth(Characters, gameName, 1.1f))/2.0f, gApp->scrHeight-150.0f, 1.1f,
+    &textColorRT2);
 
     // Mise à jour de l'écran
     SDL_GL_SwapWindow(gApp->window);
