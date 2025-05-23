@@ -773,7 +773,7 @@ int main(void) {
         }
  
         /// Action des mobs & gestion des interactions ///
-        move_objects(CRGame->m, CRGame->m->score, time);
+        move_objects(CRGame->m, time);
         time = get_time();
         Update3DObj(CRGame, my_temp_mult);
 
