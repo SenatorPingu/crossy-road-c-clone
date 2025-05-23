@@ -409,7 +409,7 @@ int abs(int x)
 }
 
 //déplace les objets sur un chunk
-void move_objects_chunk(chunk *c, int surface, float previous_frame){
+bool move_objects_chunk(chunk *c, int surface, float previous_frame){
     float current_time = get_time();
     float delta_time = current_time - previous_frame;
     float delta_pos = delta_time * c->velocity * TICKS;
@@ -461,15 +461,23 @@ void move_objects_chunk(chunk *c, int surface, float previous_frame){
             c->powerups->positions[i] = new_pos;
         }
     }
+    //si le chunk est un voie ferrée et que le train est assez proche on déclenche l'alarme
+    if(surface == RAILS && abs(c->objects->positions[0])<TRIGGER){
+        return true;
+    }
+    //sinon non
+    return false;
 }
 
 
 //déplace les objets 
-void move_objects(map *m, float previous_frame){
+bool* move_objects(map *m, float previous_frame){
+    bool* trigtab = malloc(LENGTH*sizeof(bool));
     //on bouge les objets de chaque chunk
     for(int i=0; i<LENGTH; i++){
-        move_objects_chunk(m->chunks[i],m->surfaces[i],previous_frame);
+        trigtab[i] = move_objects_chunk(m->chunks[i],m->surfaces[i],previous_frame);
     }
+    return trigtab;
 }
 
 // libère un chunk

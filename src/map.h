@@ -112,15 +112,18 @@ void one_roll(map* m, int score);
  * @param[in,out] c              Chunk à mettre à jour.
  * @param[in]     surface        Surface du chunk.
  * @param[in]     previous_frame Temps écoulé depuis la dernière frame (en secondes).
+ * @return  Flag pour savoir si une alarme doit être déclenchée
  */
-void move_objects_chunk(chunk* c, int surface, float previous_frame);
+bool move_objects_chunk(chunk* c, int surface, float previous_frame);
 
 /**
  * @brief Déplace les objets de toute la map (véhicules, troncs…).
  * @param[in,out] m              Map à mettre à jour.
  * @param[in]     previous_frame Temps écoulé depuis la dernière frame.
+ * @return Tableau de bool qui donne les lignes sur lesquels une alarme se déclenche à la
+ * prochaine frame
  */
-void move_objects(map* m, float previous_frame);
+bool* move_objects(map* m, float previous_frame);
 
 /**
  * @brief Libère la mémoire allouée à un chunk.

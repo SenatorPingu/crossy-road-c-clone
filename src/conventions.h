@@ -1,7 +1,11 @@
 #ifndef CONVENTIONS_H
 #define CONVENTIONS_H
 
-#define TRAIN_OFFSET 100
+//position de départ max du train
+#define TRAIN_OFFSET 300
+
+//position de détection pour l'alarme
+#define TRIGGER 100
 
 //la longueur de la map
 #define LENGTH 30
