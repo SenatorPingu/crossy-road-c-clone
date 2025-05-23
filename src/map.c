@@ -54,7 +54,7 @@ chunk *chunk_start(bool first)
         // Place trees at the sides, rest is empty
         for (int i = 0; i < objects->size; i++)
         {
-            objects->types[i] = 0;
+            objects->types[i] = -1;
             objects->positions[i] = 0;
         }
         objects->types[0] = 33;
@@ -66,9 +66,9 @@ chunk *chunk_start(bool first)
     // on initialise les powerups
     powerups->size = 0;
     powerups->positions = malloc(sizeof(float));
-    powerups->positions[0] = 9.0;
+    powerups->positions[0] = -200.0;
     powerups->types = malloc(sizeof(int));
-    powerups->types[0] = 1;
+    powerups->types[0] = -1;
 
     c->objects = objects;
     c->powerups = powerups;
