@@ -32,7 +32,7 @@
 #define MAX_VELOCITY 50
 
 //nombre de pièces max par lignes 
-#define MAX_COIN_PER_CHUNK 5
+#define MAX_COIN_PER_CHUNK 1
 
 //une constante qui dit qu'on est en présence de pelouse
 #define LAWN 0
