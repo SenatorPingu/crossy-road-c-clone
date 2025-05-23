@@ -3,6 +3,7 @@
 #include <stdbool.h>
 #include "conventions.h"
 #include "map.h"
+#include "data_base.h"
 
 #define unknown -1
 #define deadly 0
@@ -33,17 +34,33 @@ int is_valid(map *gameMap, coord co, int ticks)
     }
     else if (co.x < (WIDTH - WIDTH_EXPLOITABLE) / 2 || co.x >= (WIDTH + WIDTH_EXPLOITABLE) / 2 || co.y < 0 || co.y >= LENGTH)
     {
-        return unknown;
+        return blocked;
     }
     else
     {
         int found_object = 0;
-        float offset = gameMap->chunks[(int)roundf(co.y)]->velocity * ticks;
+        float offset = gameMap->chunks[(int)roundf(co.y)]->velocity * ticks; //TODO : vérifier si c'est bien le bon offset
         if (gameMap->chunks[(int)roundf(co.y)]->objects && gameMap->chunks[(int)roundf(co.y)]->objects->size > 0)
         {
             for (int i = 0; i < gameMap->chunks[(int)roundf(co.y)]->objects->size; i++)
             {
-                if ((int)roundf((gameMap->chunks[(int)roundf(co.y)]->objects->positions[i]) + offset) == roundf(co.x)  && gameMap->chunks[(int)roundf(co.y)]->objects->types[i] != 0)
+                // Calculer la position de l'objet avec l'offset de vitesse
+                float object_position = gameMap->chunks[(int)roundf(co.y)]->objects->positions[i] + offset;
+                int object_type = gameMap->chunks[(int)roundf(co.y)]->objects->types[i];
+
+                // Ignorer les objets de type 0 (vides)
+                if (object_type == 0)
+                {
+                    continue;
+                }
+
+                // Obtenir la taille de l'objet
+                int object_size = len_movable(object_type);
+
+                // Hitbox de l'objet : de la position (bord gauche) à position + taille
+                float start = object_position - object_size;
+                float end = object_position;
+                if (co.x >= start && co.x < end)
                 {
                     found_object = 1;
                     break;
@@ -162,7 +179,15 @@ coord *directions_to_coords(map *gameMap, int *directions, int len)
 // On donne le chemin pour obtimiser le score espéré
 int score(map *gameMap, coord *co, int len)
 {
-    int score = gameMap->score + co[len - 1].y - gameMap->player.y;
+    int maxy = gameMap->player.y;
+    for (int i = 0; i < len; i++)
+    {
+        if ((int)roundf(co[i].y) > maxy)
+        {
+            maxy = (int)roundf(co[i].y);
+        }
+    }
+    int score = gameMap->score + maxy - gameMap->player.y;
     for (int i = 0; i < len; i++)
     {
         // Recherche d'un powerup à la position (co[i].x, co[i].y)
@@ -190,6 +215,8 @@ int play(map *gameMap, int direction, int *rollLink)
     coord next = gameMap->player;
     switch (direction)
     {
+    case ATTENDRE: // Attendre sans bouger
+        break;
     case NORD:
         next.y += 1;
         break;
@@ -209,12 +236,21 @@ int play(map *gameMap, int direction, int *rollLink)
     if (next.x < (WIDTH - WIDTH_EXPLOITABLE) / 2 || next.x >= (WIDTH + WIDTH_EXPLOITABLE) / 2 || next.y < 0 || next.y >= LENGTH)
         return 0; // Mouvement impossible
 
+    // Si on attend, vérifier s'il y a un obstacle sur la route qui nous percute
+    if (direction == ATTENDRE)
+    {
+        if (is_valid(gameMap, next, 0) == deadly)
+            return -1; // Mort par collision
+        else
+            return 1; // Attente réussie
+    }
+
     // Vérifier si la case est mortelle (obstacle, eau, etc.)
-    if (is_valid(gameMap, next, 1) == deadly)
+    if (is_valid(gameMap, next, 0) == deadly)
         return -1; // Mort
 
     // Vérifier si la case est bloquée (arbre, mur, etc.)
-    if (is_valid(gameMap, next, 1) == blocked)
+    if (is_valid(gameMap, next, 0) == blocked)
         return 0; // Mouvement impossible
 
     if (next.y == START.y - 3)
@@ -255,5 +291,6 @@ int play(map *gameMap, int direction, int *rollLink)
             powerups->types[powerup_index] = 0;
         }
     }
+
     return 1; // Mouvement réussi
 }
