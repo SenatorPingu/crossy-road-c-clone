@@ -243,7 +243,11 @@ void place_items(chunk *c, int surface, int score)
         if (can_place)
         {
             c->powerups->positions[coins_placed] = (float)pos;
+<<<<<<< HEAD
+            c->powerups->types[coins_placed] = get_piece(db);
+=======
             c->powerups->types[coins_placed] = 1;
+>>>>>>> c330eedd6a16242ab427d2639c34474ce4fb0454
             coins_placed++;
         }
 
