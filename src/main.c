@@ -196,7 +196,7 @@ void SetTileSpec(CrossyRoadGame *CRGame, int x, int y, int surface, int lawnColo
             }
             break;
         default:
-            tileType = 34; // CECI EST TEMPORAIRE BIEN EVIDEMMENT !
+            tileType = 35; // CECI EST TEMPORAIRE BIEN EVIDEMMENT !
             break;
     }
 
@@ -214,7 +214,7 @@ void SetTileSpec(CrossyRoadGame *CRGame, int x, int y, int surface, int lawnColo
 void SetObjSpec(CrossyRoadGame *CRGame, int y, float my_temp_mult) {
     for (int i = 0; i < CRGame->m->chunks[y]->objects->size; i++) {
         int objType = CRGame->m->chunks[y]->objects->types[i];
-        // printf("OBJ | Type: %d | i: %d, y: %d, x: %f\n", objType, i, y, CRGame->m->chunks[y]->objects->positions[i]);
+        printf("OBJ | Type: %d | i: %d, y: %d, x: %f\n", objType, i, y, CRGame->m->chunks[y]->objects->positions[i]);
         if (objType >= 0) {
             loadObjDataIntoMesh(CRGame->allObjectsData, objType, CRGame->currentObjects[y][i]);
             MeshSpecification(CRGame->currentObjects[y][i]);
@@ -240,9 +240,9 @@ void SetObjSpec(CrossyRoadGame *CRGame, int y, float my_temp_mult) {
 void SetPowerupSpec(CrossyRoadGame *CRGame, int y, float my_temp_mult) {
     for (int i = 0; i < CRGame->m->chunks[y]->powerups->size; i++) {
         int pwupType = CRGame->m->chunks[y]->powerups->types[i];
-        // printf("PWUP | Type: %d | i: %d, y: %d, x: %f\n", pwupType, i, y, CRGame->m->chunks[y]->powerups->positions[i]);
+        printf("PWUP | Type: %d | i: %d, y: %d, x: %f\n", pwupType, i, y, CRGame->m->chunks[y]->powerups->positions[i]);
         if (pwupType >= 0) { // On en a qu'un seul finalement donc bon...
-            loadObjDataIntoMesh(CRGame->allObjectsData, 33, CRGame->powerupsObj[y][i]);
+            loadObjDataIntoMesh(CRGame->allObjectsData, 34, CRGame->powerupsObj[y][i]);
             MeshSpecification(CRGame->powerupsObj[y][i]);
             
             mesh_scale(CRGame->powerupsObj[y][i], my_temp_mult, my_temp_mult, my_temp_mult);
