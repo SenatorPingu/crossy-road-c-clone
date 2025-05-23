@@ -41,7 +41,7 @@ chunk *chunk_start(bool first)
         float current_pos = 0;
         for (int i = 0; i < objects->size; i++)
         {
-            objects->types[i] = 32;
+            objects->types[i] = 33;
             objects->positions[i] = current_pos++;
         }
     }
@@ -57,10 +57,10 @@ chunk *chunk_start(bool first)
             objects->types[i] = -1;
             objects->positions[i] = 0;
         }
-        objects->types[0] = 32;
-        objects->types[WIDTH - 1] = 32;
+        objects->types[0] = 33;
+        objects->types[WIDTH - 1] = 33;
         objects->positions[0] = 9;
-        objects->positions[WIDTH - 1] = 18;
+        objects->positions[WIDTH - 1] = 17;
     }
 
     // on initialise les powerups
@@ -155,6 +155,8 @@ void place_items(chunk *c, int surface, int score)
             }
             c->objects->positions[0] = sign*TRAIN_OFFSET;
             c->objects->types[0] = id;
+            placed++;
+            tries++;
         }else{
             int len = len_movable(id);
             int pos = rand() % (WIDTH - len + 1); // position entière
@@ -241,7 +243,11 @@ void place_items(chunk *c, int surface, int score)
         if (can_place)
         {
             c->powerups->positions[coins_placed] = (float)pos;
+<<<<<<< HEAD
             c->powerups->types[coins_placed] = get_piece(db);
+=======
+            c->powerups->types[coins_placed] = 1;
+>>>>>>> c330eedd6a16242ab427d2639c34474ce4fb0454
             coins_placed++;
         }
 
@@ -455,7 +461,12 @@ void move_objects_chunk(chunk *c, int surface, float previous_frame){
             }else if(new_pos < 0){
                 new_pos = fmod(new_pos + WIDTH, WIDTH);
             }
+<<<<<<< HEAD
             c->powerups->positions[i] = new_pos; 
+=======
+
+            c->powerups->positions[i] = new_pos;
+>>>>>>> c330eedd6a16242ab427d2639c34474ce4fb0454
         }
     }
 }
