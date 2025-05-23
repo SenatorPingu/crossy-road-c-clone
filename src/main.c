@@ -246,8 +246,7 @@ void SetPowerupSpec(CrossyRoadGame *CRGame, int y, float my_temp_mult) {
             MeshSpecification(CRGame->powerupsObj[y][i]);
             
             mesh_scale(CRGame->powerupsObj[y][i], my_temp_mult, my_temp_mult, my_temp_mult);
-            // +3.5f pour x car offset avec origine - A MODIFIER!!!
-            mesh_translate(CRGame->powerupsObj[y][i], (CRGame->m->chunks[y]->powerups->positions[i])*9.0f+3.5f, 2.0f, ((float) y)*-9.0f);
+            mesh_translate(CRGame->powerupsObj[y][i], (CRGame->m->chunks[y]->powerups->positions[i])*9.0f, 2.0f, ((float) y)*-9.0f);
 
             // Translation verticale additionnelle en fonction du type de sol (car différentes hauteurs)
             int surface = CRGame->m->surfaces[y];
