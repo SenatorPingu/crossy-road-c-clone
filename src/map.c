@@ -88,13 +88,13 @@ void place_items(chunk *c, int surface, int score)
         c->objects->size = 1;
         break;
     case LAWN:
-        c->objects->size = rand() % (WIDTH - 1) + 1; // on s'assure qu'on a jamais 0 objet par ligne pour éviter les bugs
+        c->objects->size = rand() % (WIDTH-1) +1; // on s'assure qu'on a jamais 0 objet par ligne pour éviter les bugs
         break;
     case RIVER:
         c->objects->size = (c->velocity == 0) ? rand() % (WIDTH - 1) + 1 : rand() % (WIDTH / LEN_LOGL3 - 1) + 1;
         break;
     case ROAD:
-        c->objects->size = rand() % (WIDTH / LEN_TRUCK - 1) + 1;
+        c->objects->size = rand() % (WIDTH / LEN_TRUCK -1)+1;
         break;
     }
 
@@ -144,16 +144,11 @@ void place_items(chunk *c, int surface, int score)
             break;
         }
         
-        //on place le train plus loin que les autres objets 
+        //on place le train plus loin que les autres objets
         if(surface == RAILS){
-            int sign;
-            //à gauche
-            if(c->velocity > 0){
-                sign = 1;
-            }else{//ou à droite
-                sign = -1;
-            }
-            c->objects->positions[0] = sign*TRAIN_OFFSET;
+            float spawn_range = WIDTH + 2 * TRAIN_OFFSET;
+            float train_pos = ((float)rand() / RAND_MAX) * spawn_range - TRAIN_OFFSET;
+            c->objects->positions[0] = train_pos;
             c->objects->types[0] = id;
             placed++;
             tries++;
