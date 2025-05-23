@@ -141,6 +141,8 @@ void place_items(chunk *c, int surface, int score) {
             }
             c->objects->positions[0] = sign*TRAIN_OFFSET;
             c->objects->types[0] = id;
+            placed++;
+            tries++;
         }else{
             int len = len_movable(id);
             int pos = rand() % (WIDTH - len + 1); // position entière
