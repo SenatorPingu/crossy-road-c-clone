@@ -23,7 +23,7 @@ App *gApp;
 CrossyRoadGame *CRGame;
 Mesh3D *gMesh1;
 sqlite3 *db;
-int isPlayerHuman = 1;
+int isPlayerHuman = 0;
 
 //const int WIDTH = 1280;  // 1280 - 640 -
 //const int HEIGHT = 720; //  720 - 480 -
@@ -775,11 +775,9 @@ int main(void) {
             printf("IA Wait: %d\n", iaWait);
         }
 
+        resMove = play(CRGame->m, move, &rollLink);
         if (move != ATTENDRE) {
-            resMove = play(CRGame->m, move, &rollLink);
             CRGame->lastFacedDir = move;
-        } else {
-            resMove = play(CRGame->m, ATTENDRE, &rollLink);
         }
 
         /* ATTENTION /!\
@@ -797,6 +795,8 @@ int main(void) {
         // Conséquences des coups
         if (resMove > 0) {
             // printf("Score: %d\n", CRGame->m->score);
+        } else if (resMove == 0) {
+            printf("Mouvement impossible !\n");
         } else if (resMove == -1) {
             // Game over !
             printf("Game Over !\n");
