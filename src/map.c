@@ -457,6 +457,8 @@ void move_objects_chunk(chunk *c, int surface, float previous_frame){
             }else if(new_pos < 0){
                 new_pos = fmod(new_pos + WIDTH, WIDTH);
             }
+
+            c->powerups->positions[i] = new_pos;
         }
     }
 }
