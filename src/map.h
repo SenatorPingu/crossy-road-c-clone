@@ -8,7 +8,7 @@
 #include <math.h>
 #include "conventions.h"
 #include "data_base.h"
-#define _POSIX_C_SOURCE 199309L
+
 
 /**
  * @brief Structure contenant les objets ou power-ups d'une ligne.
@@ -43,6 +43,7 @@ typedef struct map {
     coord player;      ///< Coordonnées du joueur.
     int offset_chunk;  ///< Offset vertical utilisé pour le scroll.
     int score;         ///< Score actuel du joueur.
+    int argent;       ///< Nombre de pièces collectées par le joueur.
 } map;
 
 /**
@@ -111,23 +112,24 @@ void one_roll(map* m, int score);
  * 
  * @param[in,out] c              Chunk à mettre à jour.
  * @param[in]     surface        Surface du chunk.
- * @param[in]     score          Score du joueur.
  * @param[in]     previous_frame Temps écoulé depuis la dernière frame (en secondes).
+ * @param[in,out] player         Pointeur vers les coordonnées du joueurs, modifiées s'il est sur un tronc   
+ * @param[in]     y_chunk        Index du chunk dans la map.
+ * @return  Flag pour savoir si une alarme doit être déclenchée
  */
-void move_objects_chunk(chunk* c, int surface, int score, float previous_frame);
+bool move_objects_chunk(chunk* c, int surface, float previous_frame, coord *player, int y_chunk);
 
 /**
  * @brief Déplace les objets de toute la map (véhicules, troncs…).
- * 
  * @param[in,out] m              Map à mettre à jour.
- * @param[in]     score          Score actuel du joueur.
  * @param[in]     previous_frame Temps écoulé depuis la dernière frame.
+ * @return                       Tableau de bool qui donne les lignes sur 
+ * lesquels une alarme se déclenche à la prochaine frame
  */
-void move_objects(map* m, int score, float previous_frame);
+bool* move_objects(map* m, float previous_frame);
 
 /**
  * @brief Libère la mémoire allouée à un chunk.
- * 
  * @param[in,out] c Chunk à désallouer.
  */
 void free_chunk(chunk* c);

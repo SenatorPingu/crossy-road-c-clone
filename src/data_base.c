@@ -45,7 +45,7 @@ int initialiser_base_de_donnees_depuis_fichier(const char *db_name) {
         fermer_connection(db);
         return 0;
     }
-    fread(sql, fsize, 1, file);
+    int nb = fread(sql, fsize, 1, file);
     fclose(file);
     sql[fsize] = 0;
     
@@ -459,17 +459,20 @@ int len_movable(const int id){
     else if(id == 5 || id == 6){
         return LEN_TRUCK;
     }
-    else if(id == 20){
+    else if(id == 7) {
+        return LEN_TRAIN;
+    }
+    else if(id == 26){
         return LEN_LOGL1;
     }
-    else if(id == 19){
+    else if(id == 25){
         return LEN_LOGL2;
     }
-    else if(id == 18){
+    else if(id == 24){
         return LEN_LOGL3;
-    }
+    } 
     else{
-        return -1;
+        return 1;
     }
 }
 

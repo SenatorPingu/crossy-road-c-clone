@@ -40,7 +40,7 @@ int main()
     while (!game_over)
     {
         // Déplacement automatique des objets à chaque tick
-        move_objects(m, score, time);
+        move_objects(m, time);
         time = get_time();
 
         clear(); // Rafraîchir l'affichage

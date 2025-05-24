@@ -4,6 +4,7 @@
 #include <string.h>
 #define FICHIER_SQL "db/schema.sql"
 #define DB_NAME "db/crossy_road.db"
+#define LEN_TRAIN 17
 #define LEN_CAR 2
 #define LEN_TRUCK 3
 #define LEN_LOGL1 1
