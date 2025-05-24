@@ -744,7 +744,7 @@ int main(void) {
     int rollLink = 0;
 
     // Partie IA //
-    int ticks_max = 300;
+    int ticks_max = 14;
     int path_index = 0;
     int *path = NULL;
     int path_length = 0;

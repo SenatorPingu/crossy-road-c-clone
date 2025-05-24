@@ -213,8 +213,7 @@ int *find_path(map *gameMap, coord start, coord goal, int max_ticks, int *path_l
         for (int action = -1; action < 4; action++) {
             int next_ticks = current->ticks + 1;
             
-            
-            if (is_valid_move(gameMap, current->position, action, next_ticks-1) == 1) {
+            if (is_valid_move(gameMap, current->position, action, next_ticks) == 1) {
                 coord next_pos = current->position;
                 switch (action) {
                     case NORD: next_pos.y++; break;
