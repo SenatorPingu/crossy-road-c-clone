@@ -120,26 +120,62 @@ int is_valid(map *gameMap, coord co, int ticks)
     return pass;
 }
 
-int is_valid_move(map *gameMap, coord co, int direction, int ticks)
+int is_valid_move(map *gameMap, coord current_pos, int direction, int ticks)
 {
+    coord next_pos = current_pos;
+
     switch (direction)
     {
     case NORD:
-        co.y++;
+        next_pos.y++;
         break;
     case EST:
-        co.x++;
+        next_pos.x++;
         break;
     case SUD:
-        co.y--;
+        next_pos.y--;
         break;
     case OUEST:
-        co.x--;
+        next_pos.x--;
         break;
+    case ATTENDRE:
+        int status_at_current_pos = is_valid(gameMap, next_pos, ticks); // next_pos est current_pos ici
+        if (status_at_current_pos == deadly) {
+            return -1; // Mortel de rester à current_pos
+        } else {
+            // Si ce n\'est pas mortel, il est considéré comme passable d\'attendre.
+            // Cela inclut pass, blocked, ou unknown de is_valid.
+            return 1;
+        }
     default:
-        return false;
+        return 0; // Mouvement impossible
     }
-    return is_valid(gameMap, co, ticks);
+
+    // Vérifications des limites pour la next_pos calculée (pour les mouvements NORD, EST, SUD, OUEST)
+    // Les constantes WIDTH, WIDTH_EXPLOITABLE, LENGTH sont attendues de conventions.h
+    if (next_pos.x < (WIDTH - WIDTH_EXPLOITABLE) / 2 || 
+        next_pos.x >= (WIDTH + WIDTH_EXPLOITABLE) / 2 || 
+        next_pos.y < 0 || 
+        next_pos.y >= LENGTH)
+    {
+        return 0; // Hors limites -> mouvement impossible
+    }
+
+    // Vérifier la nature de \'next_pos\' en utilisant is_valid
+    int target_status = is_valid(gameMap, next_pos, ticks);
+
+    if (target_status == deadly) { // \'deadly\' est défini comme 0
+        return -1; // Le mouvement mène à une case mortelle
+    } else if (target_status == blocked) { // \'blocked\' est défini comme 2
+        return 0;  // Le mouvement mène à une case bloquée
+    } else if (target_status == pass) { // \'pass\' est défini comme 1
+        return 1;  // Le mouvement est passable
+    } else if (target_status == unknown) { // \'unknown\' est défini comme -1
+        // Cohérent avec le comportement implicite de la fonction \'play\':
+        // si ce n\'est pas mortel ou bloqué, c\'est traité comme passable.
+        return 1;
+    }
+    return 0; 
 }
 
 coord *directions_to_coords(map *gameMap, int *directions, int len)
