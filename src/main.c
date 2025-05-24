@@ -744,7 +744,8 @@ int main(void) {
     int path_index = 0;
     int *path = NULL;
     int path_length = 0;
-    int iaWait = 10;
+    int iaWaitInit = 60;
+    int iaWait = iaWaitInit;
 
     while (gApp->running) {
         // Récupération des coups
@@ -771,7 +772,7 @@ int main(void) {
                 move = path[path_index];
                 path_index++;
 
-                iaWait = 10;
+                iaWait = iaWaitInit;
             } else {
                 iaWait--;
             }
