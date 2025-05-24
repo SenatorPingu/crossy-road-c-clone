@@ -467,9 +467,11 @@ int len_movable(const int id){
     }
     else if(id == 24){
         return LEN_LOGL3;
-    }
+    } else if (id == 7){
+        return 5;
+    } 
     else{
-        return -1;
+        return 1;
     }
 }
 
