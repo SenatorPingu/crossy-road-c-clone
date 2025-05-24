@@ -266,7 +266,7 @@ int play(map *gameMap, int direction, int *rollLink)
 
         if (last_movement_time >= 0.0f && (current_time - last_movement_time) < TICKS)
         {
-            return 0;
+            return 2; // Mouvement trop rapide, on attend
         }
 
         last_movement_time = current_time;
