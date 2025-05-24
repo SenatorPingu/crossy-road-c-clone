@@ -3,6 +3,9 @@
 // flag pour l'initialisation unique de l'aléatoire
 bool random_initialized = false;
 
+//la seed est en variable globale, elle est modifiée par init_seed, pour conserver la seed 
+unsigned int seed;
+
 // Renvoie le temps écoulé en secondes depuis un point arbitraire (boot ou autre).
 float get_time()
 {
@@ -16,7 +19,8 @@ void init_seed()
 {
     if (!random_initialized)
     {
-        srand(time(NULL));
+        seed = time(NULL);
+        srand(seed);
         random_initialized = true;
     }
 }
