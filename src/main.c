@@ -155,7 +155,7 @@ void InitializeProgram(App* app) {
     app->textShader = create_shader();
     
     // Initialisation de la caméra
-    vec3 camEye0 = {START.x+5.0f, 20.0f, 5.0f};
+    vec3 camEye0 = {START.x+5.0f, 10.0f, 5.0f};
     vec3 camViewDir0 = {-0.5f, -0.9f, -1.0f};
     vec3 camUpVect0 = {0.0f, 1.0f, 0.0f};
 
@@ -710,7 +710,7 @@ int playerInput(void) {
         case SDL_MOUSEMOTION:
             mouseX += event.motion.xrel;
             mouseY += event.motion.yrel;
-            mouseLook(gApp->cam, mouseX, mouseY);
+            // mouseLook(gApp->cam, mouseX, mouseY);
             break;
         case SDL_KEYDOWN:
             //if (!event.key.repeat) {
@@ -772,8 +772,6 @@ int main(void) {
     gApp = create_Application(1280, 720);
 
     /// Initialisation SDL, OpenGL et autres ///
-    printf("Hi\n");
-    printf("Hi\n");
     InitializeProgram(gApp);
 
     /// VertexSpecification ///
@@ -822,8 +820,8 @@ int main(void) {
 
     /// Boucle d'événement ///
     // Blocage de la souris
-    SDL_WarpMouseInWindow(gApp->window, gApp->scrWidth/2, gApp->scrHeight/2);
-    SDL_SetRelativeMouseMode(SDL_TRUE);
+    // SDL_WarpMouseInWindow(gApp->window, gApp->scrWidth/2, gApp->scrHeight/2);
+    // SDL_SetRelativeMouseMode(SDL_TRUE);
 
     float time = get_time();
     int move = ATTENDRE;
