@@ -4,7 +4,7 @@ MAIN = $(addsuffix .c, $(addprefix $(SRCS_DIR)/, $(MAIN_TARGET)))
 MAIN_OBJS = $(MAIN:.c=.o)
 
 SRCS_DIR = src
-SRCS_TARGETS = app_elem shader gl camera data_base map regles affichage ia_1
+SRCS_TARGETS = ia_1 app_elem shader gl camera data_base map regles affichage
 SRCS = $(addsuffix .c, $(addprefix $(SRCS_DIR)/, $(SRCS_TARGETS)))
 SRCS_OBJS = $(SRCS:.c=.o)
 

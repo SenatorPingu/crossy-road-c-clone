@@ -459,6 +459,9 @@ int len_movable(const int id){
     else if(id == 5 || id == 6){
         return LEN_TRUCK;
     }
+    else if(id == 7) {
+        return LEN_TRAIN;
+    }
     else if(id == 26){
         return LEN_LOGL1;
     }
@@ -467,8 +470,6 @@ int len_movable(const int id){
     }
     else if(id == 24){
         return LEN_LOGL3;
-    } else if (id == 7){
-        return 5;
     } 
     else if(id == 7){
         return LEN_Train;
