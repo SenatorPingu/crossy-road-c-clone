@@ -139,17 +139,18 @@ int is_valid_move(map *gameMap, coord current_pos, int direction, int ticks)
         next_pos.x--;
         break;
     case ATTENDRE:
-        int status_at_current_pos = is_valid(gameMap, next_pos, ticks); // next_pos est current_pos ici
+    {
+        int status_at_current_pos = is_valid(gameMap, next_pos, ticks);
         if (status_at_current_pos == deadly)
         {
             return -1; // Mortel de rester à current_pos
         }
         else
         {
-            // Si ce n\'est pas mortel, il est considéré comme passable d\'attendre.
-            // Cela inclut pass, blocked, ou unknown de is_valid.
+            // Si ce n'est pas mortel, il est considéré comme passable d'attendre
             return 1;
         }
+    }
     default:
         return 0; // Direction invalide
     }
