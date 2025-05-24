@@ -25,6 +25,7 @@ CrossyRoadGame *CRGame;
 Mesh3D *gMeshLogo;
 sqlite3 *db;
 int isPlayerHuman = 1;
+int isCamFree = 0;
 
 Character** Characters;
 const char *gameName = "Juste Crossy Road";
@@ -65,6 +66,14 @@ float signOf(int i) {
     } else {
         return -1.0f;
     }
+}
+
+// Merci aux personnes qui ont trouvé cette formule avant moi. Merci à toutes les personnes sur cette planète qui font de l'animation et utilisent les Easing Functions
+float easeInOutBack(float x) {
+    const float c1 = 1.70158f;
+    const float c2 = c1 * 1.525f;
+
+    return x < 0.5 ? (powf(2.0f*x, 2.0f) * ((c2+1.0f) * 2.0f * x - c2)) / 2.0f : (powf(2.0f*x-2.0f, 2.0f) * ((c2+1.0f) * (x * 2.0f - 2.0f) + c2) + 2.0f) / 2.0f;
 }
 //
 
@@ -878,6 +887,7 @@ int main(void) {
 
     int camMovingDown = 0;
     float camAnim_t = 0.0f;
+    float f_camAnim = 0.0f;
 
     while (gApp->running) {
         if (gameState == MENU) {
@@ -914,15 +924,25 @@ int main(void) {
 
             if (camMovingDown) {
                 camAnim_t += (1.0f/60.0f);
-                glm_vec3_lerp(camEyeMenu, camEyePlateauJeu, camAnim_t, camEyeLerpRes);
-                glm_vec3_lerp(camViewDirMenu, camViewDirPlateauJeu, camAnim_t, camViewDirLerpRes);
+                f_camAnim = easeInOutBack(camAnim_t);
+                glm_vec3_lerp(camEyeMenu, camEyePlateauJeu, f_camAnim, camEyeLerpRes);
+                glm_vec3_lerp(camViewDirMenu, camViewDirPlateauJeu, f_camAnim, camViewDirLerpRes);
 
                 glm_vec3_copy(camEyeLerpRes, gApp->cam->cEye);
                 glm_vec3_copy(camViewDirLerpRes, gApp->cam->cViewDirection);
 
-                if (camAnim_t >= 1) {
+                /// Action des mobs & gestion des interactions ///
+                bool *alarmStatus = move_objects(CRGame->m, time);
+                time = get_time();
+                Update3DObj(CRGame, my_temp_mult, alarmStatus);
+
+                if (camAnim_t >= 1.0f) {
                     camMovingDown = 0;
                     gameState = PLAY;
+
+                    // Correction des potentiels décalages
+                    glm_vec3_copy(camEyePlateauJeu, gApp->cam->cEye);
+                    glm_vec3_copy(camViewDirPlateauJeu, gApp->cam->cViewDirection);
                 }
             }
         } else if (gameState == PLAY) {
