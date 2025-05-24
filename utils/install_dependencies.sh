@@ -2,12 +2,6 @@
 
 set -e
 
-# Vérification du dossier du projet
-if [ ! -f "Makefile" ]; then
-    echo "❌ Ce script doit être lancé depuis la racine du projet (où se trouve le Makefile)"
-    exit 1
-fi
-
 # Détection OS
 OS="$(uname -s)"
 echo "🔍 Détection de l'OS : $OS"
