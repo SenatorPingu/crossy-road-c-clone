@@ -83,21 +83,22 @@ INSERT OR IGNORE INTO objets (id, nom, class, score) VALUES
 (20, 'voie_ferree', 'terrain_train', 0),
 (21, 'voie_ferree_ext', '', 0),
 (22, 'voie_ferree_signal', '', 0),
+(23, 'voie_ferree_signal_on', '', 0),
 
-(23, 'troncL3', 'trunk', 0),
-(24, 'troncL2', 'trunk', 0),
-(25, 'troncL1', 'trunk', 100),
-(26, 'nenuphar', 'nenuphar', 0),
-(27, 'rocher', 'obstacle', 0),
-(28, 'souche_arbre', 'obstacle', 0),
-(29, 'arbreT0', 'obstacle', 0),
-(30, 'arbreT1', 'obstacle', 0),
-(31, 'arbreT2', 'obstacle', 0),
-(32, 'arbreT3', 'obstacle', 0),
+(24, 'troncL3', 'trunk', 0),
+(25, 'troncL2', 'trunk', 0),
+(26, 'troncL1', 'trunk', 100),
+(27, 'nenuphar', 'nenuphar', 0),
+(28, 'rocher', 'obstacle', 0),
+(29, 'souche_arbre', 'obstacle', 0),
+(30, 'arbreT0', 'obstacle', 0),
+(31, 'arbreT1', 'obstacle', 0),
+(32, 'arbreT2', 'obstacle', 0),
+(33, 'arbreT3', 'obstacle', 0),
 
-(33, 'piece', 'piece', 0),
-(34, 'aigle', 'enemy', 0);
-UPDATE sqlite_sequence SET seq = 34 WHERE name = 'objets';
+(34, 'piece', 'piece', 0),
+(35, 'aigle', 'enemy', 0);
+UPDATE sqlite_sequence SET seq = 35 WHERE name = 'objets';
 
 -- Ajout de la map par défaut
 INSERT OR IGNORE INTO maps (id, nom, fichier) VALUES
@@ -132,22 +133,23 @@ INSERT OR IGNORE INTO map_objets (map_id, objet_id, fichier) VALUES
 (0, 20, '3D_Assets/Terrain/MainTracksTile.ply'),
 (0, 21, '3D_Assets/Terrain/SideTracksTile.ply'),
 (0, 22, '3D_Assets/Terrain/MainTracksTile_Signal.ply'),
+(0, 23, '3D_Assets/Terrain/MainTracksTile_SignalOn.ply'),
 
-(0, 23, '3D_Assets/Terrain/LogL3.ply'),
-(0, 24, '3D_Assets/Terrain/LogL2.ply'),
-(0, 25, '3D_Assets/Terrain/LogL1.ply'),
-(0, 26, '3D_Assets/Terrain/Lilypad.ply'),
-(0, 27, '3D_Assets/Terrain/Boulder0.ply'),
+(0, 24, '3D_Assets/Terrain/LogL3.ply'),
+(0, 25, '3D_Assets/Terrain/LogL2.ply'),
+(0, 26, '3D_Assets/Terrain/LogL1.ply'),
+(0, 27, '3D_Assets/Terrain/Lilypad.ply'),
+(0, 28, '3D_Assets/Terrain/Boulder0.ply'),
 
-(0, 28, '3D_Assets/Terrain/Stump.ply'),
-(0, 29, '3D_Assets/Terrain/TreeT0.ply'),
-(0, 30, '3D_Assets/Terrain/TreeT1.ply'),
-(0, 31, '3D_Assets/Terrain/TreeT2.ply'),
-(0, 32, '3D_Assets/Terrain/TreeT3.ply'),
+(0, 29, '3D_Assets/Terrain/Stump.ply'),
+(0, 30, '3D_Assets/Terrain/TreeT0.ply'),
+(0, 31, '3D_Assets/Terrain/TreeT1.ply'),
+(0, 32, '3D_Assets/Terrain/TreeT2.ply'),
+(0, 33, '3D_Assets/Terrain/TreeT3.ply'),
 
-(0, 33, '3D_Assets/Objects/Coin.ply'),
-(0, 34, '3D_Assets/Enemies/Eagle.ply');
-UPDATE sqlite_sequence SET seq = 34 WHERE name = 'map_objets';
+(0, 34, '3D_Assets/Objects/Coin.ply'),
+(0, 35, '3D_Assets/Enemies/Eagle.ply');
+UPDATE sqlite_sequence SET seq = 35 WHERE name = 'map_objets';
 --ajout des skins
 INSERT OR IGNORE INTO skins (id, nom, prix, fichier) VALUES
 (0, 'default', 0, '3D_Assets/Characters/Chicken.ply');

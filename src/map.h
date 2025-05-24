@@ -43,6 +43,7 @@ typedef struct map {
     coord player;      ///< Coordonnées du joueur.
     int offset_chunk;  ///< Offset vertical utilisé pour le scroll.
     int score;         ///< Score actuel du joueur.
+    int argent;       ///< Nombre de pièces collectées par le joueur.
 } map;
 
 /**
@@ -112,15 +113,20 @@ void one_roll(map* m, int score);
  * @param[in,out] c              Chunk à mettre à jour.
  * @param[in]     surface        Surface du chunk.
  * @param[in]     previous_frame Temps écoulé depuis la dernière frame (en secondes).
+ * @param[in,out] player         Pointeur vers les coordonnées du joueurs, modifiées s'il est sur un tronc   
+ * @param[in]     y_chunk        Index du chunk dans la map.
+ * @return  Flag pour savoir si une alarme doit être déclenchée
  */
-void move_objects_chunk(chunk* c, int surface, float previous_frame);
+bool move_objects_chunk(chunk* c, int surface, float previous_frame, coord *player, int y_chunk);
 
 /**
  * @brief Déplace les objets de toute la map (véhicules, troncs…).
  * @param[in,out] m              Map à mettre à jour.
  * @param[in]     previous_frame Temps écoulé depuis la dernière frame.
+ * @return                       Tableau de bool qui donne les lignes sur 
+ * lesquels une alarme se déclenche à la prochaine frame
  */
-void move_objects(map* m, float previous_frame);
+bool* move_objects(map* m, float previous_frame);
 
 /**
  * @brief Libère la mémoire allouée à un chunk.

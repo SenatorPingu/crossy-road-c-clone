@@ -28,7 +28,7 @@ void test_one_roll() {
 
 void test_move_objects() {
     map* m = init_map();
-    move_objects(m, 0.0f);
+    free(move_objects(m, 0.0f));
     free_map(m);
 }
 

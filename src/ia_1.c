@@ -34,7 +34,7 @@ unsigned int hash(coord position, int ticks) {
     return ((x * 73856093) ^ (y * 19349663) ^ (ticks * 83492791)) & (HASH_SIZE - 1);
 }
 
-HashTable *create_hash_table() {
+HashTable *create_hash_table(void) {
     HashTable *table = malloc(sizeof(HashTable));
     if (!table) exit(EXIT_FAILURE);
     
@@ -166,11 +166,17 @@ int *reconstruct_path(Node *node, int *path_length) {
 
 // A* optimisé avec table de hach et min-heap
 int *find_path(map *gameMap, coord start, coord goal, int max_ticks, int *path_length) {
+    // Créer un tracker pour tous les nœuds alloués
+    NodeTracker *tracker = create_node_tracker(1000);
+    
     MinHeap *openHeap = create_min_heap(100);
     HashTable *closedTable = create_hash_table();
     HashTable *openTable = create_hash_table();
     
+    // Créer le nœud de départ et le suivre avec le tracker
     Node *startNode = create_node(start, 0, 0, heuristique(start, goal), -1, NULL);
+    track_node(tracker, startNode);
+    
     heap_push(openHeap, startNode);
     hash_add(openTable, startNode);
     
@@ -183,7 +189,7 @@ int *find_path(map *gameMap, coord start, coord goal, int max_ticks, int *path_l
         // Objectif atteint
         if (current->position.x == goal.x && current->position.y == goal.y) {
             int *path = reconstruct_path(current, path_length);
-            cleanup_memory(openHeap, closedTable, openTable);
+            cleanup_memory_with_tracker(openHeap, closedTable, openTable, tracker);
             return path;
         }
         
@@ -243,7 +249,9 @@ int *find_path(map *gameMap, coord start, coord goal, int max_ticks, int *path_l
                 }
                 
                 if (!update_existing) {
-                    Node *next_node = create_node(next_pos, next_ticks, next_g, heuristique(next_pos, goal), action, current);
+                    Node *next_node = create_node(next_pos, next_ticks, next_g, 
+                                                 heuristique(next_pos, goal), action, current);
+                    track_node(tracker, next_node);  // Ajouter cette ligne
                     heap_push(openHeap, next_node);
                     hash_add(openTable, next_node);
                 }
@@ -254,12 +262,12 @@ int *find_path(map *gameMap, coord start, coord goal, int max_ticks, int *path_l
     // Approximation si pas de chemin direct
     if (best_node != startNode) {
         int *path = reconstruct_path(best_node, path_length);
-        cleanup_memory(openHeap, closedTable, openTable);
+        cleanup_memory_with_tracker(openHeap, closedTable, openTable, tracker);
         return path;
     }
     
     *path_length = 0;
-    cleanup_memory(openHeap, closedTable, openTable);
+    cleanup_memory_with_tracker(openHeap, closedTable, openTable, tracker);
     return NULL;
 }
 
@@ -276,23 +284,51 @@ void print_path(int *path, int length) {
     printf("\n");
 }
 
-void cleanup_memory(MinHeap *heap, HashTable *closed, HashTable *open) {
-    // 1. D'abord libérer les structures mais pas les nœuds
+// Crée un tracker pour suivre tous les nœuds alloués
+NodeTracker* create_node_tracker(int initial_capacity) {
+    NodeTracker *tracker = malloc(sizeof(NodeTracker));
+    if (!tracker) exit(EXIT_FAILURE);
+    
+    tracker->nodes = malloc(initial_capacity * sizeof(Node*));
+    if (!tracker->nodes) {
+        free(tracker);
+        exit(EXIT_FAILURE);
+    }
+    
+    tracker->capacity = initial_capacity;
+    tracker->count = 0;
+    return tracker;
+}
+
+// Ajoute un nœud au tracker
+void track_node(NodeTracker *tracker, Node *node) {
+    if (tracker->count >= tracker->capacity) {
+        tracker->capacity *= 2;
+        tracker->nodes = realloc(tracker->nodes, tracker->capacity * sizeof(Node*));
+        if (!tracker->nodes) exit(EXIT_FAILURE);
+    }
+    
+    tracker->nodes[tracker->count++] = node;
+}
+
+// Nouvelle fonction de nettoyage qui utilise le tracker
+void cleanup_memory_with_tracker(MinHeap *heap, HashTable *closed, HashTable *open, NodeTracker *tracker) {
+    // 1. Libérer les structures de données (mais pas les nœuds)
     free(heap->nodes);
     free(heap);
     
     free(closed->buckets);
     free(closed);
     
-    // 2. Maintenant libérer tous les nœuds puis la structure open
-    for (int i = 0; i < HASH_SIZE; i++) {
-        Node *current = open->buckets[i];
-        while (current) {
-            Node *temp = current;
-            current = current->next;
-            free(temp);
-        }
-    }
     free(open->buckets);
     free(open);
+    
+    // 2. Libérer tous les nœuds en une seule fois via le tracker
+    for (int i = 0; i < tracker->count; i++) {
+        free(tracker->nodes[i]);
+    }
+    
+    // 3. Libérer le tracker lui-même
+    free(tracker->nodes);
+    free(tracker);
 }

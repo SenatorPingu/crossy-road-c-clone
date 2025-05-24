@@ -33,20 +33,26 @@ typedef struct {
     int size;
 } MinHeap;
 
+//track des noeuds
+typedef struct {
+    Node **nodes;
+    int capacity;
+    int count;
+} NodeTracker;
+
 // Prototypes de fonctions
 double heuristique(coord a, coord b);
 Node *create_node(coord position, int ticks, double g, double h, int direction, Node *parent);
-HashTable *create_hash_table();
+HashTable *create_hash_table(void);
 void hash_add(HashTable *table, Node *node);
 Node *hash_find(HashTable *table, coord position, int ticks);
-void free_hash_table(HashTable *table);
 MinHeap *create_min_heap(int capacity);
 void heap_push(MinHeap *heap, Node *node);
 Node *heap_pop(MinHeap *heap);
-void free_min_heap(MinHeap *heap);
 int *reconstruct_path(Node *node, int *path_length);
 int *find_path(map *gameMap, coord start, coord goal, int max_ticks, int *path_length);
 void print_path(int *path, int length);
-void cleanup_memory(MinHeap *heap, HashTable *closed, HashTable *open);
-
+NodeTracker* create_node_tracker(int initial_capacity);
+void track_node(NodeTracker *tracker, Node *node);
+void cleanup_memory_with_tracker(MinHeap *heap, HashTable *closed, HashTable *open, NodeTracker *tracker);
 #endif
