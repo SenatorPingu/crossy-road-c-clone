@@ -205,10 +205,10 @@ coord *directions_to_coords(map *gameMap, int *directions, int len)
         switch (directions[i])
         {
         case NORD:
-            coords[i].y--;
+            coords[i].y++;
             break;
         case SUD:
-            coords[i].y++;
+            coords[i].y--;
             break;
         case EST:
             coords[i].x++;
