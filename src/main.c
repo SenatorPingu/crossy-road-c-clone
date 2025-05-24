@@ -1,6 +1,7 @@
 #include <SDL.h>
 #include <SDL_image.h>
 #include <stdio.h>
+#include <stdbool.h>
 #include "gl.h"
 #include <cglm/cglm.h>
 #include <time.h>
@@ -741,25 +742,26 @@ int main(void) {
     float time = get_time();
     int move = ATTENDRE;
     int resMove = 0;
-    int rollLink = 0;
-
-    // Partie IA //
+    int rollLink = 0;    // Partie IA //
     int ticks_max = 300;
     int path_index = 0;
     int *path = NULL;
     int path_length = 0;
-    int iaWaitInit = 60;
-    int iaWait = iaWaitInit;
+    int current_ia_move = ATTENDRE; // Mouvement actuel de l'IA à réessayer
+    bool has_current_move = false;  // Indique si on a un mouvement en cours à réessayer
 
     while (gApp->running) {
         // Récupération des coups
-        move = ATTENDRE;
-
+        move = ATTENDRE;        
         if (isPlayerHuman) {
             move = playerInput();
         } else {
             // L'ia fera ses coups ici !
-            if (iaWait == 0) {
+            // Si on a déjà un mouvement en cours, on le réessaie
+            if (has_current_move) {
+                move = current_ia_move;
+            } else {
+                // Sinon, on récupère le prochain mouvement du chemin
                 if (path_index >= path_length) {
                     if (path != NULL) {
                         free(path);
@@ -774,13 +776,9 @@ int main(void) {
                 }
                 
                 move = path[path_index];
-                path_index++;
-
-                iaWait = iaWaitInit;
-            } else {
-                iaWait--;
+                current_ia_move = move;
+                has_current_move = true;
             }
-            printf("IA Wait: %d\n", iaWait);
         }
 
         resMove = play(CRGame->m, move, &rollLink);
@@ -798,13 +796,27 @@ int main(void) {
         if (rollLink) {
             OneRollUpdate(CRGame);
             rollLink = 0;
-        }
-
-        // Conséquences des coups
+        }        // Conséquences des coups
         if (resMove > 0) {
+            // Mouvement réussi
+            if (!isPlayerHuman && has_current_move) {
+                // Avancer au prochain mouvement dans le chemin seulement si le mouvement a réussi
+                path_index++;
+                has_current_move = false;
+            }
             // printf("Score: %d\n", CRGame->m->score);
         } else if (resMove == 0) {
+            // Mouvement impossible
+            if (!isPlayerHuman && has_current_move) {
+                // Si le mouvement est impossible, on avance quand même au suivant
+                path_index++;
+                has_current_move = false;
+            }
             printf("Mouvement impossible !\n");
+        } else if (resMove == 2) {
+            // Mouvement trop rapide, on garde le même mouvement pour le prochain frame
+            printf("Mouvement trop rapide, réessai...\n");
+            // has_current_move reste true pour réessayer le même mouvement
         } else if (resMove == -1) {
             // Game over !
             printf("Game Over !\n");
