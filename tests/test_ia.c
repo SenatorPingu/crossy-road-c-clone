@@ -22,7 +22,7 @@ int main()
     {
         // Déplacement automatique des objets à chaque tick
         float time = get_time();
-        move_objects(m, time-TICKS);
+        free(move_objects(m, time-TICKS));
 
         if (path_index >= path_length) {
             if (path != NULL) {
