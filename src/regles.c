@@ -39,7 +39,7 @@ int is_valid(map *gameMap, coord co, int ticks)
     else
     {
         int found_object = 0;
-        float offset = gameMap->chunks[(int)roundf(co.y)]->velocity * ticks; //TODO : vérifier si c'est bien le bon offset
+        float offset = gameMap->chunks[(int)roundf(co.y)]->velocity * ticks; // TODO : vérifier si c'est bien le bon offset
         if (gameMap->chunks[(int)roundf(co.y)]->objects && gameMap->chunks[(int)roundf(co.y)]->objects->size > 0)
         {
             for (int i = 0; i < gameMap->chunks[(int)roundf(co.y)]->objects->size; i++)
@@ -213,17 +213,19 @@ int score(map *gameMap, coord *co, int len)
 static float last_movement_time = -1.0f;
 
 int play(map *gameMap, int direction, int *rollLink)
-{   
-    if (direction != ATTENDRE) {
+{
+    if (direction != ATTENDRE)
+    {
         float current_time = get_time();
-        
-        if (last_movement_time >= 0.0f && (current_time - last_movement_time) < TICKS) {
+
+        if (last_movement_time >= 0.0f && (current_time - last_movement_time) < TICKS)
+        {
             return 0;
         }
-        
+
         last_movement_time = current_time;
     }
-    
+
     // Calculer la nouvelle position potentielle du joueur
     coord next = gameMap->player;
     switch (direction)
@@ -253,9 +255,18 @@ int play(map *gameMap, int direction, int *rollLink)
     if (direction == ATTENDRE)
     {
         if (is_valid(gameMap, next, 0) == deadly)
-            return -1; // Mort par collision
+        {
+            return -1;
+        }
+        else if (gameMap->surfaces[(int)roundf(gameMap->player.y)] == RIVER &&
+                 (gameMap->player.x < (WIDTH - WIDTH_EXPLOITABLE) / 2 || gameMap->player.x >= (WIDTH + WIDTH_EXPLOITABLE) / 2))
+        {
+            return -1;
+        }
         else
-            return 1; // Attente réussie
+        {
+            return 1;
+        } // Attente réussie
     }
 
     // Vérifier si la case est mortelle (obstacle, eau, etc.)
@@ -283,6 +294,14 @@ int play(map *gameMap, int direction, int *rollLink)
         // Déplacement normal
         gameMap->player = next;
     }
+
+    // Si la surface n'est pas RIVER, on arrondit les coordonnées du joueur
+    if (gameMap->surfaces[(int)roundf(gameMap->player.y)] != RIVER)
+    {
+        gameMap->player.x = (int)roundf(gameMap->player.x);
+        gameMap->player.y = (int)roundf(gameMap->player.y);
+    }
+
     // Gestion des powerups (nouvelle structure)
     int found_powerup = 0;
     int powerup_index = -1;
