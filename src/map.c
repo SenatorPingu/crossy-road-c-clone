@@ -327,8 +327,19 @@ int *init_surfaces()
 
     for (int i = 7; i < LENGTH; i++)
     {
-        // chaque ligne est une surface aléatoire parmi les 4 possibles, affinage possible
-        surfaces[i] = rand() % 4;
+        // chaque ligne est une surface aléatoire parmi les 4 possibles
+        //10% de chance d'avoir les rails, 30% de chances pour les autres surfaces
+        int r = rand()%10;
+        if(r<3){
+            surfaces[i] = LAWN;
+        }else if(r<6){
+            surfaces[i] = ROAD;
+        }else if(r<9){
+            surfaces[i] = RIVER;
+        }
+        else{
+            surfaces[i] = RAILS;
+        }
     }
     return surfaces;
 }
