@@ -302,9 +302,18 @@ int play(map *gameMap, int direction, int *rollLink)
     if (direction == ATTENDRE)
     {
         if (is_valid(gameMap, next, 0) == deadly)
-            return -1; // Mort par collision
+        {
+            return -1;
+        }
+        else if (gameMap->surfaces[(int)roundf(gameMap->player.y)] == RIVER &&
+                 (gameMap->player.x < (WIDTH - WIDTH_EXPLOITABLE) / 2 || gameMap->player.x >= (WIDTH + WIDTH_EXPLOITABLE) / 2))
+        {
+            return -1;
+        }
         else
-            return 1; // Attente réussie
+        {
+            return 1;
+        } // Attente réussie
     }
 
     // Vérifier si la case est mortelle (obstacle, eau, etc.)
@@ -332,6 +341,14 @@ int play(map *gameMap, int direction, int *rollLink)
         // Déplacement normal
         gameMap->player = next;
     }
+
+    // Si la surface n'est pas RIVER, on arrondit les coordonnées du joueur
+    if (gameMap->surfaces[(int)roundf(gameMap->player.y)] != RIVER)
+    {
+        gameMap->player.x = (int)roundf(gameMap->player.x);
+        gameMap->player.y = (int)roundf(gameMap->player.y);
+    }
+
     // Gestion des powerups (nouvelle structure)
     int found_powerup = 0;
     int powerup_index = -1;
