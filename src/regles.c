@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <stdbool.h>
+#include <math.h>
 #include "conventions.h"
 #include "map.h"
 #include "data_base.h"
@@ -39,7 +40,7 @@ int is_valid(map *gameMap, coord co, int ticks)
     else
     {
         int found_object = 0;
-        float offset = gameMap->chunks[(int)roundf(co.y)]->velocity * ticks; // TODO : vérifier si c'est bien le bon offset
+        float offset = gameMap->chunks[(int)roundf(co.y)]->velocity / TICKS * ticks;
         if (gameMap->chunks[(int)roundf(co.y)]->objects && gameMap->chunks[(int)roundf(co.y)]->objects->size > 0)
         {
             for (int i = 0; i < gameMap->chunks[(int)roundf(co.y)]->objects->size; i++)
