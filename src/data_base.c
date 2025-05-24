@@ -470,6 +470,9 @@ int len_movable(const int id){
     } else if (id == 7){
         return 5;
     } 
+    else if(id == 7){
+        return LEN_Train;
+    }
     else{
         return 1;
     }
