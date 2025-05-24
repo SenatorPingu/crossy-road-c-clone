@@ -142,6 +142,59 @@ Node *heap_pop(MinHeap *heap) {
     return min_node;
 }
 
+// Trouver l'indice d'un nœud dans le tas
+int heap_find_index(MinHeap *heap, coord position, int ticks) {
+    for (int i = 0; i < heap->size; i++) {
+        if (heap->nodes[i]->position.x == position.x && 
+            heap->nodes[i]->position.y == position.y && 
+            heap->nodes[i]->ticks == ticks) {
+            return i;
+        }
+    }
+    return -1;  // Non trouvé
+}
+
+// Remonter un nœud dans le tas après mise à jour
+void heap_sift_up(MinHeap *heap, int index) {
+    while (index > 0) {
+        int parent = (index - 1) / 2;
+        if (heap->nodes[index]->f >= heap->nodes[parent]->f) break;
+        
+        // Échanger le nœud avec son parent
+        Node *temp = heap->nodes[index];
+        heap->nodes[index] = heap->nodes[parent];
+        heap->nodes[parent] = temp;
+        index = parent;
+    }
+}
+
+// Faire descendre un nœud dans le tas
+void heap_sift_down(MinHeap *heap, int index) {
+    int smallest = index;
+    int left, right;
+    
+    while (1) {
+        left = 2 * index + 1;
+        right = 2 * index + 2;
+        
+        if (left < heap->size && heap->nodes[left]->f < heap->nodes[smallest]->f)
+            smallest = left;
+        
+        if (right < heap->size && heap->nodes[right]->f < heap->nodes[smallest]->f)
+            smallest = right;
+        
+        if (smallest == index)
+            break;
+            
+        // Échanger les nœuds
+        Node *temp = heap->nodes[index];
+        heap->nodes[index] = heap->nodes[smallest];
+        heap->nodes[smallest] = temp;
+        
+        index = smallest;
+    }
+}
+
 // Reconstruction du chemin
 int *reconstruct_path(Node *node, int *path_length) {
     int length = 0;
@@ -213,7 +266,7 @@ int *find_path(map *gameMap, coord start, coord goal, int max_ticks, int *path_l
         for (int action = -1; action < 4; action++) {
             int next_ticks = current->ticks + 1;
             
-            if (is_valid_move(gameMap, current->position, action, next_ticks) == 1) {
+            if (is_valid_move(gameMap, current->position, action, next_ticks) ==1) {
                 coord next_pos = current->position;
                 switch (action) {
                     case NORD: next_pos.y++; break;
@@ -237,10 +290,17 @@ int *find_path(map *gameMap, coord start, coord goal, int max_ticks, int *path_l
                 Node *open_node = hash_find(openTable, next_pos, next_ticks);
                 if (open_node) {
                     if (next_g < open_node->g) {
+                        // Sauvegarder l'ancienne valeur f pour comparaison
+                        double old_f = open_node->f;
+                        
+                        // Mettre à jour le nœud avec un meilleur coût
                         open_node->g = next_g;
                         open_node->f = next_g + open_node->h;
                         open_node->parent = current;
                         open_node->direction = action;
+                        
+                        // Utiliser la nouvelle fonction de mise à jour du tas
+                        heap_update(openHeap, next_pos, next_ticks, open_node->f);
                     }
                     update_existing = 1;
                 }
@@ -328,4 +388,24 @@ void cleanup_memory_with_tracker(MinHeap *heap, HashTable *closed, HashTable *op
     // 3. Libérer le tracker lui-même
     free(tracker->nodes);
     free(tracker);
+}
+
+// Fonction pour mettre à jour un nœud dans le tas
+void heap_update(MinHeap *heap, coord position, int ticks, double new_f) {
+    // Trouver l'indice du nœud
+    int index = heap_find_index(heap, position, ticks);
+    if (index == -1) return;
+    
+    // Mettre à jour la valeur f
+    double old_f = heap->nodes[index]->f;
+    heap->nodes[index]->f = new_f;
+    
+    // Réorganiser le tas en fonction de la nouvelle valeur
+    if (new_f < old_f) {
+        // La valeur a diminué, remonter le nœud
+        heap_sift_up(heap, index);
+    } else if (new_f > old_f) {
+        // La valeur a augmenté, descendre le nœud
+        heap_sift_down(heap, index);
+    }
 }

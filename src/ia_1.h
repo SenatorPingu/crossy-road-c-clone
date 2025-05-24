@@ -55,4 +55,8 @@ void print_path(int *path, int length);
 NodeTracker* create_node_tracker(int initial_capacity);
 void track_node(NodeTracker *tracker, Node *node);
 void cleanup_memory_with_tracker(MinHeap *heap, HashTable *closed, HashTable *open, NodeTracker *tracker);
+int heap_find_index(MinHeap *heap, coord position, int ticks);
+void heap_sift_up(MinHeap *heap, int index);
+void heap_update(MinHeap *heap, coord position, int ticks, double new_f);
+void heap_sift_down(MinHeap *heap, int index);
 #endif
