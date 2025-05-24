@@ -58,10 +58,11 @@ int is_valid(map *gameMap, coord co, int ticks)
                 int object_size = len_movable(object_type);
 
                 // Hitbox de l'objet : de la position (bord gauche) à position + taille
-                float start = object_position - object_size;
-                float end = object_position;
+                float start = object_position;
+                float end = object_position + object_size;
                 if (co.x >= start && co.x < end)
                 {
+                    printf("Collision avec l'objet de type %d à la position %f (taille %d)\n", object_type, object_position, object_size);
                     found_object = 1;
                     break;
                 }

@@ -416,7 +416,7 @@ bool move_objects_chunk(chunk *c, int surface, float previous_frame, coord *play
 {
     float current_time = get_time();
     float delta_time = current_time - previous_frame;
-    float delta_pos = delta_time * c->velocity / TICKS;
+    float delta_pos = delta_time * c->velocity / TICKS * 0.1;
     float new_pos;
 
     // déplacement des objets mobiles sur route et eau
