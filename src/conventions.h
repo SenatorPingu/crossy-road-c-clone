@@ -1,7 +1,11 @@
 #ifndef CONVENTIONS_H
 #define CONVENTIONS_H
 
-#define TRAIN_OFFSET 100
+//position de départ max du train
+#define TRAIN_OFFSET 300
+
+//position de détection pour l'alarme
+#define TRIGGER 100
 
 //la longueur de la map
 #define LENGTH 30
@@ -25,10 +29,10 @@
 #define FORBIDDEN_INDEX 13
 
 //vitesse maximale possible
-#define MAX_VELOCITY 50
+#define MAX_VELOCITY 15
 
 //nombre de pièces max par lignes 
-#define MAX_COIN_PER_CHUNK 5
+#define MAX_COIN_PER_CHUNK 1
 
 //une constante qui dit qu'on est en présence de pelouse
 #define LAWN 0
@@ -43,7 +47,7 @@
 #define RAILS 3
 
 // TICKS en seconde
-#define TICKS 1
+#define TICKS 0.3
 
 //position de départ du joueur : centré en bas de la map
 #define START ((coord){roundf(WIDTH / 2), 4})

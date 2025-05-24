@@ -88,13 +88,13 @@ void place_items(chunk *c, int surface, int score)
         c->objects->size = 1;
         break;
     case LAWN:
-        c->objects->size = rand() % (WIDTH - 1) + 1; // on s'assure qu'on a jamais 0 objet par ligne pour éviter les bugs
+        c->objects->size = rand() % (WIDTH-1) +1; // on s'assure qu'on a jamais 0 objet par ligne pour éviter les bugs
         break;
     case RIVER:
         c->objects->size = (c->velocity == 0) ? rand() % (WIDTH - 1) + 1 : rand() % (WIDTH / LEN_LOGL3 - 1) + 1;
         break;
     case ROAD:
-        c->objects->size = rand() % (WIDTH / LEN_TRUCK - 1) + 1;
+        c->objects->size = rand() % (WIDTH / LEN_TRUCK -1)+1;
         break;
     }
 
@@ -144,16 +144,11 @@ void place_items(chunk *c, int surface, int score)
             break;
         }
         
-        //on place le train plus loin que les autres objets 
+        //on place le train plus loin que les autres objets
         if(surface == RAILS){
-            int sign;
-            //à gauche
-            if(c->velocity > 0){
-                sign = 1;
-            }else{//ou à droite
-                sign = -1;
-            }
-            c->objects->positions[0] = sign*TRAIN_OFFSET;
+            float spawn_range = WIDTH + 2 * TRAIN_OFFSET;
+            float train_pos = ((float)rand() / RAND_MAX) * spawn_range - TRAIN_OFFSET;
+            c->objects->positions[0] = train_pos;
             c->objects->types[0] = id;
             placed++;
             tries++;
@@ -196,7 +191,7 @@ void place_items(chunk *c, int surface, int score)
 
     while (coins_placed < c->powerups->size && tries < 1000)
     {
-        int pos = (WIDTH_EXPLOITABLE - 1) + rand() % WIDTH_EXPLOITABLE; // entre 9 inclus et 18 exclu
+        int pos = rand() % WIDTH; // entre 9 inclus et 18 exclu
 
         bool can_place = true;
 
@@ -281,7 +276,7 @@ chunk *generate_chunk(int surface, int score)
     else if (surface == RIVER)
     {
         // vitesse max plus faible si c'est une rivière
-        velocity = sign * (rand() % 2 + 1);
+        velocity = sign * (rand() % 1 + 1);
     }
     else if (surface == LAWN)
     {
@@ -289,7 +284,7 @@ chunk *generate_chunk(int surface, int score)
     }
     else
     {
-        velocity = sign * (rand() % 5 + 1);
+        velocity = sign * (rand() % 2 + 1);
     }
     c->velocity = velocity;
 
@@ -409,10 +404,10 @@ int abs(int x)
 }
 
 //déplace les objets sur un chunk
-void move_objects_chunk(chunk *c, int surface, float previous_frame){
+bool move_objects_chunk(chunk *c, int surface, float previous_frame, coord *player){
     float current_time = get_time();
     float delta_time = current_time - previous_frame;
-    float delta_pos = delta_time * c->velocity * TICKS;
+    float delta_pos = delta_time * c->velocity / TICKS;
     float new_pos;
     
     //déplacement des objets mobiles sur route et eau
@@ -446,8 +441,9 @@ void move_objects_chunk(chunk *c, int surface, float previous_frame){
         c->objects->positions[0] = new_pos;
     }
 
-    //si on a une rivière alors on déplace aussi les pièces
+    //si on a une rivière alors on déplace aussi les pièces et le joueur
     if(surface == RIVER){
+        //d'abord les pièces
         for(int i=0; i<c->powerups->size; i++){
             new_pos = c->powerups->positions[i] + delta_pos;
 
@@ -460,16 +456,26 @@ void move_objects_chunk(chunk *c, int surface, float previous_frame){
 
             c->powerups->positions[i] = new_pos;
         }
+        //ensuite le joueur
+        player->x += delta_pos;
     }
+    //si le chunk est un voie ferrée et que le train est assez proche on déclenche l'alarme
+    if(surface == RAILS && abs(c->objects->positions[0])<TRIGGER){
+        return true;
+    }
+    //sinon non
+    return false;
 }
 
 
 //déplace les objets 
-void move_objects(map *m, float previous_frame){
+bool* move_objects(map *m, float previous_frame){
+    bool* trigtab = malloc(LENGTH*sizeof(bool));
     //on bouge les objets de chaque chunk
     for(int i=0; i<LENGTH; i++){
-        move_objects_chunk(m->chunks[i],m->surfaces[i],previous_frame);
+        trigtab[i] = move_objects_chunk(m->chunks[i],m->surfaces[i],previous_frame,&m->player);
     }
+    return trigtab;
 }
 
 // libère un chunk
