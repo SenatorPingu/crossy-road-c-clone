@@ -3,9 +3,6 @@
 // flag pour l'initialisation unique de l'aléatoire
 bool random_initialized = false;
 
-// fonction pour récupérer le temps à la nanoseconde près
-#include <time.h>
-
 // Renvoie le temps écoulé en secondes depuis un point arbitraire (boot ou autre).
 float get_time()
 {
