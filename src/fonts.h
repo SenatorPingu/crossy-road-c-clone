@@ -18,4 +18,6 @@ Character* create_char(GLuint TextureID, FT_Face *face);
 void free_char(Character *character);
 float GetTextRenderWidth(Character** Characters, const char *text, float scale);
 
+void free_Characters(Character **Characters);
+
 #endif

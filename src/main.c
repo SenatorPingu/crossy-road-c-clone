@@ -424,8 +424,27 @@ void OneRollUpdate(CrossyRoadGame *CRGame) {
     mesh_translate(CRGame->playerModel, translPlayer[0], translPlayer[1], translPlayer[2]);
 }
 
-void Update3DObj(CrossyRoadGame *CRGame, float scaleMult) {
+void Update3DObj(CrossyRoadGame *CRGame, float scaleMult, bool *alarmStatus) {
     int objId, pwupId, signOfVeloc;
+
+    for (int y = 0; y < LENGTH; y++) {
+        if (CRGame->m->surfaces[y] == RAILS) {
+            Mesh3D *trainSignal = CRGame->map3DTiles[y][(WIDTH/2 - 1)];
+            if (alarmStatus[y]) {
+                if (trainSignal->id != 23) {
+                    mesh_specification_deletion(trainSignal);
+                    loadObjDataIntoMesh(CRGame->allObjectsData, 23, trainSignal);
+                    MeshSpecification(trainSignal);
+                }
+            } else {
+                if (trainSignal->id != 22) {
+                    mesh_specification_deletion(trainSignal);
+                    loadObjDataIntoMesh(CRGame->allObjectsData, 22, trainSignal);
+                    MeshSpecification(trainSignal);
+                }
+            }
+        }
+    }
 
     //// Mise à jour des objets mouvants (Véhicules, troncs, ...) ////
     for (int y = 0; y < LENGTH; y++) {
@@ -485,6 +504,9 @@ void Update3DObj(CrossyRoadGame *CRGame, float scaleMult) {
     mesh_scale(CRGame->playerModel, scaleMult*chicken_scale_mult, scaleMult*chicken_scale_mult, scaleMult*chicken_scale_mult);
     mesh_translate(CRGame->playerModel, ((float) CRGame->m->player.x)*9.0f/chicken_scale_mult, 6.0f, ((float) CRGame->m->player.y)*-9.0f/chicken_scale_mult);
     mesh_rotate(CRGame->playerModel, glm_rad((SUD - CRGame->lastFacedDir)*90.f), &yAxis);
+
+    // On free les statuts d'alarme sinon bazar !
+    free(alarmStatus);
 }
 
 void MeshDraw(Mesh3D *mesh) {
@@ -678,7 +700,7 @@ void CR_Rendering(CrossyRoadGame *CRGame) {
 
 void CleanUp(void) {
     // Suppression de la liste des caractères (Rendu Texte)
-    free(Characters);
+    free_Characters(Characters);
 
     // Suppression de notre application
     destroy_Application(gApp);
@@ -900,9 +922,9 @@ int main(void) {
         }
  
         /// Action des mobs & gestion des interactions ///
-        move_objects(CRGame->m, time);
+        bool *alarmStatus = move_objects(CRGame->m, time);
         time = get_time();
-        Update3DObj(CRGame, my_temp_mult);
+        Update3DObj(CRGame, my_temp_mult, alarmStatus);
 
         glm_mat4_identity(gMesh1->mTransformMatrix);
 

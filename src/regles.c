@@ -62,7 +62,7 @@ int is_valid(map *gameMap, coord co, int ticks)
                 float end = object_position + object_size;
                 if (co.x >= start && co.x < end)
                 {
-                    printf("Collision avec l'objet de type %d à la position %f (taille %d)\n", object_type, object_position, object_size);
+                    // printf("Collision avec l'objet de type %d à la position %f (taille %d)\n", object_type, object_position, object_size);
                     found_object = 1;
                     break;
                 }
