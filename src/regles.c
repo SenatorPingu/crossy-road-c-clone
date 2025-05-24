@@ -137,7 +137,7 @@ int is_valid_move(map *gameMap, coord co, int direction, int ticks)
         co.x--;
         break;
     default:
-        return false;
+        break;
     }
     return is_valid(gameMap, co, ticks);
 }
