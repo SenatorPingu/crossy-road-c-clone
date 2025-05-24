@@ -876,8 +876,8 @@ int main(void) {
         mesh_translate(gMesh1, (START.x)*9.0f/3.0f, 90.0f/3.0f, (START.y)*-9.0f/3.0f);
         mesh_rotate(gMesh1, glm_rad(180.0f), &yAxis);
 
-        mesh_translate(gMesh1, 0.0f, 2.0*sinf(time), 0.0f);
-        rotAngleLogo += glm_rad(0.5f);
+        mesh_translate(gMesh1, 0.0f, 2.0*sinf(2.0f*time), 0.0f);
+        rotAngleLogo += glm_rad(0.75f);
         mesh_rotate(gMesh1, rotAngleLogo, &yAxis);
 
         // Animation joueur //
