@@ -702,7 +702,7 @@ void CR_Rendering(CrossyRoadGame *CRGame) {
         char scoreText[30]; // Attention au dépassement (ça n'arrive pas j'espère)
         char coinsText[30]; // Attention au dépassement (ça n'arrive pas j'espère)
         sprintf(scoreText, "Score : %d", CRGame->m->score);
-        sprintf(coinsText, "%d Coins", CRGame->coinsCollected);
+        sprintf(coinsText, "%d Coins", CRGame->m->argent);
         RenderText(gApp->textShader, scoreText, 15.0f, gApp->scrHeight-50.0f, 1.0f, &textWhiteColor);
         RenderText(gApp->textShader, coinsText, gApp->scrWidth-15.0f-GetTextRenderWidth(Characters, coinsText, 1.0f), gApp->scrHeight-50.0f, 1.0f, &textYellowColor);
         // C'est un peu dégueu mais on verra plus tard

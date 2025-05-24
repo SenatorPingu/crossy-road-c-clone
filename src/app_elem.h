@@ -102,7 +102,6 @@ typedef struct _CrossyRoadGame {
 
     // Propriétés Joueur
     int lastFacedDir;
-    int coinsCollected;
     // int game_over;
 } CrossyRoadGame;
 
