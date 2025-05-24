@@ -47,7 +47,7 @@
 #define RAILS 3
 
 // TICKS en seconde
-#define TICKS 0.3
+#define TICKS 0.1
 
 //position de départ du joueur : centré en bas de la map
 #define START ((coord){roundf(WIDTH / 2), 4})

@@ -58,10 +58,11 @@ int is_valid(map *gameMap, coord co, int ticks)
                 int object_size = len_movable(object_type);
 
                 // Hitbox de l'objet : de la position (bord gauche) à position + taille
-                float start = object_position - object_size;
-                float end = object_position;
+                float start = object_position;
+                float end = object_position + object_size;
                 if (co.x >= start && co.x < end)
                 {
+                    printf("Collision avec l'objet de type %d à la position %f (taille %d)\n", object_type, object_position, object_size);
                     found_object = 1;
                     break;
                 }
@@ -209,8 +210,20 @@ int score(map *gameMap, coord *co, int len)
     return score;
 }
 
+static float last_movement_time = -1.0f;
+
 int play(map *gameMap, int direction, int *rollLink)
-{
+{   
+    if (direction != ATTENDRE) {
+        float current_time = get_time();
+        
+        if (last_movement_time >= 0.0f && (current_time - last_movement_time) < TICKS) {
+            return 0;
+        }
+        
+        last_movement_time = current_time;
+    }
+    
     // Calculer la nouvelle position potentielle du joueur
     coord next = gameMap->player;
     switch (direction)
@@ -269,27 +282,27 @@ int play(map *gameMap, int direction, int *rollLink)
     {
         // Déplacement normal
         gameMap->player = next;
-        // Gestion des powerups (nouvelle structure)
-        int found_powerup = 0;
-        int powerup_index = -1;
-        data *powerups = gameMap->chunks[(int)next.y]->powerups;
-        if (powerups && powerups->size > 0)
+    }
+    // Gestion des powerups (nouvelle structure)
+    int found_powerup = 0;
+    int powerup_index = -1;
+    data *powerups = gameMap->chunks[(int)roundf(gameMap->player.y)]->powerups;
+    if (powerups && powerups->size > 0)
+    {
+        for (int i = 0; i < powerups->size; i++)
         {
-            for (int i = 0; i < powerups->size; i++)
+            if ((int)roundf(powerups->positions[i]) == (int)roundf(gameMap->player.x) && powerups->types[i] != 0)
             {
-                if ((int)(powerups->positions[i]) == (int)next.x && powerups->types[i] != 0)
-                {
-                    found_powerup = 1;
-                    powerup_index = i;
-                    break;
-                }
+                found_powerup = 1;
+                powerup_index = i;
+                break;
             }
         }
-        if (found_powerup)
-        {
-            gameMap->score += powerups->types[powerup_index];
-            powerups->types[powerup_index] = 0;
-        }
+    }
+    if (found_powerup)
+    {
+        gameMap->argent += 1;
+        powerups->types[powerup_index] = 0;
     }
 
     return 1; // Mouvement réussi

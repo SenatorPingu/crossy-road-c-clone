@@ -5,7 +5,7 @@
 #define FICHIER_SQL "db/schema.sql"
 #define DB_NAME "db/crossy_road.db"
 #define LEN_CAR 2
-#define LEN_TRUCK 3
+#define LEN_TRUCK 4
 #define LEN_LOGL1 1
 #define LEN_LOGL2 2
 #define LEN_LOGL3 3

@@ -484,7 +484,9 @@ int main() {
     char *filename1 = get_fichier_objet(db, 0, 0);
     char *filename2 = get_fichier_objet(db, 0, 5);
     printf("Filename: %s\n", filename1);
+    free(filename1);
     printf("Filename: %s\n", filename2);
+    free(filename2);
     fermer_connection(db);
     afficher_base_de_donnees(DB_NAME);
     return 0;
