@@ -31,10 +31,7 @@ float GetTextRenderWidth(Character** Characters, const char *text, float scale) 
 }
 
 void free_Characters(Character **Characters) {
-    int sizeOfChs = sizeof(Characters)/sizeof(Character);
-    printf("Bonsoir : %d\n", sizeOfChs);
-
-    for (int i = 0; i < sizeOfChs; i++) {
+    for (int i = 0; i < 128; i++) {
         free_char(Characters[i]);
     }
     

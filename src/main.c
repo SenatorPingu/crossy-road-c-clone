@@ -22,7 +22,7 @@ les fonctions SDL qui le sont aussi et les tutoriels suivis */
 // Variables globales
 App *gApp;
 CrossyRoadGame *CRGame;
-Mesh3D *gMesh1;
+Mesh3D *gMeshLogo;
 sqlite3 *db;
 int isPlayerHuman = 1;
 
@@ -38,6 +38,18 @@ float my_temp_mult = 0.1f;
 float chicken_scale_mult = 0.5f;
 vec3 yAxis = {0.0f, 1.0f, 0.0f};
 mat4 u_textProj;
+
+#define MENU 0
+#define PLAY 1
+int gameState = MENU;
+
+// Constantes caméra
+vec3 camEyePlateauJeu = {14.0f+5.0f, 10.0f, 5.0f};
+vec3 camViewDirPlateauJeu = {-0.5f, -0.9f, -1.0f};
+vec3 camEyeMenu = {12.0f, 40.0f, 50.0f};
+vec3 camViewDirMenu = {0.0f, 0.0f, -1.0f};
+vec3 camEyeLerpRes;
+vec3 camViewDirLerpRes;
 
 // Secondaire
 void openGL_info(void) {
@@ -73,7 +85,7 @@ void InitializeProgram(App* app) {
     SDL_GL_SetAttribute(SDL_GL_DEPTH_SIZE, 24); // Fixé à 24 bits - A voir plus tard
 
     // Initialisation des meshes - à supprimer
-    gMesh1 = create_mesh();
+    gMeshLogo = create_mesh();
 
     // Fenêtrage
     app->window = SDL_CreateWindow("Juste Crossy Road",
@@ -155,8 +167,10 @@ void InitializeProgram(App* app) {
     app->textShader = create_shader();
     
     // Initialisation de la caméra
-    vec3 camEye0 = {START.x+5.0f, 10.0f, 5.0f};
-    vec3 camViewDir0 = {-0.5f, -0.9f, -1.0f};
+    vec3 camEye0;
+    vec3 camViewDir0;
+    glm_vec3_copy(camEyeMenu, camEye0);
+    glm_vec3_copy(camViewDirMenu, camViewDir0);
     vec3 camUpVect0 = {0.0f, 1.0f, 0.0f};
 
     vec3 camEye1 = {910.f, 661.f, 34.65f};
@@ -174,7 +188,6 @@ void InitializeProgram(App* app) {
     db = ouvrir_connection(DB_NAME);
 
     // Initialisation jeu
-    printf("Début init\n");
     CRGame = create_CrossyRoadGame(db);
 }
 
@@ -299,7 +312,7 @@ void SetTileSpec(CrossyRoadGame *CRGame, int x, int y, int surface, int lawnColo
 void SetObjSpec(CrossyRoadGame *CRGame, int y, float my_temp_mult) {
     for (int i = 0; i < CRGame->m->chunks[y]->objects->size; i++) {
         int objType = CRGame->m->chunks[y]->objects->types[i];
-        printf("OBJ | Type: %d | i: %d, y: %d, x: %f\n", objType, i, y, CRGame->m->chunks[y]->objects->positions[i]);
+        // printf("OBJ | Type: %d | i: %d, y: %d, x: %f\n", objType, i, y, CRGame->m->chunks[y]->objects->positions[i]);
         if (objType >= 0) {
             loadObjDataIntoMesh(CRGame->allObjectsData, objType, CRGame->currentObjects[y][i]);
             MeshSpecification(CRGame->currentObjects[y][i]);
@@ -328,7 +341,7 @@ void SetObjSpec(CrossyRoadGame *CRGame, int y, float my_temp_mult) {
 void SetPowerupSpec(CrossyRoadGame *CRGame, int y, float my_temp_mult) {
     for (int i = 0; i < CRGame->m->chunks[y]->powerups->size; i++) {
         int pwupType = CRGame->m->chunks[y]->powerups->types[i];
-        printf("PWUP | Type: %d | i: %d, y: %d, x: %f\n", pwupType, i, y, CRGame->m->chunks[y]->powerups->positions[i]);
+        // printf("PWUP | Type: %d | i: %d, y: %d, x: %f\n", pwupType, i, y, CRGame->m->chunks[y]->powerups->positions[i]);
         if (pwupType >= 0) { // On en a qu'un seul finalement donc bon...
             loadObjDataIntoMesh(CRGame->allObjectsData, 34, CRGame->powerupsObj[y][i]);
             MeshSpecification(CRGame->powerupsObj[y][i]);
@@ -634,7 +647,7 @@ void CreateTextGraphicsPipeline(App *app) {
 
 void SetMeshesPipeline(CrossyRoadGame *CRGame) {
     set_mesh_pipeline(CRGame->playerModel, gApp->mainShader->ID);
-    set_mesh_pipeline(gMesh1, gApp->mainShader->ID);
+    set_mesh_pipeline(gMeshLogo, gApp->mainShader->ID);
     for (int y = 0; y < LENGTH; y++) {
         for (int x = 0; x < WIDTH; x++) {
             set_mesh_pipeline(CRGame->map3DTiles[y][x], gApp->mainShader->ID);
@@ -655,7 +668,7 @@ void CR_Rendering(CrossyRoadGame *CRGame) {
 
     //// Dessin du personnage (Le p'tit poulet)
     MeshDraw(CRGame->playerModel);
-    MeshDraw(gMesh1);
+    MeshDraw(gMeshLogo);
 
     //// Dessin des tuiles de la map, des objets et des powerups
     for (int y = 0; y < LENGTH; y++) {
@@ -679,20 +692,22 @@ void CR_Rendering(CrossyRoadGame *CRGame) {
 
     //// Affichage du texte ////
     // Options OpenGL pour ajout du texte
-    glDisable(GL_DEPTH_TEST);
-    glEnable(GL_BLEND);
-    glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+    if (gameState == PLAY) {
+        glDisable(GL_DEPTH_TEST);
+        glEnable(GL_BLEND);
+        glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
 
-    vec3 textYellowColor = {1.0f, 1.0f, 0.0f};
-    vec3 textWhiteColor = {1.0f, 1.0f, 1.0f};
-    char scoreText[30]; // Attention au dépassement (ça n'arrive pas j'espère)
-    char coinsText[30]; // Attention au dépassement (ça n'arrive pas j'espère)
-    sprintf(scoreText, "Score : %d", CRGame->m->score);
-    sprintf(coinsText, "%d Coins", CRGame->coinsCollected);
-    RenderText(gApp->textShader, scoreText, 15.0f, gApp->scrHeight-50.0f, 1.0f, &textWhiteColor);
-    RenderText(gApp->textShader, coinsText, gApp->scrWidth-15.0f-GetTextRenderWidth(Characters, coinsText, 1.0f), gApp->scrHeight-50.0f, 1.0f, &textYellowColor);
-    // C'est un peu dégueu mais on verra plus tard
-    // (gApp->scrWidth - GetTextRenderWidth(Characters, scoreText, 1.0f))/2.0f
+        vec3 textYellowColor = {1.0f, 1.0f, 0.0f};
+        vec3 textWhiteColor = {1.0f, 1.0f, 1.0f};
+        char scoreText[30]; // Attention au dépassement (ça n'arrive pas j'espère)
+        char coinsText[30]; // Attention au dépassement (ça n'arrive pas j'espère)
+        sprintf(scoreText, "Score : %d", CRGame->m->score);
+        sprintf(coinsText, "%d Coins", CRGame->coinsCollected);
+        RenderText(gApp->textShader, scoreText, 15.0f, gApp->scrHeight-50.0f, 1.0f, &textWhiteColor);
+        RenderText(gApp->textShader, coinsText, gApp->scrWidth-15.0f-GetTextRenderWidth(Characters, coinsText, 1.0f), gApp->scrHeight-50.0f, 1.0f, &textYellowColor);
+        // C'est un peu dégueu mais on verra plus tard
+        // (gApp->scrWidth - GetTextRenderWidth(Characters, scoreText, 1.0f))/2.0f
+    }
 
     // Mise à jour de l'écran
     SDL_GL_SwapWindow(gApp->window);
@@ -706,7 +721,7 @@ void CleanUp(void) {
     destroy_Application(gApp);
 
     // Supression des objects d'OpenGL
-    destroy_mesh(gMesh1);
+    destroy_mesh(gMeshLogo);
 
     // Suppression de la structure de jeu
     destroy_CrossyRoadGame(CRGame);
@@ -801,12 +816,12 @@ int main(void) {
     mesh_scale(CRGame->playerModel, my_temp_mult*chicken_scale_mult, my_temp_mult*chicken_scale_mult, my_temp_mult*chicken_scale_mult);
     mesh_translate(CRGame->playerModel, ((float) CRGame->m->player.x)*9.0f/chicken_scale_mult, 6.0f, ((float) CRGame->m->player.y)*-9.0f/chicken_scale_mult);
 
-    loadObjDataIntoMesh(CRGame->allExtraData, 0, gMesh1);
-    MeshSpecification(gMesh1);
-    mesh_scale(gMesh1, my_temp_mult, my_temp_mult, my_temp_mult);
-    mesh_translate(gMesh1, (START.x)*9.0f/3.0f, 90.0f/3.0f, (START.y)*-9.0f/3.0f);
-    mesh_scale(gMesh1, 1.0f/my_temp_mult, 1.0f/my_temp_mult, 1.0f/my_temp_mult);
-    mesh_rotate(gMesh1, glm_rad(180.0f), &yAxis);
+    loadObjDataIntoMesh(CRGame->allExtraData, 0, gMeshLogo);
+    MeshSpecification(gMeshLogo);
+    // mesh_scale(gMeshLogo, my_temp_mult, my_temp_mult, my_temp_mult);
+    // mesh_translate(gMeshLogo, (START.x)*9.0f/3.0f, 9.0f*30.0f/my_temp_mult, (START.y)*-9.0f/3.0f);
+    // mesh_scale(gMeshLogo, 1.0f/my_temp_mult, 1.0f/my_temp_mult, 1.0f/my_temp_mult);
+    // mesh_rotate(gMeshLogo, glm_rad(180.0f), &yAxis);
 
     /// TextSpecification ///
     TextSpecification(&VAOText, &VBOText);
@@ -861,87 +876,127 @@ int main(void) {
     // Partie animation logo //
     float rotAngleLogo = 0.0f;
 
-    while (gApp->running) {
-        // Récupération des coups
-        move = ATTENDRE;
+    int camMovingDown = 0;
+    float camAnim_t = 0.0f;
 
-        if (isPlayerHuman) {
-            move = playerInput();
-        } else {
-            // L'ia fera ses coups ici !
-            if (iaWait == 0) {
-                if (path_index >= path_length) {
-                    if (path != NULL) {
-                        free(path);
-                    }
-                    path_index = 0;
-                    path = find_path(CRGame->m, CRGame->m->player, GOAL, ticks_max, &path_length);
-                    
-                    if (path == NULL || path_length == 0) {
+    while (gApp->running) {
+        if (gameState == MENU) {
+            time = get_time();
+
+            glm_mat4_identity(gMeshLogo->mTransformMatrix);
+
+            mesh_scale(gMeshLogo, 1.0f, 1.0f, 1.0f);
+            mesh_translate(gMeshLogo, (START.x)*9.0f*my_temp_mult, 45.0f, 5.0f*-9.0f*my_temp_mult);
+            mesh_rotate(gMeshLogo, glm_rad(180.0f), &yAxis);
+
+            mesh_translate(gMeshLogo, 0.0f, 2.0*sinf(2.0f*time), 0.0f);
+            rotAngleLogo += glm_rad(0.75f);
+            mesh_rotate(gMeshLogo, rotAngleLogo, &yAxis);
+
+            SDL_Event event;
+            if (SDL_PollEvent(&event)) {
+                switch (event.type) {
+                case SDL_QUIT:
+                    gApp->running = 0;
+                    break;
+                case SDL_KEYDOWN:
+                    switch (event.key.keysym.sym) {
+                    case SDLK_SPACE:
+                        camMovingDown = 1;
                         break;
                     }
-                    //print_path(path, path_length);
+                    break;
+
+                default:
+                    break;
                 }
-                
-                move = path[path_index];
-                path_index++;
-
-                iaWait = iaWaitInit;
-            } else {
-                iaWait--;
             }
-            printf("IA Wait: %d\n", iaWait);
+
+            if (camMovingDown) {
+                camAnim_t += (1.0f/60.0f);
+                glm_vec3_lerp(camEyeMenu, camEyePlateauJeu, camAnim_t, camEyeLerpRes);
+                glm_vec3_lerp(camViewDirMenu, camViewDirPlateauJeu, camAnim_t, camViewDirLerpRes);
+
+                glm_vec3_copy(camEyeLerpRes, gApp->cam->cEye);
+                glm_vec3_copy(camViewDirLerpRes, gApp->cam->cViewDirection);
+
+                if (camAnim_t >= 1) {
+                    camMovingDown = 0;
+                    gameState = PLAY;
+                }
+            }
+        } else if (gameState == PLAY) {
+            // Récupération des coups
+            move = ATTENDRE;
+
+            if (isPlayerHuman) {
+                move = playerInput();
+            } else {
+                // L'ia fera ses coups ici !
+                if (iaWait == 0) {
+                    if (path_index >= path_length) {
+                        if (path != NULL) {
+                            free(path);
+                        }
+                        path_index = 0;
+                        path = find_path(CRGame->m, CRGame->m->player, GOAL, ticks_max, &path_length);
+                        
+                        if (path == NULL || path_length == 0) {
+                            break;
+                        }
+                        //print_path(path, path_length);
+                    }
+                    
+                    move = path[path_index];
+                    path_index++;
+
+                    iaWait = iaWaitInit;
+                } else {
+                    iaWait--;
+                }
+                printf("IA Wait: %d\n", iaWait);
+            }
+
+            resMove = play(CRGame->m, move, &rollLink);
+            if (move != ATTENDRE) {
+                CRGame->lastFacedDir = move;
+            }
+
+            /* ATTENTION /!\
+            play utilise le one_roll de la map. Si ça pose trop de problèmes pour la fluidité
+            du gameplay il fera tout réunir ici !
+            
+            /!\ Ne pas oublier cette problématique
+            */
+
+            if (rollLink) {
+                OneRollUpdate(CRGame);
+                rollLink = 0;
+            }
+
+            // Conséquences des coups
+            if (resMove > 0) {
+                // printf("Score: %d\n", CRGame->m->score);
+            } else if (resMove == 0) {
+                printf("Mouvement impossible !\n");
+            } else if (resMove == -1) {
+                // Game over !
+                printf("Game Over !\n");
+                gApp->running = 0;
+            }
+    
+            /// Action des mobs & gestion des interactions ///
+            bool *alarmStatus = move_objects(CRGame->m, time);
+            time = get_time();
+            Update3DObj(CRGame, my_temp_mult, alarmStatus);
+
+            // Animation joueur //
+            /* Pourquoi ici ? Car on applique le déplacement classique puis on ajoute la couche animation supplémentaire 
+            Si c'est fait avant ça va me déplacer le modèle n'importe comment à cause du fonctionnement des transformations */
+
+            /// Changement des états du jeu ///
+            // printf("x: %f, y: %f, z: %f\n", CRGame->playerModel->mTransformMatrix[3][0], CRGame->playerModel->mTransformMatrix[3][1], CRGame->playerModel->mTransformMatrix[3][2]);
         }
-
-        resMove = play(CRGame->m, move, &rollLink);
-        if (move != ATTENDRE) {
-            CRGame->lastFacedDir = move;
-        }
-
-        /* ATTENTION /!\
-        play utilise le one_roll de la map. Si ça pose trop de problèmes pour la fluidité
-        du gameplay il fera tout réunir ici !
-        
-        /!\ Ne pas oublier cette problématique
-        */
-
-        if (rollLink) {
-            OneRollUpdate(CRGame);
-            rollLink = 0;
-        }
-
-        // Conséquences des coups
-        if (resMove > 0) {
-            // printf("Score: %d\n", CRGame->m->score);
-        } else if (resMove == 0) {
-            printf("Mouvement impossible !\n");
-        } else if (resMove == -1) {
-            // Game over !
-            printf("Game Over !\n");
-            gApp->running = 0;
-        }
- 
-        /// Action des mobs & gestion des interactions ///
-        bool *alarmStatus = move_objects(CRGame->m, time);
-        time = get_time();
-        Update3DObj(CRGame, my_temp_mult, alarmStatus);
-
-        glm_mat4_identity(gMesh1->mTransformMatrix);
-
-        mesh_scale(gMesh1, my_temp_mult*3.0f, my_temp_mult*3.0f, my_temp_mult*3.0f);
-        mesh_translate(gMesh1, (START.x)*9.0f/3.0f, 90.0f/3.0f, (START.y)*-9.0f/3.0f);
-        mesh_rotate(gMesh1, glm_rad(180.0f), &yAxis);
-
-        mesh_translate(gMesh1, 0.0f, 2.0*sinf(2.0f*time), 0.0f);
-        rotAngleLogo += glm_rad(0.75f);
-        mesh_rotate(gMesh1, rotAngleLogo, &yAxis);
-
-        // Animation joueur //
-        /* Pourquoi ici ? Car on applique le déplacement classique puis on ajoute la couche animation supplémentaire 
-        Si c'est fait avant ça va me déplacer le modèle n'importe comment à cause du fonctionnement des transformations */
-
-        /// Changement des états du jeu ///
-        // printf("x: %f, y: %f, z: %f\n", CRGame->playerModel->mTransformMatrix[3][0], CRGame->playerModel->mTransformMatrix[3][1], CRGame->playerModel->mTransformMatrix[3][2]);
 
         /// Rendu graphique ///
         CR_Rendering(CRGame);
