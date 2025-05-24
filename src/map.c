@@ -357,6 +357,7 @@ map *init_map()
     m->surfaces = surfaces;
     m->offset_chunk = 0;
     m->score = 0;
+    m->argent = 0;
 
     return m;
 }

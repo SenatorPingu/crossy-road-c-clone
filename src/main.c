@@ -572,7 +572,8 @@ void CR_Rendering(CrossyRoadGame *CRGame) {
         }
 
         for (int i = 0; i < CRGame->m->chunks[y]->powerups->size; i++) {
-            if (CRGame->powerupsObj[y][i] != NULL) {
+            // Ne dessine la pièce que si elle n'a pas été ramassée (type != 0)
+            if (CRGame->powerupsObj[y][i] != NULL && CRGame->m->chunks[y]->powerups->types[i] != 0) {
                 MeshDraw(CRGame->powerupsObj[y][i]);
             }
         }

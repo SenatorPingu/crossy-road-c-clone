@@ -43,6 +43,7 @@ typedef struct map {
     coord player;      ///< Coordonnées du joueur.
     int offset_chunk;  ///< Offset vertical utilisé pour le scroll.
     int score;         ///< Score actuel du joueur.
+    int argent;       ///< Nombre de pièces collectées par le joueur.
 } map;
 
 /**
