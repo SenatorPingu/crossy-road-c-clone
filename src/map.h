@@ -114,9 +114,10 @@ void one_roll(map* m, int score);
  * @param[in]     surface        Surface du chunk.
  * @param[in]     previous_frame Temps écoulé depuis la dernière frame (en secondes).
  * @param[in,out] player         Pointeur vers les coordonnées du joueurs, modifiées s'il est sur un tronc   
+ * @param[in]     y_chunk        Index du chunk dans la map.
  * @return  Flag pour savoir si une alarme doit être déclenchée
  */
-bool move_objects_chunk(chunk* c, int surface, float previous_frame, coord *player);
+bool move_objects_chunk(chunk* c, int surface, float previous_frame, coord *player, int y_chunk);
 
 /**
  * @brief Déplace les objets de toute la map (véhicules, troncs…).
