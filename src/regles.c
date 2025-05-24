@@ -209,8 +209,20 @@ int score(map *gameMap, coord *co, int len)
     return score;
 }
 
+static float last_movement_time = -1.0f;
+
 int play(map *gameMap, int direction, int *rollLink)
-{
+{   
+    if (direction != ATTENDRE) {
+        float current_time = get_time();
+        
+        if (last_movement_time >= 0.0f && (current_time - last_movement_time) < TICKS) {
+            return 0;
+        }
+        
+        last_movement_time = current_time;
+    }
+    
     // Calculer la nouvelle position potentielle du joueur
     coord next = gameMap->player;
     switch (direction)
