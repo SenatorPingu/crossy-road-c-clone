@@ -333,7 +333,7 @@ void destroy_CrossyRoadGame(CrossyRoadGame *CRGame) {
 void loadRessourcesForGame(sqlite3 *db, CrossyRoadGame *CRGame) {
     int TotNbCharacters = count_skins(db);
     int TotNbObj = count_objets(db);
-    int TotNbExtras = 1;
+    int TotNbExtras = 2;
 
     // Personnages
     CRGame->objCaracterCount = TotNbCharacters;
@@ -355,4 +355,5 @@ void loadRessourcesForGame(sqlite3 *db, CrossyRoadGame *CRGame) {
     CRGame->allExtraData = (ObjectData**) malloc(TotNbExtras * sizeof(ObjectData*));
     CRGame->objExtraCount = TotNbExtras;
     CRGame->allExtraData[0] = loadObjectDataFromFile(0, "3D_Assets/Extras/CrossyRoadLogo.ply");
+    CRGame->allExtraData[1] = loadObjectDataFromFile(1, "3D_Assets/Extras/PlayBouton.ply");
 }

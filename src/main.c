@@ -22,7 +22,7 @@ les fonctions SDL qui le sont aussi et les tutoriels suivis */
 // Variables globales
 App *gApp;
 CrossyRoadGame *CRGame;
-Mesh3D *gMeshLogo;
+Mesh3D *gMeshLogo, *gMeshPlay;
 sqlite3 *db;
 int isPlayerHuman = 1;
 int isCamFree = 0;
@@ -95,6 +95,7 @@ void InitializeProgram(App* app) {
 
     // Initialisation des meshes - à supprimer
     gMeshLogo = create_mesh();
+    gMeshPlay = create_mesh();
 
     // Fenêtrage
     app->window = SDL_CreateWindow("Juste Crossy Road",
@@ -449,6 +450,7 @@ void OneRollUpdate(CrossyRoadGame *CRGame) {
 void Update3DObj(CrossyRoadGame *CRGame, float scaleMult, bool *alarmStatus) {
     int objId, pwupId, signOfVeloc;
 
+    //// Mise à jour du signal d'alarme qui annonce le train
     for (int y = 0; y < LENGTH; y++) {
         if (CRGame->m->surfaces[y] == RAILS) {
             Mesh3D *trainSignal = CRGame->map3DTiles[y][(WIDTH/2 - 1)];
@@ -657,6 +659,7 @@ void CreateTextGraphicsPipeline(App *app) {
 void SetMeshesPipeline(CrossyRoadGame *CRGame) {
     set_mesh_pipeline(CRGame->playerModel, gApp->mainShader->ID);
     set_mesh_pipeline(gMeshLogo, gApp->mainShader->ID);
+    set_mesh_pipeline(gMeshPlay, gApp->mainShader->ID);
     for (int y = 0; y < LENGTH; y++) {
         for (int x = 0; x < WIDTH; x++) {
             set_mesh_pipeline(CRGame->map3DTiles[y][x], gApp->mainShader->ID);
@@ -678,6 +681,7 @@ void CR_Rendering(CrossyRoadGame *CRGame) {
     //// Dessin du personnage (Le p'tit poulet)
     MeshDraw(CRGame->playerModel);
     MeshDraw(gMeshLogo);
+    MeshDraw(gMeshPlay);
 
     //// Dessin des tuiles de la map, des objets et des powerups
     for (int y = 0; y < LENGTH; y++) {
@@ -731,6 +735,7 @@ void CleanUp(void) {
 
     // Supression des objects d'OpenGL
     destroy_mesh(gMeshLogo);
+    destroy_mesh(gMeshPlay);
 
     // Suppression de la structure de jeu
     destroy_CrossyRoadGame(CRGame);
@@ -805,13 +810,6 @@ int playerInput(void) {
     return ATTENDRE;
 }
 
-// Player input //
-void playerMove(CrossyRoadGame *CRGame, int dir) {
-    mesh_rotate(CRGame->playerModel, glm_rad((CRGame->lastFacedDir - dir)*90.f), &yAxis);
-    mesh_translate(CRGame->playerModel, 0.0f, 0.0f, 9.0f*2.f);
-    CRGame->lastFacedDir = dir;
-}
-
 //// Main ////
 int main(void) {
     /// Démarrage de l'application ///
@@ -827,10 +825,8 @@ int main(void) {
 
     loadObjDataIntoMesh(CRGame->allExtraData, 0, gMeshLogo);
     MeshSpecification(gMeshLogo);
-    // mesh_scale(gMeshLogo, my_temp_mult, my_temp_mult, my_temp_mult);
-    // mesh_translate(gMeshLogo, (START.x)*9.0f/3.0f, 9.0f*30.0f/my_temp_mult, (START.y)*-9.0f/3.0f);
-    // mesh_scale(gMeshLogo, 1.0f/my_temp_mult, 1.0f/my_temp_mult, 1.0f/my_temp_mult);
-    // mesh_rotate(gMeshLogo, glm_rad(180.0f), &yAxis);
+    loadObjDataIntoMesh(CRGame->allExtraData, 1, gMeshPlay);
+    MeshSpecification(gMeshPlay);
 
     /// TextSpecification ///
     TextSpecification(&VAOText, &VBOText);
@@ -895,13 +891,20 @@ int main(void) {
 
             glm_mat4_identity(gMeshLogo->mTransformMatrix);
 
-            mesh_scale(gMeshLogo, 1.0f, 1.0f, 1.0f);
             mesh_translate(gMeshLogo, (START.x)*9.0f*my_temp_mult, 45.0f, 5.0f*-9.0f*my_temp_mult);
             mesh_rotate(gMeshLogo, glm_rad(180.0f), &yAxis);
 
             mesh_translate(gMeshLogo, 0.0f, 2.0*sinf(2.0f*time), 0.0f);
             rotAngleLogo += glm_rad(0.75f);
             mesh_rotate(gMeshLogo, rotAngleLogo, &yAxis);
+
+            glm_mat4_identity(gMeshPlay->mTransformMatrix);
+
+            mesh_translate(gMeshPlay, (START.x)*9.0f*my_temp_mult, 30.0f, 5.0f*-9.0f*my_temp_mult);
+
+            mesh_translate(gMeshPlay, 0.0f, 0.25f*sinf(3.0f*time), 0.0f);
+            mesh_rotate(gMeshPlay, sinf(time)*glm_rad(25.0f), &yAxis);
+            mesh_scale(gMeshPlay, 0.5f, 0.5f, 0.5f);
 
             SDL_Event event;
             if (SDL_PollEvent(&event)) {
@@ -914,6 +917,9 @@ int main(void) {
                     case SDLK_SPACE:
                         camMovingDown = 1;
                         break;
+                    case SDLK_x:
+                        gApp->running = 0;
+                        break;
                     }
                     break;
 
@@ -923,7 +929,7 @@ int main(void) {
             }
 
             if (camMovingDown) {
-                camAnim_t += (1.0f/60.0f);
+                camAnim_t += (1.0f/120.0f);
                 f_camAnim = easeInOutBack(camAnim_t);
                 glm_vec3_lerp(camEyeMenu, camEyePlateauJeu, f_camAnim, camEyeLerpRes);
                 glm_vec3_lerp(camViewDirMenu, camViewDirPlateauJeu, f_camAnim, camViewDirLerpRes);
@@ -933,7 +939,6 @@ int main(void) {
 
                 /// Action des mobs & gestion des interactions ///
                 bool *alarmStatus = move_objects(CRGame->m, time);
-                time = get_time();
                 Update3DObj(CRGame, my_temp_mult, alarmStatus);
 
                 if (camAnim_t >= 1.0f) {
