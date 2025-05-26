@@ -8,6 +8,7 @@
 #include "map.h"
 #include "conventions.h"
 #include "data_base.h"
+#include "shader.h"
 
 typedef struct _App {
     // Taille de la fenêtre d'app
@@ -22,7 +23,8 @@ typedef struct _App {
     int running;
 
     // Shader
-    GLuint graphicsPipelineShaderProgram;
+    Shader *mainShader;
+    Shader *textShader;
 
     // Caméra
     camera *cam;
@@ -89,6 +91,9 @@ typedef struct _CrossyRoadGame {
 
     ObjectData **allCharacterData;
     int objCaracterCount;
+
+    ObjectData **allExtraData;
+    int objExtraCount;
 
     map *m;
     Mesh3D ***map3DTiles;

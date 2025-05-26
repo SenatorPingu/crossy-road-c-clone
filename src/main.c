@@ -12,6 +12,7 @@
 #include "camera.h"
 #include "regles.h"
 #include "ia_1.h"
+#include "fonts.h"
 
 /* Note pour le groupe :
 Mis à part les commentaires qui sont en français,
@@ -22,9 +23,15 @@ les fonctions SDL qui le sont aussi et les tutoriels suivis */
 // Variables globales
 App *gApp;
 CrossyRoadGame *CRGame;
-Mesh3D *gMesh1;
+Mesh3D *gMeshLogo, *gMeshPlay;
 sqlite3 *db;
 int isPlayerHuman = 1;
+int isCamFree = 0;
+
+Character** Characters;
+const char *gameName = "Juste Crossy Road";
+
+GLuint VAOText, VBOText;
 
 //const int WIDTH = 1280;  // 1280 - 640 -
 //const int HEIGHT = 720; //  720 - 480 -
@@ -32,6 +39,19 @@ int isPlayerHuman = 1;
 float my_temp_mult = 0.1f;
 float chicken_scale_mult = 0.5f;
 vec3 yAxis = {0.0f, 1.0f, 0.0f};
+mat4 u_textProj;
+
+#define MENU 0
+#define PLAY 1
+int gameState = MENU;
+
+// Constantes caméra
+vec3 camEyePlateauJeu = {15.0f, 5.0f, 0.0f};
+vec3 camViewDirPlateauJeu = {-0.5f, -0.9f, -1.0f};
+vec3 camEyeMenu = {12.0f, 40.0f, 50.0f};
+vec3 camViewDirMenu = {0.0f, 0.0f, -1.0f};
+vec3 camEyeLerpRes;
+vec3 camViewDirLerpRes;
 
 // Secondaire
 void openGL_info(void) {
@@ -47,6 +67,14 @@ float signOf(int i) {
     } else {
         return -1.0f;
     }
+}
+
+// Merci aux personnes qui ont trouvé cette formule avant moi. Merci à toutes les personnes sur cette planète qui font de l'animation et utilisent les Easing Functions
+float easeInOutBack(float x) {
+    const float c1 = 1.70158f;
+    const float c2 = c1 * 1.525f;
+
+    return x < 0.5 ? (powf(2.0f*x, 2.0f) * ((c2+1.0f) * 2.0f * x - c2)) / 2.0f : (powf(2.0f*x-2.0f, 2.0f) * ((c2+1.0f) * (x * 2.0f - 2.0f) + c2) + 2.0f) / 2.0f;
 }
 //
 
@@ -67,10 +95,11 @@ void InitializeProgram(App* app) {
     SDL_GL_SetAttribute(SDL_GL_DEPTH_SIZE, 24); // Fixé à 24 bits - A voir plus tard
 
     // Initialisation des meshes - à supprimer
-    gMesh1 = create_mesh();
+    gMeshLogo = create_mesh();
+    gMeshPlay = create_mesh();
 
     // Fenêtrage
-    app->window = SDL_CreateWindow("Crossy Road 2027",
+    app->window = SDL_CreateWindow("Juste Crossy Road",
                                     SDL_WINDOWPOS_UNDEFINED, SDL_WINDOWPOS_UNDEFINED,
                                     app->scrWidth, app->scrHeight,
                                     SDL_WINDOW_OPENGL);
@@ -93,9 +122,66 @@ void InitializeProgram(App* app) {
 
     openGL_info(); // Temporaire
 
+    // Initialisation des fonts
+    FT_Library ft;
+    if (FT_Init_FreeType(&ft)) {
+        printf("ERROR::FREETYPE: Could not init FreeType Library\n");
+    }
+
+    FT_Face face;
+    if (FT_New_Face(ft, "fonts/Energy.ttf", 0, &face)) {
+        printf("ERROR::FREETYPE: Failed to load font\n");
+    }
+
+    FT_Set_Pixel_Sizes(face, 0, 52);
+
+    if (FT_Load_Char(face, 'X', FT_LOAD_RENDER)) {
+        printf("ERROR::FREETYPE: Failed to load Glyph\n");
+    }
+
+    // Création d'une liste
+    int nbOfGlyphs = 128;
+    Characters = (Character**) malloc(nbOfGlyphs * sizeof(Character*));
+
+    glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
+    for (unsigned char c = 0; c < nbOfGlyphs; c++) {
+        // Chargement char glyph
+        if (FT_Load_Char(face, c, FT_LOAD_RENDER)) {
+            printf("ERROR::FREETYPE: Failed to load Glyph\n");
+            continue;
+        }
+
+        // Génération de la texture
+        GLuint texture;
+        glGenTextures(1, &texture);
+        glBindTexture(GL_TEXTURE_2D, texture);
+        glTexImage2D(GL_TEXTURE_2D, 0, GL_RED,
+                    face->glyph->bitmap.width, face->glyph->bitmap.rows,
+                    0, GL_RED, GL_UNSIGNED_BYTE, face->glyph->bitmap.buffer);
+        
+        // Initialisation des options de texture
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+
+        Character* new_char = create_char(texture, &face); // A compléter dans le .h
+        Characters[c] = new_char;
+    }
+
+    // On a fini, on nettoie
+    FT_Done_Face(face);
+    FT_Done_FreeType(ft);
+
+    // Initialisation des shaders
+    app->mainShader = create_shader();
+    app->textShader = create_shader();
+    
     // Initialisation de la caméra
-    vec3 camEye0 = {START.x+5.0f, 10.0f, 5.0f};
-    vec3 camViewDir0 = {-0.5f, -0.9f, -1.0f};
+    vec3 camEye0;
+    vec3 camViewDir0;
+    glm_vec3_copy(camEyeMenu, camEye0);
+    glm_vec3_copy(camViewDirMenu, camViewDir0);
     vec3 camUpVect0 = {0.0f, 1.0f, 0.0f};
 
     vec3 camEye1 = {910.f, 661.f, 34.65f};
@@ -105,6 +191,9 @@ void InitializeProgram(App* app) {
     app->cam = create_camera(&camEye0, &camViewDir0, &camUpVect0, DEF_CAM_SPEED, DEF_FOV, DEF_NEAR_VISION_LIMIT, DEF_FAR_VISION_LIMIT);
     //app->cam = create_camera(&camEye1, &camViewDir1, &camUpVect1, DEF_CAM_SPEED, DEF_FOV, -DEF_FAR_VISION_LIMIT, DEF_FAR_VISION_LIMIT);
     setProjectionMatrix(app->cam, app->aspectRatio);
+
+    // Matrice de projection pour le rendu de texte
+    glm_ortho(0.0f, app->scrWidth, 0.0f, app->scrHeight, -1.0f, 1.0f, u_textProj);
 
     // Initialisation de la db
     db = ouvrir_connection(DB_NAME);
@@ -158,6 +247,25 @@ void MeshSpecification(Mesh3D *mesh) {
     glBindVertexArray(0);
     glDisableVertexAttribArray(0);
     glDisableVertexAttribArray(1);
+}
+
+void TextSpecification(GLuint *VAO, GLuint *VBO) {
+    // GPU
+    glGenVertexArrays(1, VAO);
+    glBindVertexArray(*VAO);
+
+    // Génération des Vertex Buffer Object (VBOs)
+    glGenBuffers(1, VBO);
+    glBindBuffer(GL_ARRAY_BUFFER, *VBO);
+    glBufferData(GL_ARRAY_BUFFER, (6*4 * sizeof(float)), NULL, GL_DYNAMIC_DRAW);
+
+    // Propriété - Position
+    glEnableVertexAttribArray(0);
+    glVertexAttribPointer(0, 4, GL_FLOAT, GL_FALSE, 4*sizeof(float), 0);
+    glBindBuffer(GL_ARRAY_BUFFER, 0);
+
+    // Fin - Unbind & Disable
+    glBindVertexArray(0);
 }
 
 void SetTileSpec(CrossyRoadGame *CRGame, int x, int y, int surface, int lawnColor, float scaleMult) {
@@ -317,7 +425,7 @@ void OneRollUpdate(CrossyRoadGame *CRGame) {
     for (int x = 0; x < WIDTH; x++) {
         CRGame->map3DTiles[LENGTH-1][x] = create_mesh();
         SetTileSpec(CRGame, x, LENGTH-1, newSurface, lawnColor, my_temp_mult);
-        set_mesh_pipeline(CRGame->map3DTiles[LENGTH-1][x], gApp->graphicsPipelineShaderProgram);
+        set_mesh_pipeline(CRGame->map3DTiles[LENGTH-1][x], gApp->mainShader->ID);
 
         CRGame->currentObjects[LENGTH-1][x] = create_mesh();
         
@@ -326,12 +434,12 @@ void OneRollUpdate(CrossyRoadGame *CRGame) {
 
     SetObjSpec(CRGame, LENGTH-1, my_temp_mult);
     for (int i = 0; i < CRGame->m->chunks[LENGTH-1]->objects->size; i++) {
-        set_mesh_pipeline(CRGame->currentObjects[LENGTH-1][i], gApp->graphicsPipelineShaderProgram);
+        set_mesh_pipeline(CRGame->currentObjects[LENGTH-1][i], gApp->mainShader->ID);
     }
 
     SetPowerupSpec(CRGame, LENGTH-1, my_temp_mult);
     for (int i = 0; i < CRGame->m->chunks[LENGTH-1]->powerups->size; i++) {
-        set_mesh_pipeline(CRGame->powerupsObj[LENGTH-1][i], gApp->graphicsPipelineShaderProgram);
+        set_mesh_pipeline(CRGame->powerupsObj[LENGTH-1][i], gApp->mainShader->ID);
     }
 
     // Finissons avec le déplacement du joueur avec la map
@@ -340,8 +448,28 @@ void OneRollUpdate(CrossyRoadGame *CRGame) {
     mesh_translate(CRGame->playerModel, translPlayer[0], translPlayer[1], translPlayer[2]);
 }
 
-void Update3DObj(CrossyRoadGame *CRGame, float scaleMult) {
+void Update3DObj(CrossyRoadGame *CRGame, float scaleMult, bool *alarmStatus) {
     int objId, pwupId, signOfVeloc;
+
+    //// Mise à jour du signal d'alarme qui annonce le train
+    for (int y = 0; y < LENGTH; y++) {
+        if (CRGame->m->surfaces[y] == RAILS) {
+            Mesh3D *trainSignal = CRGame->map3DTiles[y][(WIDTH/2 - 1)];
+            if (alarmStatus[y]) {
+                if (trainSignal->id != 23) {
+                    mesh_specification_deletion(trainSignal);
+                    loadObjDataIntoMesh(CRGame->allObjectsData, 23, trainSignal);
+                    MeshSpecification(trainSignal);
+                }
+            } else {
+                if (trainSignal->id != 22) {
+                    mesh_specification_deletion(trainSignal);
+                    loadObjDataIntoMesh(CRGame->allObjectsData, 22, trainSignal);
+                    MeshSpecification(trainSignal);
+                }
+            }
+        }
+    }
 
     //// Mise à jour des objets mouvants (Véhicules, troncs, ...) ////
     for (int y = 0; y < LENGTH; y++) {
@@ -400,16 +528,10 @@ void Update3DObj(CrossyRoadGame *CRGame, float scaleMult) {
     // Replaçons !
     mesh_scale(CRGame->playerModel, scaleMult*chicken_scale_mult, scaleMult*chicken_scale_mult, scaleMult*chicken_scale_mult);
     mesh_translate(CRGame->playerModel, ((float) CRGame->m->player.x)*9.0f/chicken_scale_mult, 6.0f, ((float) CRGame->m->player.y)*-9.0f/chicken_scale_mult);
-    mesh_rotate(CRGame->playerModel, glm_rad((SUD - CRGame->lastFacedDir)*90.f), &yAxis);    
-}
+    mesh_rotate(CRGame->playerModel, glm_rad((SUD - CRGame->lastFacedDir)*90.f), &yAxis);
 
-GLint FindUniformLocation(GLuint pipeline, const GLchar *name) {
-    GLint location = glGetUniformLocation(pipeline, name);
-    if (location < 0) {
-        SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "Error while trying to get a location for the uniform %s : %s", name, SDL_GetError());
-    }
-
-    return location;
+    // On free les statuts d'alarme sinon bazar !
+    free(alarmStatus);
 }
 
 void MeshDraw(Mesh3D *mesh) {
@@ -426,7 +548,7 @@ void MeshDraw(Mesh3D *mesh) {
     glUseProgram(mesh->meshPipeline);
 
     // Donne une "location" pour la matrice du modèle
-    GLint modelMatrixLocation = FindUniformLocation(gApp->graphicsPipelineShaderProgram, "u_ModelMatrix");
+    GLint modelMatrixLocation = FindUniformLocation(gApp->mainShader, "u_ModelMatrix");
     glUniformMatrix4fv(modelMatrixLocation, 1, GL_FALSE, &mesh->mTransformMatrix[0][0]);
 
     // Mise en place de la caméra
@@ -434,7 +556,7 @@ void MeshDraw(Mesh3D *mesh) {
     getViewMatrix(gApp->cam, &mView);
 
     // Donne une "location" pour la matrice de vue caméra
-    GLint viewMatrixLocation = FindUniformLocation(gApp->graphicsPipelineShaderProgram, "u_ViewMatrix");
+    GLint viewMatrixLocation = FindUniformLocation(gApp->mainShader, "u_ViewMatrix");
     glUniformMatrix4fv(viewMatrixLocation, 1, GL_FALSE, &mView[0][0]);
 
     // ProjectionMatrix - Ici, on a une Perspective
@@ -442,7 +564,7 @@ void MeshDraw(Mesh3D *mesh) {
     getProjectionMatrix(gApp->cam, &mPerspective);
 
     // Donne une "location" pour la matrice de projection
-    GLint projectionMatrixLocation = FindUniformLocation(gApp->graphicsPipelineShaderProgram, "u_Projection");
+    GLint projectionMatrixLocation = FindUniformLocation(gApp->mainShader, "u_Projection");
     glUniformMatrix4fv(projectionMatrixLocation, 1, GL_FALSE, &mPerspective[0][0]);
     
     /// On sépare du code précédent ///
@@ -455,99 +577,95 @@ void MeshDraw(Mesh3D *mesh) {
     glUseProgram(0);
 }
 
-// Program Object (Shaders)
-const char *LoadShaderAsString(char *filename) {
-    // Ouverture du fichier et vérification
-    FILE *f = fopen(filename, "r");
-    if (!f) {
-        SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "Error when opening a file for a shader : %s", SDL_GetError());
+void RenderText(Shader *s, char *text, float x, float y, float scale, vec3 *color) {
+    // Activation du rendu texte
+    UseShader(s);
+
+    // Donne une "location" pour la matrice de projection
+    GLint textProjMatrixLocation = FindUniformLocation(s, "u_TextProjection");
+    glUniformMatrix4fv(textProjMatrixLocation, 1, GL_FALSE, &u_textProj[0][0]);
+
+    GLint textColorLocation = FindUniformLocation(s, "textColor");
+    glUniform3f(textColorLocation, (*color)[0], (*color)[1], (*color)[2]);
+    glActiveTexture(GL_TEXTURE0);
+    glBindVertexArray(VAOText);
+
+    GLint sampledLocation = FindUniformLocation(s, "text");
+    glUniform1i(sampledLocation, 0);
+
+    // Itération sur tous les caractères
+    while (*text != '\0') {
+        Character *ch = Characters[(int) *text];
+
+        float xpos = x + ch->Bearing[0] * scale;
+        float ypos = y - (ch->Size[1] - ch->Bearing[1]) * scale;
+
+        float w = ch->Size[0] * scale;
+        float h = ch->Size[1] * scale;
+
+        // Mise à jour du VBO
+        float vertices[6][4] = {
+            {  xpos, ypos+h, 0.0f, 0.0f},
+            {  xpos,   ypos, 0.0f, 1.0f},
+            {xpos+w,   ypos, 1.0f, 1.0f},
+
+            {  xpos, ypos+h, 0.0f, 0.0f},
+            {xpos+w,   ypos, 1.0f, 1.0f},
+            {xpos+w, ypos+h, 1.0f, 0.0f}
+        };
+
+        // Rendu du texte sur un quad
+        glBindTexture(GL_TEXTURE_2D, ch->TextureID);
+
+        // Mise à jour du contenu du VBO
+        glBindBuffer(GL_ARRAY_BUFFER, VBOText);
+        glBufferSubData(GL_ARRAY_BUFFER, 0, sizeof(vertices), vertices);
+        glBindBuffer(GL_ARRAY_BUFFER, 0);
+
+        // Rendu quad
+        glDrawArrays(GL_TRIANGLES, 0, 6);
+
+        // Déplacement du curseur pour le prochain glyph
+        x += (ch->Advance >> 6) * scale;
+
+        // On déplace sinon bah ça loop infini
+        text++;
     }
 
-    // Lecture du fichier
-    fseek(f, 0, SEEK_END); // 0 octet à partir de la fin
-    int length = ftell(f);
-    fseek(f, 0, SEEK_SET); // Retour au début
-
-    char *buffer = (char *) malloc((length+1)*sizeof(char));
-    size_t read_size = fread(buffer, 1, length, f);
-    buffer[read_size] = '\0';
-
-    // Fermeture du fichier et vérification
-    if (fclose(f)) {
-        SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "Error when closing a file for a shader : %s", SDL_GetError());
-    }
-
-    // Retour
-    return (const char *) buffer; // Ne pas oublier de libérer après utilisation !
+    // Déconnexion
+    glBindVertexArray(0);
+    glBindTexture(GL_TEXTURE_2D, 0);
 }
 
-GLuint CompileShader(GLuint type, const char* source) {
-    GLuint shaderObject;
-    
-    if (type == GL_VERTEX_SHADER) {
-        shaderObject = glCreateShader(GL_VERTEX_SHADER);
-    } else if (type == GL_FRAGMENT_SHADER) {
-        shaderObject = glCreateShader(GL_FRAGMENT_SHADER);
-    } else {
-        // Cas supplémentaire
-        SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "Error in CompileShader with invalid type : %s", SDL_GetError());
-        exit(-1);
-    }
-
-    glShaderSource(shaderObject, 1, &source, NULL);
-    glCompileShader(shaderObject);
-
-    GLint success;
-    glGetShaderiv(shaderObject, GL_COMPILE_STATUS, &success);
-    if (success == GL_FALSE) {
-        SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "Error in shaderObject compilation: %s", SDL_GetError());
-        exit(-1);
-    }
-
-    return shaderObject;
-}
-
-GLuint CreateShaderProgram(const char* vertexshaderSource, const char* fragmentshaderSource) {
-    GLuint programObject = glCreateProgram();
-
-    GLuint vertexShader = CompileShader(GL_VERTEX_SHADER, vertexshaderSource);
-    GLuint fragmentShader = CompileShader(GL_FRAGMENT_SHADER, fragmentshaderSource);
-
-    glAttachShader(programObject, vertexShader);
-    glAttachShader(programObject, fragmentShader);
-    glLinkProgram(programObject);
-
-    // Validation
-    glValidateProgram(programObject);
-
-    // Suppression - Libération
-    glDetachShader(programObject, vertexShader);
-    glDetachShader(programObject, fragmentShader);
-
-    glDeleteShader(vertexShader);
-    glDeleteShader(fragmentShader);
-
-    return programObject;
-}
-
-void CreateGraphicsPipeline(void) {
+void CreateGraphicsPipeline(App *app) {
     const char *vertexShaderSource = LoadShaderAsString("shaders/shader.vs");
     const char *fragmentShaderSource = LoadShaderAsString("shaders/shader.fs");
 
-    gApp->graphicsPipelineShaderProgram = CreateShaderProgram(vertexShaderSource, fragmentShaderSource);
+    CreateShaderProgram(app->mainShader, vertexShaderSource, fragmentShaderSource);
+
+    free((void *) vertexShaderSource); // (void *) pour retirer un warning
+    free((void *) fragmentShaderSource);
+}
+
+void CreateTextGraphicsPipeline(App *app) {
+    const char *vertexShaderSource = LoadShaderAsString("shaders/shaderText.vs");
+    const char *fragmentShaderSource = LoadShaderAsString("shaders/shaderText.fs");
+
+    CreateShaderProgram(app->textShader, vertexShaderSource, fragmentShaderSource);
 
     free((void *) vertexShaderSource); // (void *) pour retirer un warning
     free((void *) fragmentShaderSource);
 }
 
 void SetMeshesPipeline(CrossyRoadGame *CRGame) {
-    set_mesh_pipeline(CRGame->playerModel, gApp->graphicsPipelineShaderProgram);
-    set_mesh_pipeline(gMesh1, gApp->graphicsPipelineShaderProgram);
+    set_mesh_pipeline(CRGame->playerModel, gApp->mainShader->ID);
+    set_mesh_pipeline(gMeshLogo, gApp->mainShader->ID);
+    set_mesh_pipeline(gMeshPlay, gApp->mainShader->ID);
     for (int y = 0; y < LENGTH; y++) {
         for (int x = 0; x < WIDTH; x++) {
-            set_mesh_pipeline(CRGame->map3DTiles[y][x], gApp->graphicsPipelineShaderProgram);
-            set_mesh_pipeline(CRGame->currentObjects[y][x], gApp->graphicsPipelineShaderProgram);
-            set_mesh_pipeline(CRGame->powerupsObj[y][x], gApp->graphicsPipelineShaderProgram);
+            set_mesh_pipeline(CRGame->map3DTiles[y][x], gApp->mainShader->ID);
+            set_mesh_pipeline(CRGame->currentObjects[y][x], gApp->mainShader->ID);
+            set_mesh_pipeline(CRGame->powerupsObj[y][x], gApp->mainShader->ID);
         }
     }
 }
@@ -561,11 +679,12 @@ void CR_Rendering(CrossyRoadGame *CRGame) {
 
     glClear(GL_DEPTH_BUFFER_BIT | GL_COLOR_BUFFER_BIT); // Réinitialisation écran
 
-    // Dessin du personnage (Le p'tit poulet)
+    //// Dessin du personnage (Le p'tit poulet)
     MeshDraw(CRGame->playerModel);
-    // MeshDraw(gMesh1);
+    MeshDraw(gMeshLogo);
+    MeshDraw(gMeshPlay);
 
-    // Dessin des tuiles de la map, des objets et des powerups
+    //// Dessin des tuiles de la map, des objets et des powerups
     for (int y = 0; y < LENGTH; y++) {
         for (int x = 0; x < WIDTH; x++) {
             MeshDraw(CRGame->map3DTiles[y][x]);
@@ -585,16 +704,39 @@ void CR_Rendering(CrossyRoadGame *CRGame) {
         }
     }
 
+    //// Affichage du texte ////
+    // Options OpenGL pour ajout du texte
+    if (gameState == PLAY) {
+        glDisable(GL_DEPTH_TEST);
+        glEnable(GL_BLEND);
+        glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+
+        vec3 textYellowColor = {1.0f, 1.0f, 0.0f};
+        vec3 textWhiteColor = {1.0f, 1.0f, 1.0f};
+        char scoreText[30]; // Attention au dépassement (ça n'arrive pas j'espère)
+        char coinsText[30]; // Attention au dépassement (ça n'arrive pas j'espère)
+        sprintf(scoreText, "Score : %d", CRGame->m->score);
+        sprintf(coinsText, "%d Coins", CRGame->m->argent);
+        RenderText(gApp->textShader, scoreText, 15.0f, gApp->scrHeight-50.0f, 1.0f, &textWhiteColor);
+        RenderText(gApp->textShader, coinsText, gApp->scrWidth-15.0f-GetTextRenderWidth(Characters, coinsText, 1.0f), gApp->scrHeight-50.0f, 1.0f, &textYellowColor);
+        // C'est un peu dégueu mais on verra plus tard
+        // (gApp->scrWidth - GetTextRenderWidth(Characters, scoreText, 1.0f))/2.0f
+    }
+
     // Mise à jour de l'écran
     SDL_GL_SwapWindow(gApp->window);
 }
 
 void CleanUp(void) {
+    // Suppression de la liste des caractères (Rendu Texte)
+    free_Characters(Characters);
+
     // Suppression de notre application
     destroy_Application(gApp);
 
     // Supression des objects d'OpenGL
-    destroy_mesh(gMesh1);
+    destroy_mesh(gMeshLogo);
+    destroy_mesh(gMeshPlay);
 
     // Suppression de la structure de jeu
     destroy_CrossyRoadGame(CRGame);
@@ -620,7 +762,7 @@ int playerInput(void) {
         case SDL_MOUSEMOTION:
             mouseX += event.motion.xrel;
             mouseY += event.motion.yrel;
-            mouseLook(gApp->cam, mouseX, mouseY);
+            // mouseLook(gApp->cam, mouseX, mouseY);
             break;
         case SDL_KEYDOWN:
             //if (!event.key.repeat) {
@@ -655,14 +797,6 @@ int playerInput(void) {
                 case SDLK_i:
                     isPlayerHuman = 0;
                     break;
-                // case SDLK_SPACE:
-                //     one_roll(CRGame->m, 0);
-                //     OneRollUpdate(CRGame);
-                //     /*printf("Pos %f %f %f\n ViewDir %f %f %f\n UpVect %f %f %f\n", gApp->cam->cEye[0], gApp->cam->cEye[1], gApp->cam->cEye[2],
-                //                                                                 gApp->cam->cViewDirection[0], gApp->cam->cViewDirection[1], gApp->cam->cViewDirection[2],
-                //                                                                 gApp->cam->cUpVector[0], gApp->cam->cUpVector[1], gApp->cam->cUpVector[2]);
-                //     */
-                //     break;
                 }
                 break;
             //}
@@ -675,13 +809,6 @@ int playerInput(void) {
     }
 
     return ATTENDRE;
-}
-
-// Player input //
-void playerMove(CrossyRoadGame *CRGame, int dir) {
-    mesh_rotate(CRGame->playerModel, glm_rad((CRGame->lastFacedDir - dir)*90.f), &yAxis);
-    mesh_translate(CRGame->playerModel, 0.0f, 0.0f, 9.0f*2.f);
-    CRGame->lastFacedDir = dir;
 }
 
 //// Main ////
@@ -697,11 +824,13 @@ int main(void) {
     mesh_scale(CRGame->playerModel, my_temp_mult*chicken_scale_mult, my_temp_mult*chicken_scale_mult, my_temp_mult*chicken_scale_mult);
     mesh_translate(CRGame->playerModel, ((float) CRGame->m->player.x)*9.0f/chicken_scale_mult, 6.0f, ((float) CRGame->m->player.y)*-9.0f/chicken_scale_mult);
 
-    // loadObjDataIntoMesh(CRGame->allObjectsData, 7, gMesh1);
-    // MeshSpecification(gMesh1);
-    // mesh_scale(gMesh1, my_temp_mult, my_temp_mult, my_temp_mult);
-    // mesh_rotate(gMesh1, glm_rad(90.0f), &yAxis);
-    // mesh_translate(gMesh1, ((float) START.x)*9.0f, 3.0f, 10.0f*9.0f);
+    loadObjDataIntoMesh(CRGame->allExtraData, 0, gMeshLogo);
+    MeshSpecification(gMeshLogo);
+    loadObjDataIntoMesh(CRGame->allExtraData, 1, gMeshPlay);
+    MeshSpecification(gMeshPlay);
+
+    /// TextSpecification ///
+    TextSpecification(&VAOText, &VBOText);
 
     int lawnColor = 0;
     for (int y = 0; y < LENGTH; y++) {
@@ -726,111 +855,176 @@ int main(void) {
     }
 
     /// CreateGraphicsPipeline ///
-    CreateGraphicsPipeline();
+    CreateGraphicsPipeline(gApp);
+    CreateTextGraphicsPipeline(gApp);
 
     /// Lien meshes et pipeline ///
     SetMeshesPipeline(CRGame);
 
     /// Boucle d'événement ///
     // Blocage de la souris
-    SDL_WarpMouseInWindow(gApp->window, gApp->scrWidth/2, gApp->scrHeight/2);
-    SDL_SetRelativeMouseMode(SDL_TRUE);
+    // SDL_WarpMouseInWindow(gApp->window, gApp->scrWidth/2, gApp->scrHeight/2);
+    // SDL_SetRelativeMouseMode(SDL_TRUE);
 
     float time = get_time();
     int move = ATTENDRE;
     int resMove = 0;
-    int rollLink = 0;    // Partie IA //
+    int rollLink = 0;
+    
+    // Partie IA //
     int ticks_max = 300;
     int path_index = 0;
     int *path = NULL;
     int path_length = 0;
     int current_ia_move = ATTENDRE; // Mouvement actuel de l'IA à réessayer
     bool has_current_move = false;  // Indique si on a un mouvement en cours à réessayer
+    int iaWaitInit = 60;
+    int iaWait = iaWaitInit;
+
+    // Partie animation logo //
+    float rotAngleLogo = 0.0f;
+
+    int camMovingDown = 0;
+    float camAnim_t = 0.0f;
+    float f_camAnim = 0.0f;
 
     while (gApp->running) {
-        // Récupération des coups
-        move = ATTENDRE;        
-        if (isPlayerHuman) {
-            move = playerInput();
-        } else {
-            // L'ia fera ses coups ici !
-            // Si on a déjà un mouvement en cours, on le réessaie
-            if (has_current_move) {
-                move = current_ia_move;
-            } else {
-                // Sinon, on récupère le prochain mouvement du chemin
-                if (path_index >= path_length) {
-                    if (path != NULL) {
-                        free(path);
-                    }
-                    path_index = 0;
-                    path = find_path(CRGame->m, CRGame->m->player, GOAL, ticks_max, &path_length);
-                    
-                    if (path == NULL || path_length == 0) {
+        if (gameState == MENU) {
+            time = get_time();
+
+            glm_mat4_identity(gMeshLogo->mTransformMatrix);
+
+            mesh_translate(gMeshLogo, (START.x)*9.0f*my_temp_mult, 45.0f, 5.0f*-9.0f*my_temp_mult);
+            mesh_rotate(gMeshLogo, glm_rad(180.0f), &yAxis);
+
+            mesh_translate(gMeshLogo, 0.0f, 2.0*sinf(2.0f*time), 0.0f);
+            rotAngleLogo += glm_rad(0.75f);
+            mesh_rotate(gMeshLogo, rotAngleLogo, &yAxis);
+
+            glm_mat4_identity(gMeshPlay->mTransformMatrix);
+
+            mesh_translate(gMeshPlay, (START.x)*9.0f*my_temp_mult, 30.0f, 5.0f*-9.0f*my_temp_mult);
+
+            mesh_translate(gMeshPlay, 0.0f, 0.25f*sinf(3.0f*time), 0.0f);
+            mesh_rotate(gMeshPlay, sinf(time)*glm_rad(25.0f), &yAxis);
+            mesh_scale(gMeshPlay, 0.5f, 0.5f, 0.5f);
+
+            SDL_Event event;
+            if (SDL_PollEvent(&event)) {
+                switch (event.type) {
+                case SDL_QUIT:
+                    gApp->running = 0;
+                    break;
+                case SDL_KEYDOWN:
+                    switch (event.key.keysym.sym) {
+                    case SDLK_SPACE:
+                        camMovingDown = 1;
+                        break;
+                    case SDLK_x:
+                        gApp->running = 0;
                         break;
                     }
-                    //print_path(path, path_length);
+                    break;
+
+                default:
+                    break;
                 }
-                
-                move = path[path_index];
-                current_ia_move = move;
-                has_current_move = true;
             }
-        }
 
-        resMove = play(CRGame->m, move, &rollLink);
-        if (move != ATTENDRE) {
-            CRGame->lastFacedDir = move;
-        }
+            if (camMovingDown) {
+                camAnim_t += (1.0f/120.0f);
+                f_camAnim = easeInOutBack(camAnim_t);
+                glm_vec3_lerp(camEyeMenu, camEyePlateauJeu, f_camAnim, camEyeLerpRes);
+                glm_vec3_lerp(camViewDirMenu, camViewDirPlateauJeu, f_camAnim, camViewDirLerpRes);
 
-        /* ATTENTION /!\
-        play utilise le one_roll de la map. Si ça pose trop de problèmes pour la fluidité
-        du gameplay il fera tout réunir ici !
-        
-        /!\ Ne pas oublier cette problématique
-        */
+                glm_vec3_copy(camEyeLerpRes, gApp->cam->cEye);
+                glm_vec3_copy(camViewDirLerpRes, gApp->cam->cViewDirection);
 
-        if (rollLink) {
-            OneRollUpdate(CRGame);
-            rollLink = 0;
-        }        // Conséquences des coups
-        if (resMove > 0) {
-            // Mouvement réussi
-            if (!isPlayerHuman && has_current_move) {
-                // Avancer au prochain mouvement dans le chemin seulement si le mouvement a réussi
-                path_index++;
-                has_current_move = false;
+                /// Action des mobs & gestion des interactions ///
+                bool *alarmStatus = move_objects(CRGame->m, time);
+                Update3DObj(CRGame, my_temp_mult, alarmStatus);
+
+                if (camAnim_t >= 1.0f) {
+                    camMovingDown = 0;
+                    gameState = PLAY;
+
+                    // Correction des potentiels décalages
+                    glm_vec3_copy(camEyePlateauJeu, gApp->cam->cEye);
+                    glm_vec3_copy(camViewDirPlateauJeu, gApp->cam->cViewDirection);
+                }
             }
-            // printf("Score: %d\n", CRGame->m->score);
-        } else if (resMove == 0) {
-            // Mouvement impossible
-            if (!isPlayerHuman && has_current_move) {
-                // Si le mouvement est impossible, on avance quand même au suivant
-                path_index++;
-                has_current_move = false;
+        } else if (gameState == PLAY) {
+            // Récupération des coups
+            move = ATTENDRE;
+
+            if (isPlayerHuman) {
+                move = playerInput();
+            } else {
+                // L'ia fera ses coups ici !
+                if (iaWait == 0) {
+                    if (path_index >= path_length) {
+                        if (path != NULL) {
+                            free(path);
+                        }
+                        path_index = 0;
+                        path = find_path(CRGame->m, CRGame->m->player, GOAL, ticks_max, &path_length);
+                        
+                        if (path == NULL || path_length == 0) {
+                            break;
+                        }
+                        //print_path(path, path_length);
+                    }
+                    
+                    move = path[path_index];
+                    path_index++;
+
+                    iaWait = iaWaitInit;
+                } else {
+                    iaWait--;
+                }
+                printf("IA Wait: %d\n", iaWait);
             }
-            printf("Mouvement impossible !\n");
-        } else if (resMove == 2) {
-            // Mouvement trop rapide, on garde le même mouvement pour le prochain frame
-            printf("Mouvement trop rapide, réessai...\n");
-            // has_current_move reste true pour réessayer le même mouvement
-        } else if (resMove == -1) {
-            // Game over !
-            printf("Game Over !\n");
-            gApp->running = 0;
+
+            resMove = play(CRGame->m, move, &rollLink);
+            if (move != ATTENDRE) {
+                CRGame->lastFacedDir = move;
+            }
+
+            /* ATTENTION /!\
+            play utilise le one_roll de la map. Si ça pose trop de problèmes pour la fluidité
+            du gameplay il fera tout réunir ici !
+            
+            /!\ Ne pas oublier cette problématique
+            */
+
+            if (rollLink) {
+                OneRollUpdate(CRGame);
+                rollLink = 0;
+            }
+
+            // Conséquences des coups
+            if (resMove > 0) {
+                // printf("Score: %d\n", CRGame->m->score);
+            } else if (resMove == 0) {
+                printf("Mouvement impossible !\n");
+            } else if (resMove == -1) {
+                // Game over !
+                printf("Game Over !\n");
+                gApp->running = 0;
+            }
+    
+            /// Action des mobs & gestion des interactions ///
+            bool *alarmStatus = move_objects(CRGame->m, time);
+            time = get_time();
+            Update3DObj(CRGame, my_temp_mult, alarmStatus);
+
+            // Animation joueur //
+            /* Pourquoi ici ? Car on applique le déplacement classique puis on ajoute la couche animation supplémentaire 
+            Si c'est fait avant ça va me déplacer le modèle n'importe comment à cause du fonctionnement des transformations */
+
+            /// Changement des états du jeu ///
+            // printf("x: %f, y: %f, z: %f\n", CRGame->playerModel->mTransformMatrix[3][0], CRGame->playerModel->mTransformMatrix[3][1], CRGame->playerModel->mTransformMatrix[3][2]);
         }
- 
-        /// Action des mobs & gestion des interactions ///
-        move_objects(CRGame->m, time);
-        time = get_time();
-        Update3DObj(CRGame, my_temp_mult);
-
-        // Animation joueur //
-        /* Pourquoi ici ? Car on applique le déplacement classique puis on ajoute la couche animation supplémentaire 
-        Si c'est fait avant ça va me déplacer le modèle n'importe comment à cause du fonctionnement des transformations */
-
-        /// Changement des états du jeu ///
-        // printf("x: %f, y: %f, z: %f\n", CRGame->playerModel->mTransformMatrix[3][0], CRGame->playerModel->mTransformMatrix[3][1], CRGame->playerModel->mTransformMatrix[3][2]);
 
         /// Rendu graphique ///
         CR_Rendering(CRGame);

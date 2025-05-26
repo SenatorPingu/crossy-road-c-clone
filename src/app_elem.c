@@ -18,7 +18,8 @@ App *create_Application(int width, int height) {
     new_app->running = 1;
 
     // Shader
-    new_app->graphicsPipelineShaderProgram = (GLuint) 0;
+    new_app->mainShader = NULL;
+    new_app->textShader = NULL;
 
     // Caméra
     new_app->cam = NULL;
@@ -34,8 +35,11 @@ void destroy_Application(App *app) {
     SDL_GL_DeleteContext(app->openGLContext);
     SDL_DestroyWindow(app->window);
 
-    // Suppression de la graphics pipeline
-    glDeleteProgram(app->graphicsPipelineShaderProgram);
+    // Suppression des graphic pipelines/shaders
+    glDeleteProgram(app->mainShader->ID);
+    glDeleteProgram(app->textShader->ID);
+    destroy_shader(app->mainShader);
+    destroy_shader(app->textShader);
 
     // Free application - Fin.
     free(app);
@@ -218,6 +222,9 @@ CrossyRoadGame* create_CrossyRoadGame(sqlite3 *db) {
     new_CRGame->allCharacterData = NULL;
     new_CRGame->objCaracterCount = 0;
 
+    new_CRGame->allExtraData = NULL;
+    new_CRGame->objExtraCount = 0;
+
     new_CRGame->currentObjects = NULL;
     new_CRGame->map3DTiles = NULL;
 
@@ -261,6 +268,7 @@ CrossyRoadGame* create_CrossyRoadGame(sqlite3 *db) {
 
     // Initialisation d'une partie --> A faire dans une fonction à part plus tard
     new_CRGame->m->score = 0;
+    new_CRGame->m->argent = 0;
     new_CRGame->lastFacedDir = SUD;
 
     return new_CRGame;
@@ -312,6 +320,12 @@ void destroy_CrossyRoadGame(CrossyRoadGame *CRGame) {
     }
     free(CRGame->powerupsObj); // Matrice des meshs pour les objets sur la map
 
+    // Libération Pré-chargement d'extras 
+    for (int i_ext = 0; i_ext < CRGame->objExtraCount; i_ext++) {
+        destroy_objectData(CRGame->allExtraData[i_ext]);
+    }
+    free(CRGame->allExtraData);   
+    
     // Libération de la structure
     free(CRGame);
 }
@@ -319,6 +333,7 @@ void destroy_CrossyRoadGame(CrossyRoadGame *CRGame) {
 void loadRessourcesForGame(sqlite3 *db, CrossyRoadGame *CRGame) {
     int TotNbCharacters = count_skins(db);
     int TotNbObj = count_objets(db);
+    int TotNbExtras = 2;
 
     // Personnages
     CRGame->objCaracterCount = TotNbCharacters;
@@ -335,4 +350,10 @@ void loadRessourcesForGame(sqlite3 *db, CrossyRoadGame *CRGame) {
         CRGame->allObjectsData[i_obj] = loadObjectDataFromFile(i_obj, filename);
         free(filename);
     }
+
+    // Extras
+    CRGame->allExtraData = (ObjectData**) malloc(TotNbExtras * sizeof(ObjectData*));
+    CRGame->objExtraCount = TotNbExtras;
+    CRGame->allExtraData[0] = loadObjectDataFromFile(0, "3D_Assets/Extras/CrossyRoadLogo.ply");
+    CRGame->allExtraData[1] = loadObjectDataFromFile(1, "3D_Assets/Extras/PlayBouton.ply");
 }
