@@ -30,8 +30,9 @@ CFLAGS  += $(shell pkg-config --cflags sdl2)
 LDFLAGS += $(shell pkg-config --libs   sdl2)
 CFLAGS  += $(shell pkg-config --cflags SDL2_image)
 LDFLAGS += $(shell pkg-config --libs   SDL2_image)
-# Pour inclure CGLM - (GL Mathematics for C)
-CFLAGS += -I./thirdparty/
+# Inclusion de CGLM (OpenGL Mathematics for C)
+CFLAGS += $(shell pkg-config --cflags cglm)
+LDFLAGS += $(shell pkg-config --libs cglm)
 # Inclusion de FreeType
 CFLAGS  += $(shell pkg-config --cflags freetype2)
 LDFLAGS += $(shell pkg-config --libs   freetype2)
