@@ -869,13 +869,17 @@ int main(void) {
     float time = get_time();
     int move = ATTENDRE;
     int resMove = 0;
-    int rollLink = 0;    // Partie IA //
+    int rollLink = 0;
+    
+    // Partie IA //
     int ticks_max = 300;
     int path_index = 0;
     int *path = NULL;
     int path_length = 0;
     int current_ia_move = ATTENDRE; // Mouvement actuel de l'IA à réessayer
     bool has_current_move = false;  // Indique si on a un mouvement en cours à réessayer
+    int iaWaitInit = 60;
+    int iaWait = iaWaitInit;
 
     // Partie animation logo //
     float rotAngleLogo = 0.0f;
