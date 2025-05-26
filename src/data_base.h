@@ -10,6 +10,7 @@
 #define LEN_LOGL1 1
 #define LEN_LOGL2 2
 #define LEN_LOGL3 3
+#define LEN_Train 17
 sqlite3* ouvrir_connection(const char* db_name);
 void fermer_connection(sqlite3* db);
 int initialiser_base_de_donnees_depuis_fichier(const char *db_name);

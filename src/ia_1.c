@@ -211,22 +211,19 @@ int *find_path(map *gameMap, coord start, coord goal, int max_ticks, int *path_l
         
         // Explorer les 5 actions
         for (int action = -1; action < 4; action++) {
-            coord next_pos = current->position;
             int next_ticks = current->ticks + 1;
             
-            switch (action) {
-                case NORD: next_pos.y++; break;
-                case EST:  next_pos.x++; break;
-                case SUD:  next_pos.y--; break;
-                case OUEST: next_pos.x--; break;
-                default: break; // ATTENDRE
-            }
-            
-            if (is_valid(gameMap, next_pos, next_ticks) == 1 && 
-                is_valid(gameMap, next_pos, next_ticks + 1) == 1 && 
-                is_valid(gameMap, next_pos, next_ticks - 1) == 1) {
+            if (is_valid_move(gameMap, current->position, action, next_ticks) == 1) {
+                coord next_pos = current->position;
+                switch (action) {
+                    case NORD: next_pos.y++; break;
+                    case EST:  next_pos.x++; break;
+                    case SUD:  next_pos.y--; break;
+                    case OUEST: next_pos.x--; break;
+                    default: break; // ATTENDRE
+                }
                 
-                double next_g = current->g;
+                double next_g = current->g + 0.5;
                 if (action != ATTENDRE) {
                     next_g += 0.5;
                 }
@@ -251,7 +248,7 @@ int *find_path(map *gameMap, coord start, coord goal, int max_ticks, int *path_l
                 if (!update_existing) {
                     Node *next_node = create_node(next_pos, next_ticks, next_g, 
                                                  heuristique(next_pos, goal), action, current);
-                    track_node(tracker, next_node);  // Ajouter cette ligne
+                    track_node(tracker, next_node);
                     heap_push(openHeap, next_node);
                     hash_add(openTable, next_node);
                 }
