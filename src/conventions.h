@@ -35,7 +35,7 @@
 #define MAX_LOGS_VELOCITY 4
 
 //vitesse max possible
-#define MAX_VEHICLES_VELOCITY 6
+#define MAX_VEHICLES_VELOCITY 3
 
 //score nécessaire pour atteindre la vitesse max
 #define SCORE_MAX_VELOCITY 250
