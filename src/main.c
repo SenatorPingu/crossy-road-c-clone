@@ -12,6 +12,7 @@
 #include "camera.h"
 #include "regles.h"
 #include "ia_1.h"
+#include "ia_glouton.h"
 
 /* Note pour le groupe :
 Mis à part les commentaires qui sont en français,
@@ -753,29 +754,8 @@ int main(void) {
         if (isPlayerHuman) {
             move = playerInput();
         } else {
-            // L'ia fera ses coups ici !
-            // Si on a déjà un mouvement en cours, on le réessaie
-            if (has_current_move) {
-                move = current_ia_move;
-            } else {
-                // Sinon, on récupère le prochain mouvement du chemin
-                if (path_index >= path_length) {
-                    if (path != NULL) {
-                        free(path);
-                    }
-                    path_index = 0;
-                    path = find_path(CRGame->m, CRGame->m->player, GOAL, ticks_max, &path_length);
-                    
-                    if (path == NULL || path_length == 0) {
-                        break;
-                    }
-                    //print_path(path, path_length);
-                }
-                
-                move = path[path_index];
-                current_ia_move = move;
-                has_current_move = true;
-            }
+            // IA gloutonne: toujours vers le nord
+            move = get_greedy_move(CRGame->m);
         }
 
         resMove = play(CRGame->m, move, &rollLink);
