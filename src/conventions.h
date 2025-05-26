@@ -29,7 +29,7 @@
 #define FORBIDDEN_INDEX 13
 
 //vitesse maximale possible
-#define MAX_VELOCITY 15
+#define MAX_VELOCITY 30
 
 //nombre de pièces max par lignes 
 #define MAX_COIN_PER_CHUNK 1
