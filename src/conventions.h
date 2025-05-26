@@ -5,7 +5,7 @@
 #define TRAIN_OFFSET 300
 
 //position de détection pour l'alarme
-#define TRIGGER 100
+#define TRIGGER 50 // Attention je modifie pour tester
 
 //la longueur de la map
 #define LENGTH 30
@@ -29,7 +29,7 @@
 #define FORBIDDEN_INDEX 13
 
 //vitesse maximale possible
-#define MAX_VELOCITY 15
+#define MAX_VELOCITY 30 // Attention je modifie pour tester
 
 //nombre de pièces max par lignes 
 #define MAX_COIN_PER_CHUNK 1

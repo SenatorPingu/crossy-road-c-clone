@@ -45,7 +45,7 @@ mat4 u_textProj;
 int gameState = MENU;
 
 // Constantes caméra
-vec3 camEyePlateauJeu = {14.0f+5.0f, 10.0f, 5.0f};
+vec3 camEyePlateauJeu = {15.0f, 5.0f, 0.0f};
 vec3 camViewDirPlateauJeu = {-0.5f, -0.9f, -1.0f};
 vec3 camEyeMenu = {12.0f, 40.0f, 50.0f};
 vec3 camViewDirMenu = {0.0f, 0.0f, -1.0f};
