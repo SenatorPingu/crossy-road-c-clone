@@ -497,7 +497,7 @@ void Update3DObj(CrossyRoadGame *CRGame, float scaleMult, bool *alarmStatus) {
             } else if (24 <= objId && objId <= 26) {
                 mesh_translate(CRGame->currentObjects[y][i], 9.0f*(len_movable(objId)/2.0f), 0.0f, 0.0f);
             } else if (objId == 27) {
-                mesh_translate(CRGame->currentObjects[y][i], -1.0f, 0.0f, 0.0f);
+                mesh_translate(CRGame->currentObjects[y][i], -1.5f, 0.0f, 0.0f);
             }
         }
 
@@ -517,7 +517,7 @@ void Update3DObj(CrossyRoadGame *CRGame, float scaleMult, bool *alarmStatus) {
             if (surface == LAWN || surface == RIVER) {
                 mesh_translate(CRGame->powerupsObj[y][i], 0.0f, 1.0f, 0.0f);
             }
-            if (surface == RIVER) {
+            if (surface == RIVER && CRGame->m->chunks[y]->velocity != 0) {
                 mesh_translate(CRGame->powerupsObj[y][i], 4.5f, 0.0f, 0.0f);
             }
         }
