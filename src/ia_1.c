@@ -4,7 +4,7 @@
 
 // Fonction heuristique pour A* (distance de Manhattan)
 double heuristique(coord a, coord b) {
-    return (double)(abs(a.x - b.x) + abs(a.y - b.y));
+    return (double)(fabs(a.x - b.x) + fabs(a.y - b.y));
 }
 
 //creer un nœud pour l'algorithme A* selon la structure du .h
@@ -144,10 +144,31 @@ Node *heap_pop(MinHeap *heap) {
 
 // Trouver l'indice d'un nœud dans le tas
 int heap_find_index(MinHeap *heap, coord position, int ticks) {
+    // Utiliser une table de hachage temporaire pour stocker les indices
+    static HashTable *indices = NULL;
+    if (!indices) indices = create_hash_table();
+    
+    // Vider la table si elle devient trop grande (à ajuster selon vos besoins)
+    if (indices->size > 1000) {
+        free(indices->buckets);
+        indices->buckets = calloc(HASH_SIZE, sizeof(Node*));
+        indices->size = 0;
+    }
+    
+    // Chercher l'indice
+    Node *found = hash_find(indices, position, ticks);
+    if (found) return found->g; // Utiliser g comme stockage d'indice
+    
+    // Si non trouvé, recherche linéaire et mémorise
     for (int i = 0; i < heap->size; i++) {
         if (heap->nodes[i]->position.x == position.x && 
             heap->nodes[i]->position.y == position.y && 
             heap->nodes[i]->ticks == ticks) {
+            
+            // Mémoriser cet indice pour usage futur
+            Node *index_node = create_node(position, ticks, i, 0, 0, NULL);
+            hash_add(indices, index_node);
+            
             return i;
         }
     }
@@ -275,6 +296,20 @@ int *find_path(map *gameMap, coord start, coord goal, int max_ticks, int *path_l
                     case OUEST: next_pos.x--; break;
                     default: break; // ATTENDRE
                 }
+                if(gameMap->surfaces[(int)roundf(next_pos.y)] == RIVER || gameMap->surfaces[(int)roundf(next_pos.y)] == RAILS || gameMap->surfaces[(int)roundf(next_pos.y)] == ROAD) {
+                    // Si on est sur une rivière ou des rails, on ne peut pas attendre
+                    int safe = 1;
+                    for(int j = -1; j < 5; j++) {
+                        
+                        if (is_valid_move(gameMap, current->position, action, next_ticks+j) !=1) {
+                            safe = 0;
+                            break;
+                        }
+                    }
+                    if (!safe) {
+                        continue;
+                    }
+                }
                 
                 double next_g = current->g + 0.5;
                 if (action != ATTENDRE) {
@@ -318,9 +353,20 @@ int *find_path(map *gameMap, coord start, coord goal, int max_ticks, int *path_l
     
     // Approximation si pas de chemin direct
     if (best_node != startNode) {
-        int *path = reconstruct_path(best_node, path_length);
-        cleanup_memory_with_tracker(openHeap, closedTable, openTable, tracker);
-        return path;
+        // Vérifier que ce meilleur nœud permet des mouvements futurs
+        int has_valid_moves = 0;
+        for (int a = -1; a < 4; a++) {
+            if (is_valid_move(gameMap, best_node->position, a, best_node->ticks + 1) == 1) {
+                has_valid_moves = 1;
+                break;
+            }
+        }
+        
+        if (has_valid_moves) {
+            int *path = reconstruct_path(best_node, path_length);
+            cleanup_memory_with_tracker(openHeap, closedTable, openTable, tracker);
+            return path;
+        }
     }
     
     *path_length = 0;
@@ -392,20 +438,23 @@ void cleanup_memory_with_tracker(MinHeap *heap, HashTable *closed, HashTable *op
 
 // Fonction pour mettre à jour un nœud dans le tas
 void heap_update(MinHeap *heap, coord position, int ticks, double new_f) {
-    // Trouver l'indice du nœud
-    int index = heap_find_index(heap, position, ticks);
-    if (index == -1) return;
-    
-    // Mettre à jour la valeur f
-    double old_f = heap->nodes[index]->f;
-    heap->nodes[index]->f = new_f;
-    
-    // Réorganiser le tas en fonction de la nouvelle valeur
-    if (new_f < old_f) {
-        // La valeur a diminué, remonter le nœud
-        heap_sift_up(heap, index);
-    } else if (new_f > old_f) {
-        // La valeur a augmenté, descendre le nœud
-        heap_sift_down(heap, index);
+    // Simple recherche linéaire (moins efficace mais plus fiable)
+    for (int i = 0; i < heap->size; i++) {
+        if (heap->nodes[i]->position.x == position.x && 
+            heap->nodes[i]->position.y == position.y && 
+            heap->nodes[i]->ticks == ticks) {
+            
+            double old_f = heap->nodes[i]->f;
+            heap->nodes[i]->f = new_f;
+            
+            if (new_f < old_f) {
+                heap_sift_up(heap, i);
+            } else {
+                heap_sift_down(heap, i);
+            }
+            
+            break;
+        }
     }
 }
+

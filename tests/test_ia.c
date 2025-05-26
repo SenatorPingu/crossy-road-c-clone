@@ -12,7 +12,7 @@ int main()
     map *m = init_map();
     int game_over = 0;
     int score = 0;
-    int ticks_max = 200;
+    int ticks_max = 500;
     int path_index = 0;
     int *path = NULL;
     int path_length = 0;
