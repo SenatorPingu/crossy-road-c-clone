@@ -69,3 +69,12 @@ case "$OS" in
 esac
 
 echo "✅ Installation des dépendances terminée. Tu peux maintenant compiler ton projet avec make."
+
+echo "Lancement de autogen.sh pour installer la librairie de fonts..."
+
+(
+    cd ../thirdparty/freetype-2.13.3/ && ./autogen.sh
+)|| {
+    echo "Échec de l'exécution de autogen.sh"
+    exit 1
+}
