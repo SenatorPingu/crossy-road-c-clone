@@ -28,8 +28,17 @@
 //case centrale à laisser libre quoiqu'il arrive 
 #define FORBIDDEN_INDEX 13
 
-//vitesse maximale possible
-#define MAX_VELOCITY 30
+//vitesse du train
+#define TRAIN_VELOCITY 30
+
+//vitesse des troncs
+#define MAX_LOGS_VELOCITY 4
+
+//vitesse max possible
+#define MAX_VEHICLES_VELOCITY 6
+
+//score nécessaire pour atteindre la vitesse max
+#define SCORE_MAX_VELOCITY 250
 
 //nombre de pièces max par lignes 
 #define MAX_COIN_PER_CHUNK 1

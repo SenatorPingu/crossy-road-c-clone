@@ -14,6 +14,8 @@ float get_time()
     return (float)ts.tv_sec + (float)ts.tv_nsec / 1e9f;
 }
 
+ 
+
 // fonction pour initialiser la seed une seule fois dans tout le programme
 void init_seed()
 {
@@ -22,6 +24,23 @@ void init_seed()
         seed = time(NULL);
         srand(seed);
         random_initialized = true;
+    }
+}
+
+int velocity(int score, int surface){
+    switch(surface){
+        case LAWN:
+            return 0;
+            break;
+        case RAILS:
+            return TRAIN_VELOCITY;
+            break;
+        case ROAD:
+            return (score/SCORE_MAX_VELOCITY)*MAX_VEHICLES_VELOCITY+3;
+            break;
+        case RIVER:
+            return (score/SCORE_MAX_VELOCITY)*MAX_LOGS_VELOCITY;
+            break;
     }
 }
 
@@ -275,26 +294,8 @@ chunk *generate_chunk(int surface, int score)
     // direction aléatoire de déplacement (vitesse négative ou positive)
     int sign = (rand() % 2 == 0) ? -1 : 1;
 
-    // vitesse aléatoire entre 0 et 9
-    int velocity;
-    if (surface == RAILS)
-    {
-        velocity = MAX_VELOCITY;
-    }
-    else if (surface == RIVER)
-    {
-        // vitesse max plus faible si c'est une rivière
-        velocity = sign * (rand() % 2);
-    }
-    else if (surface == LAWN)
-    {
-        velocity = 0;
-    }
-    else
-    {
-        velocity = sign * (rand() % 3 + 1);
-    }
-    c->velocity = velocity;
+    //on assigne la vitesse au chunk avec une fonction adaptée
+    c->velocity = sign*velocity(score,surface);
 
     // placement des items
     place_items(c, surface, score);

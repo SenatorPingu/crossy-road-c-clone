@@ -56,6 +56,16 @@ typedef struct map {
 float get_time();
 
 /**
+ * @brief Calcule un facteur de vitesse en fonction du score.
+ *
+ * Renvoie la valeur de la vitesse en fonction du score et du type de surface
+ *
+ * @param score Le score actuel du joueur.
+ * @return vitesse en entier compris entre 0 et MAX_VELOCIY, TRAIN_VELOCITY pour le train .
+ */
+int velocity(int score, int surface);
+
+/**
  * @brief Place aléatoirement les objets et power-ups dans un chunk.
  * 
  * La génération dépend du type de surface et du score (pour la difficulté).
