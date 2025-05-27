@@ -384,14 +384,19 @@ void update_iaViewObj(CrossyRoadGame *CRGame, int *path, int pathLength) {
     // vec3 greenColor = {0.0f, 1.0f, 0.0f};
     // vec3 redColor = {1.0f, 0.0f, 0.0f};
     // vec3 color;
-
+    
+    printf("Bonjour!\n");
     for (int i = 0; i < CRGame->iaViewMaxSeg; i++) {
         if (i < pathLength) {
+            destroy_mesh(CRGame->iaViewObj[i]);
+            CRGame->iaViewObj[i] = create_mesh();
+
             // De la couleur !
             // glm_vec3_lerpc(greenColor, redColor, (float)i / (float)path_length, color);
-            loadObjDataIntoMesh(CRGame->allExtraData, 2, CRGame->iaViewObj[i]);
+
+            loadObjDataIntoMesh(CRGame->allExtraData, 0, CRGame->iaViewObj[i]);
             MeshSpecification(CRGame->iaViewObj[i]);
-            mesh_translate(CRGame->iaViewObj[i], 0.0f, 5.0f, 1.0f);
+            mesh_translate(CRGame->iaViewObj[i], 0.0f, 0.0f, 0.0f);
             mesh_scale(CRGame->iaViewObj[i], 10.0f, 15.0f, 10.0f);
         } else {
             // On oublie leur existence
@@ -739,13 +744,10 @@ void CR_Rendering(CrossyRoadGame *CRGame) {
 
     //// Affichage de la vue IA ////
     if (isIA_ViewActive) {
-        Mesh3D** IA_ViewList = CRGame->iaViewObj;
         for (int i = path_index; i < path_length; i++) {
              // On vérifie au cas où
             printf("Path index: %d, Path Length: %d\n", i, path_length);
-            if (IA_ViewList[i] != NULL) {
-                MeshDraw(IA_ViewList[i]);
-            }
+            MeshDraw(CRGame->iaViewObj[i]);
         }
     }
 
@@ -1029,6 +1031,8 @@ int main(void) {
                         if (path == NULL || path_length == 0) {
                             break;
                         }
+
+                        update_iaViewObj(CRGame, path, path_length);
                         //print_path(path, path_length);
                     }
                     
