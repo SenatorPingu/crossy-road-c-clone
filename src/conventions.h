@@ -32,7 +32,7 @@
 #define TRAIN_VELOCITY 40
 
 //vitesse des troncs
-#define LOGS_VELOCITY 
+#define LOGS_VELOCITY 2
 
 //vitesse max possible
 #define MAX_VEHICLES_VELOCITY 3
