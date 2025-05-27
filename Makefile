@@ -4,7 +4,7 @@ MAIN = $(addsuffix .c, $(addprefix $(SRCS_DIR)/, $(MAIN_TARGET)))
 MAIN_OBJS = $(MAIN:.c=.o)
 
 SRCS_DIR = src
-SRCS_TARGETS = ia_1 app_elem shader gl camera data_base map regles affichage
+SRCS_TARGETS = ia_1 fonts app_elem shader gl camera data_base map regles affichage
 SRCS = $(addsuffix .c, $(addprefix $(SRCS_DIR)/, $(SRCS_TARGETS)))
 SRCS_OBJS = $(SRCS:.c=.o)
 
@@ -30,8 +30,12 @@ CFLAGS  += $(shell pkg-config --cflags sdl2)
 LDFLAGS += $(shell pkg-config --libs   sdl2)
 CFLAGS  += $(shell pkg-config --cflags SDL2_image)
 LDFLAGS += $(shell pkg-config --libs   SDL2_image)
-# Pour inclure CGLM - (GL Mathematics for C)
-CFLAGS += -I./thirdparty/
+# Inclusion de CGLM (OpenGL Mathematics for C)
+CFLAGS += $(shell pkg-config --cflags cglm)
+LDFLAGS += $(shell pkg-config --libs cglm)
+# Inclusion de FreeType
+CFLAGS  += $(shell pkg-config --cflags freetype2)
+LDFLAGS += $(shell pkg-config --libs   freetype2)
 
 # Par défaut
 all: $(MAIN_TARGET) $(TESTS_TARGETS)
@@ -60,13 +64,13 @@ test: $(TESTS_TARGETS)
 
 # Résultat du 1er jalon - Laissez cette target toute seule pour le moment - NE PAS L'AJOUTER AU SRCS_TARGETS
 terminal: src/terminal.c $(SRCS_OBJS)
-	$(CC) $(CFLAGS) -o $@ $^ $(LIBS) -lncurses -lm
+	$(CC) $(CFLAGS) -o $@ $^ $(LDFLAGS)
 	./terminal
 
 
 # Nettoyage
 clean:
-	rm -f $(MAIN_OBJS) $(MAIN_TARGET) $(SRCS_OBJS) $(SRCS_TARGETS) $(TESTS_OBJS) $(TESTS_TARGETS)
+	rm -f $(MAIN_OBJS) $(MAIN_TARGET) $(SRCS_OBJS) $(TESTS_OBJS) $(TESTS_TARGETS)
 	rm -f terminal ia
 	rm -f *.exe
 	rm -f *.dSYM

@@ -5,7 +5,7 @@
 #define TRAIN_OFFSET 300
 
 //position de détection pour l'alarme
-#define TRIGGER 100
+#define TRIGGER 65 // Attention je modifie pour tester
 
 //la longueur de la map
 #define LENGTH 30
