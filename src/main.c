@@ -43,6 +43,7 @@ mat4 u_textProj;
 
 #define MENU 0
 #define PLAY 1
+#define GAMEOVER 2
 int gameState = MENU;
 
 // Constantes caméra
@@ -878,8 +879,6 @@ int main(void) {
     int path_index = 0;
     int *path = NULL;
     int path_length = 0;
-    int current_ia_move = ATTENDRE; // Mouvement actuel de l'IA à réessayer
-    bool has_current_move = false;  // Indique si on a un mouvement en cours à réessayer
     int iaWaitInit = 60;
     int iaWait = iaWaitInit;
 
@@ -891,9 +890,41 @@ int main(void) {
     float f_camAnim = 0.0f;
 
     while (gApp->running) {
-        if (gameState == MENU) {
-            time = get_time();
+        // Si on n'est pas en plein jeu alors on récupère ici les inputs client
+        SDL_Event event;
+        if (gameState == MENU || gameState == GAMEOVER) {
+            if (SDL_PollEvent(&event)) {
+                switch (event.type) {
+                case SDL_QUIT:
+                    gApp->running = 0;
+                    break;
+                case SDL_KEYDOWN:
+                    switch (event.key.keysym.sym) {
+                    case SDLK_SPACE:
+                        if (gameState == MENU) {
+                            camMovingDown = 1;
+                        }
+                        break;
+                    case SDLK_r:
+                        // /!\ Dans le futur := Touche pour rejouer 
+                        if (gameState == GAMEOVER) {
+                            printf("Je veux rejouer !\n");
+                        }
+                        break;
+                    case SDLK_x:
+                        gApp->running = 0;
+                        break;
+                    }
+                    break;
 
+                default:
+                    break;
+                }
+            }
+        }
+
+        // On effectue une action en fonction du gameState
+        if (gameState == MENU) {
             glm_mat4_identity(gMeshLogo->mTransformMatrix);
 
             mesh_translate(gMeshLogo, (START.x)*9.0f*my_temp_mult, 45.0f, 5.0f*-9.0f*my_temp_mult);
@@ -911,28 +942,6 @@ int main(void) {
             mesh_rotate(gMeshPlay, sinf(time)*glm_rad(25.0f), &yAxis);
             mesh_scale(gMeshPlay, 0.5f, 0.5f, 0.5f);
 
-            SDL_Event event;
-            if (SDL_PollEvent(&event)) {
-                switch (event.type) {
-                case SDL_QUIT:
-                    gApp->running = 0;
-                    break;
-                case SDL_KEYDOWN:
-                    switch (event.key.keysym.sym) {
-                    case SDLK_SPACE:
-                        camMovingDown = 1;
-                        break;
-                    case SDLK_x:
-                        gApp->running = 0;
-                        break;
-                    }
-                    break;
-
-                default:
-                    break;
-                }
-            }
-
             if (camMovingDown) {
                 camAnim_t += (1.0f/90.0f);
                 f_camAnim = easeInOutBack(camAnim_t);
@@ -941,10 +950,6 @@ int main(void) {
 
                 glm_vec3_copy(camEyeLerpRes, gApp->cam->cEye);
                 glm_vec3_copy(camViewDirLerpRes, gApp->cam->cViewDirection);
-
-                /// Action des mobs & gestion des interactions ///
-                bool *alarmStatus = move_objects(CRGame->m, time);
-                Update3DObj(CRGame, my_temp_mult, alarmStatus);
 
                 if (camAnim_t >= 1.0f) {
                     camMovingDown = 0;
@@ -1004,21 +1009,12 @@ int main(void) {
                 rollLink = 0;
             }
 
-            // Conséquences des coups
-            if (resMove > 0) {
-                // printf("Score: %d\n", CRGame->m->score);
-            } else if (resMove == 0) {
-                printf("Mouvement impossible !\n");
-            } else if (resMove == -1) {
-                // Game over !
+            // Conséquences d'un coup mortel
+            if (resMove == -1) {
+                // Game Over !
                 printf("Game Over !\n");
-                gApp->running = 0;
+                gameState = GAMEOVER;
             }
-    
-            /// Action des mobs & gestion des interactions ///
-            bool *alarmStatus = move_objects(CRGame->m, time);
-            time = get_time();
-            Update3DObj(CRGame, my_temp_mult, alarmStatus);
 
             // Animation joueur //
             /* Pourquoi ici ? Car on applique le déplacement classique puis on ajoute la couche animation supplémentaire 
@@ -1026,10 +1022,30 @@ int main(void) {
 
             /// Changement des états du jeu ///
             // printf("x: %f, y: %f, z: %f\n", CRGame->playerModel->mTransformMatrix[3][0], CRGame->playerModel->mTransformMatrix[3][1], CRGame->playerModel->mTransformMatrix[3][2]);
+        } else if (gameState == GAMEOVER) {
+            
+        }
+
+        /// Action des mobs & gestion des interactions ///
+        bool *alarmStatus = move_objects(CRGame->m, time);
+        time = get_time();
+        Update3DObj(CRGame, my_temp_mult, alarmStatus);
+
+        /// Animations du joueur ///
+        if (gameState == PLAY) {
+
+        } else if (gameState == GAMEOVER) {
+            // Animation de mort
+            if (move == ATTENDRE && CRGame->m->surfaces[(int) CRGame->m->player.y] != RIVER) {
+                // Squish! (Déso le poulet)
+                mesh_scale(CRGame->playerModel, 1.0f, 0.01f, 1.0f);
+            }
         }
 
         /// Rendu graphique ///
         CR_Rendering(CRGame);
+
+        /// On actualise le temps à la fin ///
     }
 
     // Zone de libération mémoire avant clôture
