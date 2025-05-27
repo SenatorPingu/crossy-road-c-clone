@@ -870,6 +870,7 @@ int main(void) {
     // SDL_SetRelativeMouseMode(SDL_TRUE);
 
     float time = get_time();
+    float dt;
     int move = ATTENDRE;
     int resMove = 0;
     int rollLink = 0;
@@ -1028,17 +1029,29 @@ int main(void) {
 
         /// Action des mobs & gestion des interactions ///
         bool *alarmStatus = move_objects(CRGame->m, time);
+        dt = time - get_time();
         time = get_time();
         Update3DObj(CRGame, my_temp_mult, alarmStatus);
 
         /// Animations du joueur ///
         if (gameState == PLAY) {
-
+            
         } else if (gameState == GAMEOVER) {
             // Animation de mort
-            if (move == ATTENDRE && CRGame->m->surfaces[(int) CRGame->m->player.y] != RIVER) {
+            static float deathOffset = 0.0f; 
+            int yPlayer = (int) CRGame->m->player.y;
+            if (move == ATTENDRE && CRGame->m->surfaces[yPlayer] != RIVER) {
                 // Squish! (Déso le poulet)
                 mesh_scale(CRGame->playerModel, 1.0f, 0.01f, 1.0f);
+            } else if (move == NORD || move == SUD) {
+                // SPLAF! (Un impact? Carglass répare, Carglass remplace)
+                if (move == NORD) {
+                    deathOffset += CRGame->m->chunks[yPlayer+1]->velocity*dt*18.0f;
+                } else {
+                    deathOffset += -CRGame->m->chunks[yPlayer-1]->velocity*dt*18.0f;
+                }
+                mesh_translate(CRGame->playerModel, deathOffset, 0.0f, 9.0f);
+                mesh_scale(CRGame->playerModel, 1.0f, 1.0f, 0.01f);
             }
         }
 
