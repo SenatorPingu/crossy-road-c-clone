@@ -29,7 +29,7 @@
 #define FORBIDDEN_INDEX 13
 
 //vitesse du train
-#define TRAIN_VELOCITY 30
+#define TRAIN_VELOCITY 40
 
 //vitesse des troncs
 #define MAX_LOGS_VELOCITY 4
