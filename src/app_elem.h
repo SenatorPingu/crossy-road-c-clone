@@ -113,9 +113,7 @@ void destroy_CrossyRoadGame(CrossyRoadGame *CRGame);
 
 void loadRessourcesForGame(sqlite3 *db, CrossyRoadGame *CRGame);
 
-#define MESH_ID_IA_SEGMENT 9999
 void init_iaViewObj(App *gApp, CrossyRoadGame *CRGame, int maxSeg);
-void update_iaViewObj(CrossyRoadGame *CRGame, int *path, int pathLength);
 void free_iaViewObj(CrossyRoadGame *CRGame);
 
 #endif

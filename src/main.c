@@ -380,6 +380,26 @@ void SetPowerupSpec(CrossyRoadGame *CRGame, int y, float my_temp_mult) {
     }
 }
 
+void update_iaViewObj(CrossyRoadGame *CRGame, int *path, int pathLength) {
+    // vec3 greenColor = {0.0f, 1.0f, 0.0f};
+    // vec3 redColor = {1.0f, 0.0f, 0.0f};
+    // vec3 color;
+
+    for (int i = 0; i < CRGame->iaViewMaxSeg; i++) {
+        if (i < pathLength) {
+            // De la couleur !
+            // glm_vec3_lerpc(greenColor, redColor, (float)i / (float)path_length, color);
+            loadObjDataIntoMesh(CRGame->allExtraData, 2, CRGame->iaViewObj[i]);
+            MeshSpecification(CRGame->iaViewObj[i]);
+            mesh_translate(CRGame->iaViewObj[i], 0.0f, 5.0f, 1.0f);
+            mesh_scale(CRGame->iaViewObj[i], 10.0f, 15.0f, 10.0f);
+        } else {
+            // On oublie leur existence
+            CRGame->iaViewObj[i]->id = -1;
+        }
+    }
+}
+
 void OneRollUpdate(CrossyRoadGame *CRGame) {
     //// D'abord on libère la mémoire qui va être oubliée lors du roulement
     for (int x = 0; x < WIDTH; x++) {
@@ -722,10 +742,9 @@ void CR_Rendering(CrossyRoadGame *CRGame) {
         Mesh3D** IA_ViewList = CRGame->iaViewObj;
         for (int i = path_index; i < path_length; i++) {
              // On vérifie au cas où
+            printf("Path index: %d, Path Length: %d\n", i, path_length);
             if (IA_ViewList[i] != NULL) {
-                if (IA_ViewList[i]->id == MESH_ID_IA_SEGMENT) {
-                    MeshDraw(IA_ViewList[i]);
-                }
+                MeshDraw(IA_ViewList[i]);
             }
         }
     }
