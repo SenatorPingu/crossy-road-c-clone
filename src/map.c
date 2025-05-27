@@ -39,7 +39,7 @@ int velocity(int score, int surface){
             return (score/SCORE_MAX_VELOCITY)*MAX_VEHICLES_VELOCITY+3;
             break;
         case RIVER:
-            return rand()%3;
+            return rand()%LOGS_VELOCITY +score/SCORE_MAX_VELOCITY;
             break;
     }
 }
