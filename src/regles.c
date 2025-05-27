@@ -5,6 +5,7 @@
 #include "conventions.h"
 #include "map.h"
 #include "data_base.h"
+#include "regles.h"
 
 #define unknown -1
 #define deadly 0
