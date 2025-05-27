@@ -189,7 +189,7 @@ int is_valid_move(map *gameMap, coord current_pos, int direction, int ticks)
     return 0;
 }
 
-coord *directions_to_coords(map *gameMap, int *directions, int len)
+coord *directions_to_coords(map *gameMap, coord *start, int *directions, int len)
 {
     coord *coords = malloc(len * sizeof(coord));
     if (coords == NULL)
@@ -197,7 +197,7 @@ coord *directions_to_coords(map *gameMap, int *directions, int len)
         fprintf(stderr, "Erreur d'allocation mémoire pour les coordonnées\n");
         return NULL;
     }
-    coords[0] = gameMap->player;
+    coords[0] = *start;
 
     for (int i = 1; i < len; i++)
     {
@@ -215,6 +215,8 @@ coord *directions_to_coords(map *gameMap, int *directions, int len)
             break;
         case OUEST:
             coords[i].x--;
+            break;
+        case ATTENDRE:
             break;
         default:
             free(coords);
@@ -345,10 +347,50 @@ int play(map *gameMap, int direction, int *rollLink)
         }
 
         // Si la surface n'est pas RIVER, on arrondit les coordonnées du joueur
-        if (gameMap->surfaces[(int)roundf(gameMap->player.y)] != RIVER)
+        if (gameMap->chunks[(int)roundf(gameMap->player.y)]->velocity == 0 || gameMap->surfaces[(int)roundf(gameMap->player.y)] != RIVER)
         {
             gameMap->player.x = (int)roundf(gameMap->player.x);
             gameMap->player.y = (int)roundf(gameMap->player.y);
+        }
+
+        // Si c'est un rondin, on aimante la position du joueur sur le rondin
+        if (gameMap->chunks[(int)roundf(gameMap->player.y)]->velocity != 0 && gameMap->surfaces[(int)roundf(gameMap->player.y)] == RIVER)
+        {
+            // Trouver le rondin sur lequel le joueur se trouve
+            data *objects = gameMap->chunks[(int)roundf(gameMap->player.y)]->objects;
+            if (objects && objects->size > 0)
+            {
+                for (int i = 0; i < objects->size; i++)
+                {
+                    if (objects->types[i] != 0)
+                    {
+                        int object_size = len_movable(objects->types[i]);
+                        float start = objects->positions[i];
+                        float end = objects->positions[i] + object_size;
+                        
+                        if (gameMap->player.x >= start && gameMap->player.x < end)
+                        {
+                            float relative_pos = gameMap->player.x - start;
+                            float center_0_5 = 0.5f;
+                            float center_1_5 = 1.5f;
+                            float center_2_5 = 2.5f;
+
+                            float dist_0_5 = fabs(relative_pos - center_0_5);
+                            float dist_1_5 = fabs(relative_pos - center_1_5);
+                            float dist_2_5 = fabs(relative_pos - center_2_5);
+
+                            if (dist_0_5 <= dist_1_5 && dist_0_5 <= dist_2_5) {
+                                gameMap->player.x = start + 0.5f;
+                            } else if (dist_1_5 <= dist_2_5) {
+                                gameMap->player.x = start + 1.5f;
+                            } else {
+                                gameMap->player.x = start + 2.5f;
+                            }
+                            break;
+                        }
+                    }
+                }
+            }
         }
 
         // Gestion des powerups (nouvelle structure)
@@ -359,7 +401,7 @@ int play(map *gameMap, int direction, int *rollLink)
         {
             for (int i = 0; i < powerups->size; i++)
             {
-                if ((int)roundf(powerups->positions[i]) == (int)roundf(gameMap->player.x) && powerups->types[i] != 0)
+                if (powerups->positions[i] - 0.5 <= gameMap->player.x && powerups->positions[i] + 0.5 >= gameMap->player.x && powerups->types[i] != 0)
                 {
                     found_powerup = 1;
                     powerup_index = i;

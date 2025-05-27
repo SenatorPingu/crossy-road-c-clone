@@ -18,7 +18,7 @@ int is_valid(map *gameMap, coord co, int ticks);
 int is_valid_move(map *gameMap, coord co, int direction, int ticks);
 
 // Convertit un tableau de directions en coordonnées correspondantes
-coord *directions_to_coords(map *gameMap, int *directions, int len);
+coord *directions_to_coords(map *gameMap, coord* start, int *directions, int len);
 
 // Calcule le score espéré pour un chemin donné
 int score(map *gameMap, coord *co, int len);
