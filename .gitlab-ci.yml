@@ -17,6 +17,7 @@ before_script:
   - apt-get install -y -qq sqlite3 libsqlite3-dev
   - apt-get install -y -qq libsdl2-dev libsdl2-image-dev
   - apt-get install -y -qq libncurses-dev
+  - apt-get install -y -qq libfreetype6-dev
 
 # Compilation du projet
 build:
