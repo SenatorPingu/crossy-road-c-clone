@@ -201,6 +201,13 @@ coord *directions_to_coords(map *gameMap, coord *start, int *directions, int len
 
     for (int i = 1; i < len; i++)
     {
+        // On décale les coordonnées du joueur si il prend un rondin
+        if (gameMap->chunks[(int)roundf(coords[i - 1].y)]->velocity != 0 && gameMap->surfaces[(int)roundf(coords[i - 1].y)] == RIVER)
+        {
+            coords[i - 1].x += gameMap->chunks[(int)roundf(coords[i - 1].y)]->velocity / TICKS;
+            coords[i - 1] = correct_position(coords[i - 1], gameMap);
+        }
+
         coords[i] = coords[i - 1];
         switch (directions[i])
         {
@@ -222,6 +229,8 @@ coord *directions_to_coords(map *gameMap, coord *start, int *directions, int len
             free(coords);
             return NULL;
         }
+        // Correction de la position du joueur
+        coords[i] = correct_position(coords[i], gameMap);
     }
     return coords;
 }
