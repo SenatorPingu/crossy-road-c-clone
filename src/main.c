@@ -46,7 +46,7 @@ mat4 u_textProj;
 int gameState = MENU;
 
 // Constantes caméra
-vec3 camEyePlateauJeu = {15.0f, 5.0f, 0.0f};
+vec3 camEyePlateauJeu = {15.0f, 6.0f, 1.0f};
 vec3 camViewDirPlateauJeu = {-0.5f, -0.9f, -1.0f};
 vec3 camEyeMenu = {12.0f, 40.0f, 50.0f};
 vec3 camViewDirMenu = {0.0f, 0.0f, -1.0f};
@@ -934,7 +934,7 @@ int main(void) {
             }
 
             if (camMovingDown) {
-                camAnim_t += (1.0f/120.0f);
+                camAnim_t += (1.0f/90.0f);
                 f_camAnim = easeInOutBack(camAnim_t);
                 glm_vec3_lerp(camEyeMenu, camEyePlateauJeu, f_camAnim, camEyeLerpRes);
                 glm_vec3_lerp(camViewDirMenu, camViewDirPlateauJeu, f_camAnim, camViewDirLerpRes);
