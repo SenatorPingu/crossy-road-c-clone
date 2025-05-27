@@ -26,6 +26,7 @@ CrossyRoadGame *CRGame;
 Mesh3D *gMeshLogo, *gMeshPlay;
 sqlite3 *db;
 int isPlayerHuman = 1;
+int isIA_ViewActive = 0;
 int isCamFree = 0;
 
 Character** Characters;
@@ -41,6 +42,15 @@ float chicken_scale_mult = 0.5f;
 vec3 yAxis = {0.0f, 1.0f, 0.0f};
 mat4 u_textProj;
 
+// Partie IA // (Oui c'est horrible de mettre ça là mais je veux une variable globale pour le moment)
+int ticks_max = 300;
+int path_index = 0;
+int *path = NULL;
+int path_length = 0;
+const int iaWaitInit = 60;
+int iaWait = iaWaitInit;
+
+// Partie gameState
 #define MENU 0
 #define PLAY 1
 #define GAMEOVER 2
@@ -378,9 +388,9 @@ void OneRollUpdate(CrossyRoadGame *CRGame) {
         destroy_mesh(CRGame->powerupsObj[0][x]);
     }
     // Ne pas oublier les lignes en elles-mêmes (et oui...)
-    free(CRGame->map3DTiles[0]); 
-    free(CRGame->currentObjects[0]); 
-    free(CRGame->powerupsObj[0]); 
+    free(CRGame->map3DTiles[0]);
+    free(CRGame->currentObjects[0]);
+    free(CRGame->powerupsObj[0]);
 
     //// Ensuite ROULEMENT !
     for (int y = 0; y < LENGTH-1; y++) {
@@ -707,6 +717,19 @@ void CR_Rendering(CrossyRoadGame *CRGame) {
         }
     }
 
+    //// Affichage de la vue IA ////
+    if (isIA_ViewActive) {
+        Mesh3D** IA_ViewList = CRGame->iaViewObj;
+        for (int i = path_index; i < path_length; i++) {
+             // On vérifie au cas où
+            if (IA_ViewList[i] != NULL) {
+                if (IA_ViewList[i]->id == MESH_ID_IA_SEGMENT) {
+                    MeshDraw(IA_ViewList[i]);
+                }
+            }
+        }
+    }
+
     //// Affichage du texte ////
     // Options OpenGL pour ajout du texte
     if (gameState == PLAY) {
@@ -716,6 +739,7 @@ void CR_Rendering(CrossyRoadGame *CRGame) {
 
         vec3 textYellowColor = {1.0f, 1.0f, 0.0f};
         vec3 textWhiteColor = {1.0f, 1.0f, 1.0f};
+        vec3 textRedColor = {1.0f, 0.0f, 0.0f};
         char scoreText[30]; // Attention au dépassement (ça n'arrive pas j'espère)
         char coinsText[30]; // Attention au dépassement (ça n'arrive pas j'espère)
         sprintf(scoreText, "Score : %d", CRGame->m->score);
@@ -724,6 +748,11 @@ void CR_Rendering(CrossyRoadGame *CRGame) {
         RenderText(gApp->textShader, coinsText, gApp->scrWidth-15.0f-GetTextRenderWidth(Characters, coinsText, 1.0f), gApp->scrHeight-50.0f, 1.0f, &textYellowColor);
         // C'est un peu dégueu mais on verra plus tard
         // (gApp->scrWidth - GetTextRenderWidth(Characters, scoreText, 1.0f))/2.0f
+
+        if (isIA_ViewActive) {
+            char *text = "IA VIEW";
+            RenderText(gApp->textShader, text, (gApp->scrWidth - GetTextRenderWidth(Characters, text, 1.25f))/2.0f, gApp->scrHeight-60.0f, 1.25f, &textRedColor);
+        }
     }
 
     // Mise à jour de l'écran
@@ -736,6 +765,9 @@ void CleanUp(void) {
 
     // Suppression de notre application
     destroy_Application(gApp);
+
+    // Suppression de la vision IA
+    free_iaViewObj(CRGame);
 
     // Supression des objects d'OpenGL
     destroy_mesh(gMeshLogo);
@@ -798,7 +830,10 @@ int playerInput(void) {
                     return EST;
                     break;
                 case SDLK_i:
-                    isPlayerHuman = 0;
+                    if (isPlayerHuman) {
+                        isPlayerHuman = 0;
+                        init_iaViewObj(gApp, CRGame, ticks_max);
+                    }
                     break;
                 }
                 break;
@@ -874,14 +909,6 @@ int main(void) {
     int move = ATTENDRE;
     int resMove = 0;
     int rollLink = 0;
-    
-    // Partie IA //
-    int ticks_max = 300;
-    int path_index = 0;
-    int *path = NULL;
-    int path_length = 0;
-    int iaWaitInit = 60;
-    int iaWait = iaWaitInit;
 
     // Partie animation logo //
     float rotAngleLogo = 0.0f;
@@ -893,7 +920,7 @@ int main(void) {
     while (gApp->running) {
         // Si on n'est pas en plein jeu alors on récupère ici les inputs client
         SDL_Event event;
-        if (gameState == MENU || gameState == GAMEOVER) {
+        if ((gameState == MENU || gameState == GAMEOVER) || (gameState == PLAY && !isPlayerHuman)) {
             if (SDL_PollEvent(&event)) {
                 switch (event.type) {
                 case SDL_QUIT:
@@ -914,6 +941,9 @@ int main(void) {
                         break;
                     case SDLK_x:
                         gApp->running = 0;
+                        break;
+                    case SDLK_v:
+                        isIA_ViewActive = !(isIA_ViewActive);
                         break;
                     }
                     break;
@@ -1024,7 +1054,7 @@ int main(void) {
             /// Changement des états du jeu ///
             // printf("x: %f, y: %f, z: %f\n", CRGame->playerModel->mTransformMatrix[3][0], CRGame->playerModel->mTransformMatrix[3][1], CRGame->playerModel->mTransformMatrix[3][2]);
         } else if (gameState == GAMEOVER) {
-            
+            // Je sais pas encore quoi mettre là
         }
 
         /// Action des mobs & gestion des interactions ///
@@ -1040,7 +1070,7 @@ int main(void) {
             // Animation de mort
             static float deathOffset = 0.0f; 
             int yPlayer = (int) CRGame->m->player.y;
-            
+
             if ((move == ATTENDRE || move == OUEST || move == EST) && CRGame->m->surfaces[yPlayer] != RIVER) {
                 // Squish! (Déso le poulet)
                 mesh_scale(CRGame->playerModel, 1.0f, 0.01f, 1.0f);
