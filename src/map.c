@@ -28,6 +28,7 @@ void init_seed()
 }
 
 int velocity(int score, int surface){
+    init_seed();
     switch(surface){
         case LAWN:
             return 0;
@@ -36,10 +37,10 @@ int velocity(int score, int surface){
             return TRAIN_VELOCITY;
             break;
         case ROAD:
-            return (score/SCORE_MAX_VELOCITY)*MAX_VEHICLES_VELOCITY+3;
+            return (score/SCORE_MAX_VELOCITY)*MAX_VEHICLES_VELOCITY+ rand()%2+2;
             break;
         case RIVER:
-            return (score/SCORE_MAX_VELOCITY)*MAX_LOGS_VELOCITY;
+            return rand()%LOGS_VELOCITY + score/SCORE_MAX_VELOCITY;
             break;
     }
 }
