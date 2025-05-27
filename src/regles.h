@@ -26,4 +26,7 @@ int score(map *gameMap, coord *co, int len);
 // Déplace le joueur selon la direction et met à jour la map.
 int play(map *gameMap, int direction, int *rollLink);
 
+// Correction de la position
+coord correct_position(coord co, map *gameMap);
+
 #endif // REGLES_H

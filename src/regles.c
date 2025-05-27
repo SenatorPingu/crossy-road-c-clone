@@ -259,6 +259,62 @@ int score(map *gameMap, coord *co, int len)
     return score;
 }
 
+coord correct_position(coord co, map *gameMap)
+{
+    // Si la surface n'est pas RIVER, on arrondit les coordonnées du joueur
+    if (gameMap->chunks[(int)roundf(co.y)]->velocity == 0 || gameMap->surfaces[(int)roundf(co.y)] != RIVER)
+    {
+        co.x = (int)roundf(co.x);
+        co.y = (int)roundf(co.y);
+    }
+
+    // Si c'est un rondin, on aimante la position du joueur sur le rondin
+    if (gameMap->chunks[(int)roundf(co.y)]->velocity != 0 && gameMap->surfaces[(int)roundf(co.y)] == RIVER)
+    {
+        // Trouver le rondin sur lequel le joueur se trouve
+        data *objects = gameMap->chunks[(int)roundf(co.y)]->objects;
+        if (objects && objects->size > 0)
+        {
+            for (int i = 0; i < objects->size; i++)
+            {
+                if (objects->types[i] != 0)
+                {
+                    int object_size = len_movable(objects->types[i]);
+                    float start = objects->positions[i];
+                    float end = objects->positions[i] + object_size;
+
+                    if (co.x >= start && co.x < end)
+                    {
+                        float relative_pos = co.x - start;
+                        float center_0_5 = 0.5f;
+                        float center_1_5 = 1.5f;
+                        float center_2_5 = 2.5f;
+
+                        float dist_0_5 = fabs(relative_pos - center_0_5);
+                        float dist_1_5 = fabs(relative_pos - center_1_5);
+                        float dist_2_5 = fabs(relative_pos - center_2_5);
+
+                        if (dist_0_5 <= dist_1_5 && dist_0_5 <= dist_2_5)
+                        {
+                            co.x = start + 0.5f;
+                        }
+                        else if (dist_1_5 <= dist_2_5)
+                        {
+                            co.x = start + 1.5f;
+                        }
+                        else
+                        {
+                            co.x = start + 2.5f;
+                        }
+                        break;
+                    }
+                }
+            }
+        }
+    }
+    return co;
+}
+
 static float last_movement_time = -1.0f;
 
 int play(map *gameMap, int direction, int *rollLink)
@@ -310,110 +366,70 @@ int play(map *gameMap, int direction, int *rollLink)
             return -1;
         }
         else if (gameMap->surfaces[(int)roundf(gameMap->player.y)] == RIVER &&
-                     (gameMap->player.x < (WIDTH - WIDTH_EXPLOITABLE) / 2 || gameMap->player.x >= (WIDTH + WIDTH_EXPLOITABLE) / 2))
-            {
-                return -1;
-            }
-            else
-            {
-                return 1;
-            } // Attente réussie
-        }
-
-        // Vérifier si la case est mortelle (obstacle, eau, etc.)
-        if (is_valid(gameMap, next, 0) == deadly)
-            return -1; // Mort
-
-        // Vérifier si la case est bloquée (arbre, mur, etc.)
-        if (is_valid(gameMap, next, 0) == blocked)
-            return 0; // Mouvement impossible
-
-        if (next.y == START.y - 3)
+                 (gameMap->player.x < (WIDTH - WIDTH_EXPLOITABLE) / 2 || gameMap->player.x >= (WIDTH + WIDTH_EXPLOITABLE) / 2))
         {
-            // si le joueur descend vers le bas (SUD) et atteint le bas de l'écran il meurt
-            return -1; // Mort
-        }
-
-        // Si le joueur avance vers le haut (NORD) et atteint le haut de l'écran, on fait défiler la map
-        if (direction == NORD && next.y > START.y)
-        {
-            one_roll(gameMap, gameMap->score);
-            *rollLink = 1;
+            return -1;
         }
         else
         {
-            // Déplacement normal
-            gameMap->player = next;
-        }
-
-        // Si la surface n'est pas RIVER, on arrondit les coordonnées du joueur
-        if (gameMap->chunks[(int)roundf(gameMap->player.y)]->velocity == 0 || gameMap->surfaces[(int)roundf(gameMap->player.y)] != RIVER)
-        {
-            gameMap->player.x = (int)roundf(gameMap->player.x);
-            gameMap->player.y = (int)roundf(gameMap->player.y);
-        }
-
-        // Si c'est un rondin, on aimante la position du joueur sur le rondin
-        if (gameMap->chunks[(int)roundf(gameMap->player.y)]->velocity != 0 && gameMap->surfaces[(int)roundf(gameMap->player.y)] == RIVER)
-        {
-            // Trouver le rondin sur lequel le joueur se trouve
-            data *objects = gameMap->chunks[(int)roundf(gameMap->player.y)]->objects;
-            if (objects && objects->size > 0)
-            {
-                for (int i = 0; i < objects->size; i++)
-                {
-                    if (objects->types[i] != 0)
-                    {
-                        int object_size = len_movable(objects->types[i]);
-                        float start = objects->positions[i];
-                        float end = objects->positions[i] + object_size;
-                        
-                        if (gameMap->player.x >= start && gameMap->player.x < end)
-                        {
-                            float relative_pos = gameMap->player.x - start;
-                            float center_0_5 = 0.5f;
-                            float center_1_5 = 1.5f;
-                            float center_2_5 = 2.5f;
-
-                            float dist_0_5 = fabs(relative_pos - center_0_5);
-                            float dist_1_5 = fabs(relative_pos - center_1_5);
-                            float dist_2_5 = fabs(relative_pos - center_2_5);
-
-                            if (dist_0_5 <= dist_1_5 && dist_0_5 <= dist_2_5) {
-                                gameMap->player.x = start + 0.5f;
-                            } else if (dist_1_5 <= dist_2_5) {
-                                gameMap->player.x = start + 1.5f;
-                            } else {
-                                gameMap->player.x = start + 2.5f;
-                            }
-                            break;
-                        }
-                    }
-                }
-            }
-        }
-
-        // Gestion des powerups (nouvelle structure)
-        int found_powerup = 0;
-        int powerup_index = -1;
-        data *powerups = gameMap->chunks[(int)roundf(gameMap->player.y)]->powerups;
-        if (powerups && powerups->size > 0)
-        {
-            for (int i = 0; i < powerups->size; i++)
-            {
-                if (powerups->positions[i] - 0.5 <= gameMap->player.x && powerups->positions[i] + 0.5 >= gameMap->player.x && powerups->types[i] != 0)
-                {
-                    found_powerup = 1;
-                    powerup_index = i;
-                    break;
-                }
-            }
-        }
-        if (found_powerup)
-        {
-            gameMap->argent += 1;
-            powerups->types[powerup_index] = 0;
-        }
-
-        return 1; // Mouvement réussi
+            return 1;
+        } // Attente réussie
     }
+
+    // Vérifier si la case est mortelle (obstacle, eau, etc.)
+    if (is_valid(gameMap, next, 0) == deadly)
+        return -1; // Mort
+
+    // Vérifier si la case est bloquée (arbre, mur, etc.)
+    if (is_valid(gameMap, next, 0) == blocked)
+        return 0; // Mouvement impossible
+
+    if (next.y == START.y - 3)
+    {
+        // si le joueur descend vers le bas (SUD) et atteint le bas de l'écran il meurt
+        return -1; // Mort
+    }
+
+    // Si le joueur avance vers le haut (NORD) et atteint le haut de l'écran, on fait défiler la map
+    if (direction == NORD && next.y > START.y)
+    {
+        one_roll(gameMap, gameMap->score);
+        *rollLink = 1;
+    }
+    else
+    {
+        // Déplacement normal
+        gameMap->player = next;
+    }
+    // affichons la position du joueur
+    printf("Position du joueur : (%.2f, %.2f)\n", gameMap->player.x, gameMap->player.y);
+
+    gameMap->player = correct_position(gameMap->player, gameMap);
+
+    // Afficher la position du joueur après le mouvement
+    printf("Position du joueur après mouvement : (%.2f, %.2f)\n", gameMap->player.x, gameMap->player.y);
+
+    // Gestion des powerups (nouvelle structure)
+    int found_powerup = 0;
+    int powerup_index = -1;
+    data *powerups = gameMap->chunks[(int)roundf(gameMap->player.y)]->powerups;
+    if (powerups && powerups->size > 0)
+    {
+        for (int i = 0; i < powerups->size; i++)
+        {
+            if (powerups->positions[i] - 0.2 <= gameMap->player.x && powerups->positions[i] + 0.2 >= gameMap->player.x && powerups->types[i] != 0)
+            {
+                found_powerup = 1;
+                powerup_index = i;
+                break;
+            }
+        }
+    }
+    if (found_powerup)
+    {
+        gameMap->argent += 1;
+        powerups->types[powerup_index] = 0;
+    }
+
+    return 1; // Mouvement réussi
+}
