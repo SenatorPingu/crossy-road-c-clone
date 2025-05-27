@@ -363,7 +363,7 @@ void loadRessourcesForGame(sqlite3 *db, CrossyRoadGame *CRGame) {
     CRGame->allExtraData[2] = loadObjectDataFromFile(2, "3D_Assets/Extras/Cube.ply");
 }
 
-void init_iaViewObj(App *app, CrossyRoadGame *CRGame, int maxSeg) {
+void init_iaViewObj(CrossyRoadGame *CRGame, int maxSeg) {
     // On fixe la limite de stockage
     CRGame->iaViewMaxSeg = maxSeg;
 
@@ -371,7 +371,6 @@ void init_iaViewObj(App *app, CrossyRoadGame *CRGame, int maxSeg) {
     Mesh3D** stockageSeg = (Mesh3D**) malloc(maxSeg * sizeof(Mesh3D*));
     for (int i = 0; i < maxSeg; i++) {
         stockageSeg[i] = create_mesh();
-        set_mesh_pipeline(stockageSeg[i], app->mainShader->ID);
     }
 
     // On place tout ça dans CRGame
@@ -379,6 +378,7 @@ void init_iaViewObj(App *app, CrossyRoadGame *CRGame, int maxSeg) {
 }
 
 void free_iaViewObj(CrossyRoadGame *CRGame) {
+    printf("1: %d, 2: %d\n", (CRGame->iaViewMaxSeg != 0), (CRGame->iaViewObj != NULL));
     if (CRGame->iaViewMaxSeg != 0 && CRGame->iaViewObj != NULL) {
         for (int i = 0; i < CRGame->iaViewMaxSeg; i++) {
             destroy_mesh(CRGame->iaViewObj[i]);

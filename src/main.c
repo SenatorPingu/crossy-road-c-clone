@@ -26,7 +26,7 @@ CrossyRoadGame *CRGame;
 Mesh3D *gMeshLogo, *gMeshPlay;
 sqlite3 *db;
 int isPlayerHuman = 1;
-int isIA_ViewActive = 0;
+int isIA_ViewActive = 1;
 int isCamFree = 0;
 
 Character** Characters;
@@ -48,7 +48,7 @@ int path_index = 0;
 int *path = NULL;
 int path_length = 0;
 const int iaWaitInit = 60;
-int iaWait = iaWaitInit;
+int iaWait = 0;
 
 // Partie gameState
 #define MENU 0
@@ -211,6 +211,9 @@ void InitializeProgram(App* app) {
 
     // Initialisation jeu
     CRGame = create_CrossyRoadGame(db);
+
+    // Initialisation Vision IA
+    init_iaViewObj(CRGame, ticks_max);
 }
 
 // Recherche et Gestion d'erreurs - OpenGL
@@ -385,19 +388,15 @@ void update_iaViewObj(CrossyRoadGame *CRGame, int *path, int pathLength) {
     // vec3 redColor = {1.0f, 0.0f, 0.0f};
     // vec3 color;
     
-    printf("Bonjour!\n");
     for (int i = 0; i < CRGame->iaViewMaxSeg; i++) {
         if (i < pathLength) {
-            destroy_mesh(CRGame->iaViewObj[i]);
-            CRGame->iaViewObj[i] = create_mesh();
-
             // De la couleur !
             // glm_vec3_lerpc(greenColor, redColor, (float)i / (float)path_length, color);
+            mesh_specification_deletion(CRGame->iaViewObj[i]);
 
-            loadObjDataIntoMesh(CRGame->allExtraData, 0, CRGame->iaViewObj[i]);
+            loadObjDataIntoMesh(CRGame->allExtraData, 2, CRGame->iaViewObj[i]);
             MeshSpecification(CRGame->iaViewObj[i]);
             mesh_translate(CRGame->iaViewObj[i], 0.0f, 0.0f, 0.0f);
-            mesh_scale(CRGame->iaViewObj[i], 10.0f, 15.0f, 10.0f);
         } else {
             // On oublie leur existence
             CRGame->iaViewObj[i]->id = -1;
@@ -706,6 +705,10 @@ void SetMeshesPipeline(CrossyRoadGame *CRGame) {
             set_mesh_pipeline(CRGame->powerupsObj[y][x], gApp->mainShader->ID);
         }
     }
+
+    for (int i = 0; i < CRGame->iaViewMaxSeg; i++) {
+        set_mesh_pipeline(CRGame->iaViewObj[i], gApp->mainShader->ID);
+    }
 }
 
 void CR_Rendering(CrossyRoadGame *CRGame) {
@@ -746,7 +749,6 @@ void CR_Rendering(CrossyRoadGame *CRGame) {
     if (isIA_ViewActive) {
         for (int i = path_index; i < path_length; i++) {
              // On vérifie au cas où
-            printf("Path index: %d, Path Length: %d\n", i, path_length);
             MeshDraw(CRGame->iaViewObj[i]);
         }
     }
@@ -784,11 +786,11 @@ void CleanUp(void) {
     // Suppression de la liste des caractères (Rendu Texte)
     free_Characters(Characters);
 
-    // Suppression de notre application
-    destroy_Application(gApp);
-
     // Suppression de la vision IA
     free_iaViewObj(CRGame);
+
+    // Suppression de notre application
+    destroy_Application(gApp);
 
     // Supression des objects d'OpenGL
     destroy_mesh(gMeshLogo);
@@ -853,7 +855,6 @@ int playerInput(void) {
                 case SDLK_i:
                     if (isPlayerHuman) {
                         isPlayerHuman = 0;
-                        init_iaViewObj(gApp, CRGame, ticks_max);
                     }
                     break;
                 }
@@ -1027,13 +1028,13 @@ int main(void) {
                         }
                         path_index = 0;
                         path = find_path(CRGame->m, CRGame->m->player, GOAL, ticks_max, &path_length);
-                        
+                        update_iaViewObj(CRGame, path, path_length);
+
                         if (path == NULL || path_length == 0) {
                             break;
                         }
 
-                        update_iaViewObj(CRGame, path, path_length);
-                        //print_path(path, path_length);
+                        print_path(path, path_length);
                     }
                     
                     move = path[path_index];
@@ -1043,7 +1044,7 @@ int main(void) {
                 } else {
                     iaWait--;
                 }
-                printf("IA Wait: %d\n", iaWait);
+                // printf("IA Wait: %d\n", iaWait);
             }
 
             resMove = play(CRGame->m, move, &rollLink);

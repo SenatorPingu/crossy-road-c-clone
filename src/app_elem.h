@@ -113,7 +113,7 @@ void destroy_CrossyRoadGame(CrossyRoadGame *CRGame);
 
 void loadRessourcesForGame(sqlite3 *db, CrossyRoadGame *CRGame);
 
-void init_iaViewObj(App *app, CrossyRoadGame *CRGame, int maxSeg);
+void init_iaViewObj(CrossyRoadGame *CRGame, int maxSeg);
 void free_iaViewObj(CrossyRoadGame *CRGame);
 
 #endif
