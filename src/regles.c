@@ -240,21 +240,26 @@ int score(map *gameMap, coord *co, int len)
     int score = gameMap->score + maxy - gameMap->player.y;
     for (int i = 0; i < len; i++)
     {
-        // Recherche d'un powerup à la position (co[i].x, co[i].y)
-        int powerup_value = 0;
-        data *powerups = gameMap->chunks[(int)co[i].y]->powerups;
+        // Gestion des powerups (nouvelle structure)
+        int found_powerup = 0;
+        int powerup_index = -1;
+        data *powerups = gameMap->chunks[(int)roundf(co[i].y)]->powerups;
         if (powerups && powerups->size > 0)
         {
             for (int j = 0; j < powerups->size; j++)
             {
-                if ((int)roundf(powerups->positions[j]) == (int)roundf(co[i].x) && powerups->types[j] != 0)
+                if (powerups->positions[j] - 0.5 <= co[i].x && powerups->positions[j] + 0.5 >= co[i].x && powerups->types[j] != 0)
                 {
-                    powerup_value = powerups->types[j];
+                    found_powerup = 1;
+                    powerup_index = j;
                     break;
                 }
             }
         }
-        score += powerup_value;
+        if (found_powerup)
+        {
+            score += 1;
+        }
     }
     return score;
 }
