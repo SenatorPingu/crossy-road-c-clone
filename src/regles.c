@@ -5,11 +5,15 @@
 #include "conventions.h"
 #include "map.h"
 #include "data_base.h"
+#include "regles.h"
 
-#define unknown -1
-#define deadly 0
-#define pass 1
-#define blocked 2
+/**
+ * @brief Constantes définissant les états possibles d'une case de la map
+ */
+#define unknown -1  /**< Type de surface inconnu ou non défini */
+#define deadly 0    /**< Case mortelle (collision, noyade, etc.) */
+#define pass 1      /**< Case traversable sans danger */
+#define blocked 2   /**< Case bloquée par un obstacle fixe */
 
 coord get_global_coordinate(coord co, map *gameMap)
 {
@@ -29,17 +33,21 @@ coord get_local_coordinate(coord co, map *gameMap)
 
 int is_valid(map *gameMap, coord co, int ticks)
 {
+    // Vérification 1: Zone mortelle en bas de l'écran (limite inférieure)
     if (co.y <= START.y - 3)
     {
         return deadly;
     }
+    // Vérification 2: Limites de la zone exploitable (couloir central)
     else if (co.x < (WIDTH - WIDTH_EXPLOITABLE) / 2 || co.x >= (WIDTH + WIDTH_EXPLOITABLE) / 2 || co.y < 0 || co.y >= LENGTH)
     {
         return blocked;
     }
     else
     {
+        // Vérification 3: Détection des objets mobiles avec calcul de position future
         int found_object = 0;
+        // Calcul de l'offset de déplacement des objets basé sur leur vitesse
         float offset = gameMap->chunks[(int)roundf(co.y)]->velocity / TICKS * ticks;
         if (gameMap->chunks[(int)roundf(co.y)]->objects && gameMap->chunks[(int)roundf(co.y)]->objects->size > 0)
         {
@@ -69,8 +77,10 @@ int is_valid(map *gameMap, coord co, int ticks)
                 }
             }
         }
+        // Vérification 4: Analyse du comportement selon le type de surface
         if (gameMap->surfaces[(int)roundf(co.y)] == RIVER)
         {
+            // RIVIÈRE: sans rondin = noyade, avec rondin = sécurisé
             if (!found_object)
             {
                 return deadly;
@@ -82,6 +92,7 @@ int is_valid(map *gameMap, coord co, int ticks)
         }
         else if (gameMap->surfaces[(int)roundf(co.y)] == ROAD)
         {
+            // ROUTE: avec véhicule = collision mortelle, sans véhicule = passage libre
             if (found_object)
             {
                 return deadly;
@@ -93,6 +104,7 @@ int is_valid(map *gameMap, coord co, int ticks)
         }
         else if (gameMap->surfaces[(int)roundf(co.y)] == LAWN)
         {
+            // PELOUSE: avec arbre = bloqué, sans arbre = passage libre
             if (found_object)
             {
                 return blocked;
@@ -104,6 +116,7 @@ int is_valid(map *gameMap, coord co, int ticks)
         }
         else if (gameMap->surfaces[(int)roundf(co.y)] == RAILS)
         {
+            // RAILS: avec train = collision mortelle, sans train = passage libre
             if (found_object)
             {
                 return deadly;
@@ -191,16 +204,28 @@ int is_valid_move(map *gameMap, coord current_pos, int direction, int ticks)
 
 coord *directions_to_coords(map *gameMap, coord *start, int *directions, int len)
 {
+    // Allocation de mémoire pour le tableau de coordonnées résultant
     coord *coords = malloc(len * sizeof(coord));
     if (coords == NULL)
     {
         fprintf(stderr, "Erreur d'allocation mémoire pour les coordonnées\n");
         return NULL;
     }
+    // La première coordonnée est la position de départ
     coords[0] = *start;
 
+    // Simulation de chaque mouvement de la séquence
     for (int i = 1; i < len; i++)
     {
+        // Gestion spéciale pour les rivières: déplacement automatique avec les rondins
+        if (gameMap->chunks[(int)roundf(coords[i - 1].y)]->velocity != 0 && gameMap->surfaces[(int)roundf(coords[i - 1].y)] == RIVER)
+        {
+            // Décalage horizontal du joueur en fonction de la vitesse du rondin
+            coords[i - 1].x += gameMap->chunks[(int)roundf(coords[i - 1].y)]->velocity / TICKS;
+            coords[i - 1] = correct_position(coords[i - 1], gameMap);
+        }
+
+        // Application du mouvement selon la direction spécifiée
         coords[i] = coords[i - 1];
         switch (directions[i])
         {
@@ -217,18 +242,22 @@ coord *directions_to_coords(map *gameMap, coord *start, int *directions, int len
             coords[i].x--;
             break;
         case ATTENDRE:
-            break;
+            break; // Pas de changement de position
         default:
+            // Direction invalide, libérer la mémoire et retourner NULL
             free(coords);
             return NULL;
         }
+        // Correction automatique de la position selon les règles du jeu
+        coords[i] = correct_position(coords[i], gameMap);
     }
     return coords;
 }
 
-// On donne le chemin pour obtimiser le score espéré
+// Calcule le score espéré pour un chemin donné en optimisant la progression et les collectibles
 int score(map *gameMap, coord *co, int len)
 {
+    // Étape 1: Trouver la coordonnée Y maximale atteinte dans le chemin
     int maxy = gameMap->player.y;
     for (int i = 0; i < len; i++)
     {
@@ -237,24 +266,33 @@ int score(map *gameMap, coord *co, int len)
             maxy = (int)roundf(co[i].y);
         }
     }
+    // Étape 2: Calculer le score de progression (score actuel + distance parcourue)
     int score = gameMap->score + maxy - gameMap->player.y;
+    
+    // Étape 3: Ajouter les points bonus pour chaque powerup collecté sur le chemin
     for (int i = 0; i < len; i++)
     {
-        // Recherche d'un powerup à la position (co[i].x, co[i].y)
-        int powerup_value = 0;
-        data *powerups = gameMap->chunks[(int)co[i].y]->powerups;
+        // Gestion des powerups (nouvelle structure)
+        int found_powerup = 0;
+        int powerup_index = -1;
+        data *powerups = gameMap->chunks[(int)roundf(co[i].y)]->powerups;
         if (powerups && powerups->size > 0)
         {
             for (int j = 0; j < powerups->size; j++)
             {
-                if ((int)roundf(powerups->positions[j]) == (int)roundf(co[i].x) && powerups->types[j] != 0)
+                // Vérification si le joueur passe sur un powerup (zone de 1x1 centrée sur la position)
+                if (powerups->positions[j] - 0.5 <= co[i].x && powerups->positions[j] + 0.5 >= co[i].x && powerups->types[j] != 0)
                 {
-                    powerup_value = powerups->types[j];
+                    found_powerup = 1;
+                    powerup_index = j;
                     break;
                 }
             }
         }
-        score += powerup_value;
+        if (found_powerup)
+        {
+            score += 1; // Bonus de +1 point par powerup collecté
+        }
     }
     return score;
 }
@@ -315,10 +353,15 @@ coord correct_position(coord co, map *gameMap)
     return co;
 }
 
+/**
+ * @brief Variable statique pour la limitation de vitesse des mouvements
+ * Stocke le timestamp du dernier mouvement pour empêcher les mouvements trop rapides
+ */
 static float last_movement_time = -1.0f;
 
 int play(map *gameMap, int direction, int *rollLink)
 {
+    // Vérification de la limitation de vitesse (sauf pour ATTENDRE)
     if (direction != ATTENDRE)
     {
         float current_time = get_time();
