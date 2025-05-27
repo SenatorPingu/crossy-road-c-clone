@@ -352,6 +352,10 @@ int play(map *gameMap, int direction, int *rollLink)
     default:
         return 0;
     }
+    
+    // Corriger la position du joueur
+    next = correct_position(next, gameMap);
+
     // Vérifier les limites de la zone exploitable (couloir central)
     if (direction != ATTENDRE && (next.x < (WIDTH - WIDTH_EXPLOITABLE) / 2 || next.x >= (WIDTH + WIDTH_EXPLOITABLE) / 2 || next.y < 0 || next.y >= LENGTH))
     {
@@ -401,13 +405,6 @@ int play(map *gameMap, int direction, int *rollLink)
         // Déplacement normal
         gameMap->player = next;
     }
-    // affichons la position du joueur
-    printf("Position du joueur : (%.2f, %.2f)\n", gameMap->player.x, gameMap->player.y);
-
-    gameMap->player = correct_position(gameMap->player, gameMap);
-
-    // Afficher la position du joueur après le mouvement
-    printf("Position du joueur après mouvement : (%.2f, %.2f)\n", gameMap->player.x, gameMap->player.y);
 
     // Gestion des powerups (nouvelle structure)
     int found_powerup = 0;
@@ -417,7 +414,7 @@ int play(map *gameMap, int direction, int *rollLink)
     {
         for (int i = 0; i < powerups->size; i++)
         {
-            if (powerups->positions[i] - 0.2 <= gameMap->player.x && powerups->positions[i] + 0.2 >= gameMap->player.x && powerups->types[i] != 0)
+            if (powerups->positions[i] - 0.5 <= gameMap->player.x && powerups->positions[i] + 0.5 >= gameMap->player.x && powerups->types[i] != 0)
             {
                 found_powerup = 1;
                 powerup_index = i;
