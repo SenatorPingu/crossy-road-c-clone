@@ -57,12 +57,6 @@ int is_valid(map *gameMap, coord co, int ticks)
                 float object_position = gameMap->chunks[(int)roundf(co.y)]->objects->positions[i] + offset;
                 int object_type = gameMap->chunks[(int)roundf(co.y)]->objects->types[i];
 
-                // Ignorer les objets de type 0 (vides)
-                if (object_type == 0)
-                {
-                    continue;
-                }
-
                 // Obtenir la taille de l'objet
                 int object_size = len_movable(object_type);
 
