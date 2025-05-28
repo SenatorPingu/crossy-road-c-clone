@@ -47,7 +47,7 @@ int ticks_max = 300;
 int path_index = 0;
 int *path = NULL;
 int path_length = 0;
-const int iaWaitInit = 60;
+const int iaWaitInit = 180;
 int iaWait = 0;
 
 // Partie gameState
@@ -428,14 +428,18 @@ void update_iaViewObj(CrossyRoadGame *CRGame, int *path, int pathLength) {
 
             float new_x = (iaCurrentPos.x + iaNextPos.x)/2.0f;
             float new_y = (iaCurrentPos.y + iaNextPos.y)/2.0f;
-            mesh_translate(CRGame->iaViewObj[i], new_x+1.0f, 1.0f, -new_y);
-            mesh_scale(CRGame->iaViewObj[i], 0.5f, 0.5f, 9.0f);
+            float x_map_offset = (WIDTH-WIDTH_EXPLOITABLE)/2.0f;
+            mesh_scale(CRGame->iaViewObj[i], my_temp_mult, my_temp_mult, my_temp_mult);
+            mesh_translate(CRGame->iaViewObj[i], 9.0f*(new_x+x_map_offset), 9.0f, -9.0f*(new_y+START.y));
+            mesh_scale(CRGame->iaViewObj[i], 0.5f, 0.5f, 0.5f);
 
             // Dernière chose, on dimensionne le cube en fonction de sa proximité avec la position initiale du poulet
-            // float scale_coef = easeInOutBack(i/CRGame->iaViewMaxSeg); // On verra bien ce que ça donne
-            // mesh_scale(CRGame->iaViewObj[i], 2.0f, 2.0f, 2.0f);
+            float scale_coef = 3.0f * (1.0f + easeInOutBack((float)i / pathLength)); // On verra bien ce que ça donne
+            printf("Scale coef: %f | i: %f | EaseValue: %f\n", scale_coef, (float)i/pathLength, easeInOutBack((float)i/pathLength));
 
-            // On update les positions
+            mesh_scale(CRGame->iaViewObj[i], scale_coef, scale_coef, scale_coef);
+
+            // On update les positionsx
             iaCurrentPos.x = iaNextPos.x;
             iaCurrentPos.y = iaNextPos.y;
         } else {
@@ -476,6 +480,11 @@ void OneRollUpdate(CrossyRoadGame *CRGame) {
 
         for (int i = 0; i < CRGame->m->chunks[y]->powerups->size; i++) {
             mesh_translate(CRGame->powerupsObj[y][i], 0.0f, 0.0f, 9.0f);
+        }
+
+        // Roulement des cubes de l'IA
+        for (int i = 0; i < CRGame->iaViewMaxSeg; i++) {
+            mesh_translate(CRGame->iaViewObj[i], 0.0f, 0.0f, 0.5f);
         }
     }
 
