@@ -1148,6 +1148,15 @@ int main(void) {
                 } else if (move == SUD) {
                     deathOffset += -CRGame->m->chunks[yPlayer-1]->velocity*dt*18.0f;
                 }
+
+                if (CRGame->m->surfaces[yPlayer] == RIVER) {
+                    if (move == NORD) {
+                        deathOffset -= CRGame->m->chunks[yPlayer]->velocity*dt*18.0f;
+                    } else {
+                        deathOffset -= -CRGame->m->chunks[yPlayer]->velocity*dt*18.0f;
+                    }
+                }
+
                 mesh_translate(CRGame->playerModel, deathOffset, 0.0f, 9.0f);
                 mesh_scale(CRGame->playerModel, 1.0f, 1.0f, 0.01f);
             }
