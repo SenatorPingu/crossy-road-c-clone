@@ -1031,7 +1031,9 @@ int main(void) {
                         update_iaViewObj(CRGame, path, path_length);
 
                         if (path == NULL || path_length == 0) {
-                            break;
+                            gameState = GAMEOVER;
+                            continue;
+                            break; // ça, ça pose problème parce que ça casse tout
                         }
 
                         print_path(path, path_length);
