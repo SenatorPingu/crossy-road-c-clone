@@ -388,15 +388,56 @@ void update_iaViewObj(CrossyRoadGame *CRGame, int *path, int pathLength) {
     // vec3 redColor = {1.0f, 0.0f, 0.0f};
     // vec3 color;
     
+    coord iaCurrentPos, iaNextPos;
+    iaCurrentPos.x = CRGame->m->player.x;
+    iaCurrentPos.x = CRGame->m->player.y;
+
+    iaNextPos.x = CRGame->m->player.x;
+    iaNextPos.x = CRGame->m->player.y;
+
     for (int i = 0; i < CRGame->iaViewMaxSeg; i++) {
         if (i < pathLength) {
             // De la couleur !
             // glm_vec3_lerpc(greenColor, redColor, (float)i / (float)path_length, color);
-            mesh_specification_deletion(CRGame->iaViewObj[i]);
+            mesh_specification_deletion(CRGame->iaViewObj[i]); // On supprime les anciens objets OpenGL
 
+            // On recharge les bonnes données
             loadObjDataIntoMesh(CRGame->allExtraData, 2, CRGame->iaViewObj[i]);
             MeshSpecification(CRGame->iaViewObj[i]);
-            mesh_translate(CRGame->iaViewObj[i], 0.0f, 0.0f, 0.0f);
+
+            // On peut placer les cubes en fonction du chemin généré par l'IA
+            switch (path[i]) {
+                case NORD:
+                    iaNextPos.y++;
+                    break;
+                case EST:
+                    iaNextPos.x++;
+                    break;
+                case SUD:
+                    iaNextPos.y--;
+                    break;
+                case OUEST:
+                    iaNextPos.x--;
+                    break;
+                case ATTENDRE:
+                    // 2 cas possibles : 1) On est sur un rondin donc le personnage continue de bouger. 2) Soit, on ne bouge vraiment pas
+                    break;
+                default:
+                    break;
+            }
+
+            float new_x = (iaCurrentPos.x + iaNextPos.x)/2.0f;
+            float new_y = (iaCurrentPos.y + iaNextPos.y)/2.0f;
+            mesh_translate(CRGame->iaViewObj[i], new_x+1.0f, 1.0f, -new_y);
+            mesh_scale(CRGame->iaViewObj[i], 0.5f, 0.5f, 9.0f);
+
+            // Dernière chose, on dimensionne le cube en fonction de sa proximité avec la position initiale du poulet
+            // float scale_coef = easeInOutBack(i/CRGame->iaViewMaxSeg); // On verra bien ce que ça donne
+            // mesh_scale(CRGame->iaViewObj[i], 2.0f, 2.0f, 2.0f);
+
+            // On update les positions
+            iaCurrentPos.x = iaNextPos.x;
+            iaCurrentPos.y = iaNextPos.y;
         } else {
             // On oublie leur existence
             CRGame->iaViewObj[i]->id = -1;
