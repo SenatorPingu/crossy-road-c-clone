@@ -1149,6 +1149,7 @@ int main(void) {
                     deathOffset += -CRGame->m->chunks[yPlayer-1]->velocity*dt*18.0f;
                 }
 
+                // C'est très embêtant - J'ai pas le vision et pourtant je dois déterminer ce qui tue le poulet
                 if (CRGame->m->surfaces[yPlayer] == RIVER) {
                     if (move == NORD) {
                         deathOffset -= CRGame->m->chunks[yPlayer]->velocity*dt*18.0f;
