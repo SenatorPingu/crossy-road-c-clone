@@ -12,6 +12,7 @@
 #include "camera.h"
 #include "regles.h"
 #include "ia_1.h"
+#include "ia_antigabin.h"
 #include "fonts.h"
 
 /* Note pour le groupe :
@@ -26,6 +27,7 @@ CrossyRoadGame *CRGame;
 Mesh3D *gMeshLogo, *gMeshPlay;
 sqlite3 *db;
 int isPlayerHuman = 1;
+int iaType = 1; // 0 = IA_1, 1 = IA Antigabin
 int isCamFree = 0;
 
 Character** Characters;
@@ -799,6 +801,10 @@ int playerInput(void) {
                 case SDLK_i:
                     isPlayerHuman = 0;
                     break;
+                case SDLK_t:
+                    iaType = (iaType + 1) % 2; // Bascule entre IA_1 (0) et IA Antigabin (1)
+                    printf("IA changée: %s\n", iaType == 0 ? "IA_1" : "IA Antigabin");
+                    break;
                 }
                 break;
             //}
@@ -880,8 +886,6 @@ int main(void) {
     int path_length = 0;
     int current_ia_move = ATTENDRE; // Mouvement actuel de l'IA à réessayer
     bool has_current_move = false;  // Indique si on a un mouvement en cours à réessayer
-    int iaWaitInit = 60;
-    int iaWait = iaWaitInit;
 
     // Partie animation logo //
     float rotAngleLogo = 0.0f;
@@ -962,29 +966,38 @@ int main(void) {
             if (isPlayerHuman) {
                 move = playerInput();
             } else {
-                // L'ia fera ses coups ici !
-                if (iaWait == 0) {
-                    if (path_index >= path_length) {
-                        if (path != NULL) {
-                            free(path);
+                // L'IA fera ses coups ici !
+                if (has_current_move) {
+                    // Réessayer le mouvement précédent si play() avait retourné 2
+                    move = current_ia_move;
+                } else {
+                    // Calculer un nouveau mouvement
+                    if (iaType == 0) {
+                        // Utiliser IA_1 (ancienne IA)
+                        if (path_index >= path_length) {
+                            if (path != NULL) {
+                                free(path);
+                            }
+                            path_index = 0;
+                            path = find_path(CRGame->m, CRGame->m->player, GOAL, ticks_max, &path_length);
+                            
+                            if (path == NULL || path_length == 0) {
+                                break;
+                            }
+                            //print_path(path, path_length);
                         }
-                        path_index = 0;
-                        path = find_path(CRGame->m, CRGame->m->player, GOAL, ticks_max, &path_length);
                         
-                        if (path == NULL || path_length == 0) {
-                            break;
-                        }
-                        //print_path(path, path_length);
+                        move = path[path_index];
+                        path_index++;
+                    } else {
+                        // Utiliser IA Antigabin (nouvelle IA A*)
+                        move = get_next_direction_antigabin(CRGame->m, CRGame->m->player, GOAL, 0);
                     }
                     
-                    move = path[path_index];
-                    path_index++;
-
-                    iaWait = iaWaitInit;
-                } else {
-                    iaWait--;
+                    // Stocker le mouvement pour un éventuel retry
+                    current_ia_move = move;
+                    has_current_move = true;
                 }
-                printf("IA Wait: %d\n", iaWait);
             }
 
             resMove = play(CRGame->m, move, &rollLink);
@@ -1006,9 +1019,16 @@ int main(void) {
 
             // Conséquences des coups
             if (resMove > 0) {
+                // Mouvement réussi, on peut calculer un nouveau mouvement la prochaine fois
+                has_current_move = false;
                 // printf("Score: %d\n", CRGame->m->score);
             } else if (resMove == 0) {
                 printf("Mouvement impossible !\n");
+                has_current_move = false; // Essayer un nouveau mouvement
+            } else if (resMove == 2) {
+                // Mouvement trop rapide, on garde le même mouvement pour le prochain tick
+                printf("Mouvement trop rapide, retry...\n");
+                // has_current_move reste à true
             } else if (resMove == -1) {
                 // Game over !
                 printf("Game Over !\n");
