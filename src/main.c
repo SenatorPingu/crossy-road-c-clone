@@ -50,12 +50,6 @@ int path_length = 0;
 const int iaWaitInit = 60;
 int iaWait = 0;
 
-// Partie gameState
-#define MENU 0
-#define PLAY 1
-#define GAMEOVER 2
-int gameState = MENU;
-
 // Constantes caméra
 vec3 camEyePlateauJeu = {15.0f, 6.0f, 1.0f};
 vec3 camViewDirPlateauJeu = {-0.5f, -0.9f, -1.0f};
@@ -739,7 +733,42 @@ void SetMeshesPipeline(CrossyRoadGame *CRGame) {
     }
 }
 
-void CR_Rendering(CrossyRoadGame *CRGame) {
+playerAnimations(int currentGameState, int move, float dt) {
+    if (currentGameState == PLAY) {
+        // Animation de déplacement
+
+    } else if (currentGameState == GAMEOVER) {
+        // Animation de mort
+        static float deathOffset = 0.0f; 
+        int yPlayer = (int) CRGame->m->player.y;
+
+        if ((move == ATTENDRE || move == OUEST || move == EST) && CRGame->m->surfaces[yPlayer] != RIVER) {
+            // Squish! (Déso le poulet)
+            mesh_scale(CRGame->playerModel, 1.0f, 0.01f, 1.0f);
+        } else if (move == NORD || move == SUD) {
+            // SPLAF! (Un impact? Carglass répare, Carglass remplace)
+            if (move == NORD) {
+                deathOffset += CRGame->m->chunks[yPlayer+1]->velocity*dt*18.0f;
+            } else if (move == SUD) {
+                deathOffset += -CRGame->m->chunks[yPlayer-1]->velocity*dt*18.0f;
+            }
+
+            // C'est très embêtant - J'ai pas le vision et pourtant je dois déterminer ce qui tue le poulet
+            if (CRGame->m->surfaces[yPlayer] == RIVER) {
+                if (move == NORD) {
+                    deathOffset -= CRGame->m->chunks[yPlayer]->velocity*dt*18.0f;
+                } else {
+                    deathOffset -= -CRGame->m->chunks[yPlayer]->velocity*dt*18.0f;
+                }
+            }
+
+            mesh_translate(CRGame->playerModel, deathOffset, 0.0f, 9.0f);
+            mesh_scale(CRGame->playerModel, 1.0f, 1.0f, 0.01f);
+        }
+    }
+}
+
+void CR_Rendering(CrossyRoadGame *CRGame, int gameState) {
     glEnable(GL_DEPTH_TEST);
     glEnable(GL_CULL_FACE);
 
@@ -967,9 +996,13 @@ int main(void) {
     float camAnim_t = 0.0f;
     float f_camAnim = 0.0f;
 
+    // Statut du jeu
+    int gameState;
+
     while (gApp->running) {
         // Si on n'est pas en plein jeu alors on récupère ici les inputs client
         SDL_Event event;
+        gameState = CRGame->gameState;
         if ((gameState == MENU || gameState == GAMEOVER) || (gameState == PLAY && !isPlayerHuman)) {
             if (SDL_PollEvent(&event)) {
                 switch (event.type) {
@@ -1118,42 +1151,10 @@ int main(void) {
         Update3DObj(CRGame, my_temp_mult, alarmStatus);
 
         /// Animations du joueur ///
-        if (gameState == PLAY) {
-            
-        } else if (gameState == GAMEOVER) {
-            // Animation de mort
-            static float deathOffset = 0.0f; 
-            int yPlayer = (int) CRGame->m->player.y;
-
-            if ((move == ATTENDRE || move == OUEST || move == EST) && CRGame->m->surfaces[yPlayer] != RIVER) {
-                // Squish! (Déso le poulet)
-                mesh_scale(CRGame->playerModel, 1.0f, 0.01f, 1.0f);
-            } else if (move == NORD || move == SUD) {
-                // SPLAF! (Un impact? Carglass répare, Carglass remplace)
-                if (move == NORD) {
-                    deathOffset += CRGame->m->chunks[yPlayer+1]->velocity*dt*18.0f;
-                } else if (move == SUD) {
-                    deathOffset += -CRGame->m->chunks[yPlayer-1]->velocity*dt*18.0f;
-                }
-
-                // C'est très embêtant - J'ai pas le vision et pourtant je dois déterminer ce qui tue le poulet
-                if (CRGame->m->surfaces[yPlayer] == RIVER) {
-                    if (move == NORD) {
-                        deathOffset -= CRGame->m->chunks[yPlayer]->velocity*dt*18.0f;
-                    } else {
-                        deathOffset -= -CRGame->m->chunks[yPlayer]->velocity*dt*18.0f;
-                    }
-                }
-
-                mesh_translate(CRGame->playerModel, deathOffset, 0.0f, 9.0f);
-                mesh_scale(CRGame->playerModel, 1.0f, 1.0f, 0.01f);
-            }
-        }
+        playerAnimations(gameState, move, dt);
 
         /// Rendu graphique ///
-        CR_Rendering(CRGame);
-
-        /// On actualise le temps à la fin ///
+        CR_Rendering(CRGame, gameState);
     }
 
     // Zone de libération mémoire avant clôture
