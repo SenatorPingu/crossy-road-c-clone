@@ -28,6 +28,10 @@ LDFLAGS += -fsanitize=address
 LIBS = -lsqlite3 -lncurses -lm
 CFLAGS += $(LIBS)
 LDFLAGS += $(LIBS)
+# Inclusion du dossier include
+CFLAGS += -I ./include/
+LDFLAGS += -I ./include/
+# Inclusion de la SDL et ses modules secondaires
 CFLAGS  += $(shell pkg-config --cflags sdl2)
 LDFLAGS += $(shell pkg-config --libs   sdl2)
 CFLAGS  += $(shell pkg-config --cflags SDL2_image)
