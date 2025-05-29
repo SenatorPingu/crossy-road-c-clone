@@ -1,17 +1,19 @@
 # Fichiers
+OUT_OBJS_DIR = out
+
 MAIN_TARGET = main
 MAIN = $(addsuffix .c, $(addprefix $(SRCS_DIR)/, $(MAIN_TARGET)))
-MAIN_OBJS = $(MAIN:.c=.o)
+MAIN_OBJS = $(addsuffix .o, $(addprefix $(OUT_OBJS_DIR)/, $(MAIN_TARGET)))
 
 SRCS_DIR = src
 SRCS_TARGETS = ia_1 fonts app_elem shader gl camera data_base map regles affichage
 SRCS = $(addsuffix .c, $(addprefix $(SRCS_DIR)/, $(SRCS_TARGETS)))
-SRCS_OBJS = $(SRCS:.c=.o)
+SRCS_OBJS = $(addsuffix .o, $(addprefix $(OUT_OBJS_DIR)/, $(SRCS_TARGETS)))
 
 TESTS_DIR = tests
 TESTS_TARGETS = test_data_base map_test test_ia # Ajoutez vos fichiers tests ici !
 TESTS = $(addsuffix .c, $(addprefix $(TESTS_DIR)/, $(TESTS_TARGETS)))
-TESTS_OBJS = $(TESTS:.c=.o)
+TESTS_OBJS = $(addsuffix .o, $(addprefix $(OUT_OBJS_DIR)/, $(TESTS_TARGETS)))
 
 # Compilation
 CC = gcc
@@ -45,14 +47,17 @@ $(MAIN_TARGET): $(MAIN_OBJS) $(SRCS_OBJS)
 	$(CC) $^ $(LDFLAGS) -o $@
 
 # Linkage
-$(TESTS_TARGETS): %: $(TESTS_DIR)/%.o $(SRCS_OBJS)
+$(TESTS_TARGETS): %: $(OUT_OBJS_DIR)/%.o $(SRCS_OBJS)
 	$(CC) $^ $(LDFLAGS) -o $@
 
 # Compilation - Object files
-$(SRCS_DIR)/%.o: $(SRCS_DIR)/%.c $(SRCS_DIR)/%.h
+$(MAIN_OBJS): $(MAIN)
 	$(CC) $(CFLAGS) -c $< -o $@
 
-$(TESTS_DIR)/%.o: $(TESTS_DIR)/%.c $(TESTS_DIR)/%.h
+$(TESTS_OBJS): $(TESTS)
+	$(CC) $(CFLAGS) -c $< -o $@
+
+$(OUT_OBJS_DIR)/%.o: $(SRCS_DIR)/%.c $(SRCS_DIR)/%.h
 	$(CC) $(CFLAGS) -c $< -o $@
 
 # Lancements
@@ -66,7 +71,6 @@ test: $(TESTS_TARGETS)
 terminal: src/terminal.c $(SRCS_OBJS)
 	$(CC) $(CFLAGS) -o $@ $^ $(LDFLAGS)
 	./terminal
-
 
 # Nettoyage
 clean:
