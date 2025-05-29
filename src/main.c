@@ -47,7 +47,7 @@ int ticks_max = 300;
 int path_index = 0;
 int *path = NULL;
 int path_length = 0;
-const int iaWaitInit = 180;
+const int iaWaitInit = 10;
 int iaWait = 0;
 
 // Partie gameState
@@ -195,9 +195,9 @@ void InitializeProgram(App* app) {
     glm_vec3_copy(camViewDirMenu, camViewDir0);
     vec3 camUpVect0 = {0.0f, 1.0f, 0.0f};
 
-    vec3 camEye1 = {910.f, 661.f, 34.65f};
-    vec3 camViewDir1 = {0.307f, -0.547f, -0.779f};
-    vec3 camUpVect1 = {0.0f, 1.0f, 0.0f};
+    // vec3 camEye1 = {910.f, 661.f, 34.65f};
+    // vec3 camViewDir1 = {0.307f, -0.547f, -0.779f};
+    // vec3 camUpVect1 = {0.0f, 1.0f, 0.0f};
 
     app->cam = create_camera(&camEye0, &camViewDir0, &camUpVect0, DEF_CAM_SPEED, DEF_FOV, DEF_NEAR_VISION_LIMIT, DEF_FAR_VISION_LIMIT);
     //app->cam = create_camera(&camEye1, &camViewDir1, &camUpVect1, DEF_CAM_SPEED, DEF_FOV, -DEF_FAR_VISION_LIMIT, DEF_FAR_VISION_LIMIT);
@@ -347,7 +347,6 @@ void SetObjSpec(CrossyRoadGame *CRGame, int y, float my_temp_mult) {
             
             // Offset supplémentaire pour centrer le train
             if (objType == 7) {
-                // Vérifier que l'offset est correct ici /!\ 
                 mesh_translate(CRGame->currentObjects[y][i], len_movable(objType)/2.0f, 0.0f, -0.5f);
             }
 
@@ -390,11 +389,10 @@ void update_iaViewObj(CrossyRoadGame *CRGame, int *path, int pathLength) {
     
     coord iaCurrentPos, iaNextPos;
     iaCurrentPos.x = CRGame->m->player.x;
-    iaCurrentPos.x = CRGame->m->player.y;
-
+    iaCurrentPos.y = CRGame->m->player.y;
     iaNextPos.x = CRGame->m->player.x;
-    iaNextPos.x = CRGame->m->player.y;
-
+    iaNextPos.y = CRGame->m->player.y;
+    printf("Player | x: %f, y: %f\n", CRGame->m->player.x, CRGame->m->player.y);
     for (int i = 0; i < CRGame->iaViewMaxSeg; i++) {
         if (i < pathLength) {
             // De la couleur !
@@ -426,18 +424,20 @@ void update_iaViewObj(CrossyRoadGame *CRGame, int *path, int pathLength) {
                     break;
             }
 
+            // On réinitialise la position
+            glm_mat4_identity(CRGame->iaViewObj[i]->mTransformMatrix);
+
             float new_x = (iaCurrentPos.x + iaNextPos.x)/2.0f;
             float new_y = (iaCurrentPos.y + iaNextPos.y)/2.0f;
-            float x_map_offset = (WIDTH-WIDTH_EXPLOITABLE)/2.0f;
             mesh_scale(CRGame->iaViewObj[i], my_temp_mult, my_temp_mult, my_temp_mult);
-            mesh_translate(CRGame->iaViewObj[i], 9.0f*(new_x+x_map_offset), 9.0f, -9.0f*(new_y+START.y));
-            mesh_scale(CRGame->iaViewObj[i], 0.5f, 0.5f, 0.5f);
+            mesh_translate(CRGame->iaViewObj[i], 9.0f*new_x, 9.0f, -9.0f*(new_y));
 
+            printf("Cube %d | x: %f, y: %f\n", i, new_x, new_y);
             // Dernière chose, on dimensionne le cube en fonction de sa proximité avec la position initiale du poulet
-            float scale_coef = 3.0f * (1.0f + easeInOutBack((float)i / pathLength)); // On verra bien ce que ça donne
-            printf("Scale coef: %f | i: %f | EaseValue: %f\n", scale_coef, (float)i/pathLength, easeInOutBack((float)i/pathLength));
+            // float scale_coef = 3.0f * (1.0f + easeInOutBack((float)i / pathLength)); // On verra bien ce que ça donne
+            // printf("Scale coef: %f | i: %f | EaseValue: %f\n", scale_coef, (float)i/pathLength, easeInOutBack((float)i/pathLength));
 
-            mesh_scale(CRGame->iaViewObj[i], scale_coef, scale_coef, scale_coef);
+            // //mesh_scale(CRGame->iaViewObj[i], scale_coef, scale_coef, scale_coef);
 
             // On update les positionsx
             iaCurrentPos.x = iaNextPos.x;
@@ -481,11 +481,11 @@ void OneRollUpdate(CrossyRoadGame *CRGame) {
         for (int i = 0; i < CRGame->m->chunks[y]->powerups->size; i++) {
             mesh_translate(CRGame->powerupsObj[y][i], 0.0f, 0.0f, 9.0f);
         }
+    }
 
-        // Roulement des cubes de l'IA
-        for (int i = 0; i < CRGame->iaViewMaxSeg; i++) {
-            mesh_translate(CRGame->iaViewObj[i], 0.0f, 0.0f, 0.5f);
-        }
+    // Roulement des cubes de l'IA
+    for (int i = 0; i < CRGame->iaViewMaxSeg; i++) {
+        mesh_translate(CRGame->iaViewObj[i], 0.0f, 0.0f, 9.0f);
     }
 
     //// Maintenant, complétons avec une nouvelle ligne
@@ -534,8 +534,6 @@ void OneRollUpdate(CrossyRoadGame *CRGame) {
 }
 
 void Update3DObj(CrossyRoadGame *CRGame, float scaleMult, bool *alarmStatus) {
-    int objId, pwupId, signOfVeloc;
-
     //// Mise à jour du signal d'alarme qui annonce le train
     for (int y = 0; y < LENGTH; y++) {
         if (CRGame->m->surfaces[y] == RAILS) {
@@ -557,6 +555,7 @@ void Update3DObj(CrossyRoadGame *CRGame, float scaleMult, bool *alarmStatus) {
     }
 
     //// Mise à jour des objets mouvants (Véhicules, troncs, ...) ////
+    int objId, signOfVeloc;
     for (int y = 0; y < LENGTH; y++) {
         // Si on a une voiture alors attention la translation ne se fait pas sur le même axe
         signOfVeloc = signOf(CRGame->m->chunks[y]->velocity);
@@ -588,8 +587,6 @@ void Update3DObj(CrossyRoadGame *CRGame, float scaleMult, bool *alarmStatus) {
 
         // Mise à jour des powerups (Pièces)
         for (int i = 0; i < CRGame->m->chunks[y]->powerups->size; i++) {
-            pwupId = CRGame->powerupsObj[y][i]->id;
-
             // Réinitialisation des transformations du modèle
             glm_mat4_identity(CRGame->powerupsObj[y][i]->mTransformMatrix);
 

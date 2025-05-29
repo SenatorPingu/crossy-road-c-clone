@@ -378,7 +378,6 @@ void init_iaViewObj(CrossyRoadGame *CRGame, int maxSeg) {
 }
 
 void free_iaViewObj(CrossyRoadGame *CRGame) {
-    printf("1: %d, 2: %d\n", (CRGame->iaViewMaxSeg != 0), (CRGame->iaViewObj != NULL));
     if (CRGame->iaViewMaxSeg != 0 && CRGame->iaViewObj != NULL) {
         for (int i = 0; i < CRGame->iaViewMaxSeg; i++) {
             destroy_mesh(CRGame->iaViewObj[i]);
