@@ -733,7 +733,7 @@ void SetMeshesPipeline(CrossyRoadGame *CRGame) {
     }
 }
 
-playerAnimations(int currentGameState, int move, float dt) {
+void playerAnimations(int currentGameState, int move, float dt) {
     if (currentGameState == PLAY) {
         // Animation de déplacement
 
@@ -1067,7 +1067,7 @@ int main(void) {
 
                 if (camAnim_t >= 1.0f) {
                     camMovingDown = 0;
-                    gameState = PLAY;
+                    CRGame->gameState = PLAY;
 
                     // Correction des potentiels décalages
                     glm_vec3_copy(camEyePlateauJeu, gApp->cam->cEye);
@@ -1092,7 +1092,7 @@ int main(void) {
                         updateCubes_iaViewObj(CRGame, path, path_length);
 
                         if (path == NULL || path_length == 0) {
-                            gameState = GAMEOVER;
+                            CRGame->gameState = GAMEOVER;
                             continue;
                             break; // ça, ça pose problème parce que ça casse tout
                         }
@@ -1131,7 +1131,7 @@ int main(void) {
             if (resMove == -1) {
                 // Game Over !
                 printf("Game Over !\n");
-                gameState = GAMEOVER;
+                CRGame->gameState = GAMEOVER;
             }
 
             // Animation joueur //
