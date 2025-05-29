@@ -266,6 +266,13 @@ CrossyRoadGame* create_CrossyRoadGame(sqlite3 *db) {
     }
     new_CRGame->powerupsObj = powerupsObj;
 
+    // Initialisation de la vue IA - A faire au démarrage de celle-ci
+    new_CRGame->iaViewObj = NULL;
+    new_CRGame->iaViewMaxSeg = 0;
+
+    // Initialisation de la fenêtre donc c'est un menu
+    new_CRGame->gameState = MENU;
+
     // Initialisation d'une partie --> A faire dans une fonction à part plus tard
     new_CRGame->m->score = 0;
     new_CRGame->m->argent = 0;
@@ -333,7 +340,7 @@ void destroy_CrossyRoadGame(CrossyRoadGame *CRGame) {
 void loadRessourcesForGame(sqlite3 *db, CrossyRoadGame *CRGame) {
     int TotNbCharacters = count_skins(db);
     int TotNbObj = count_objets(db);
-    int TotNbExtras = 2;
+    int TotNbExtras = 3;
 
     // Personnages
     CRGame->objCaracterCount = TotNbCharacters;
@@ -356,4 +363,30 @@ void loadRessourcesForGame(sqlite3 *db, CrossyRoadGame *CRGame) {
     CRGame->objExtraCount = TotNbExtras;
     CRGame->allExtraData[0] = loadObjectDataFromFile(0, "3D_Assets/Extras/CrossyRoadLogo.ply");
     CRGame->allExtraData[1] = loadObjectDataFromFile(1, "3D_Assets/Extras/PlayBouton.ply");
+    CRGame->allExtraData[2] = loadObjectDataFromFile(2, "3D_Assets/Extras/Cube.ply");
+}
+
+void init_iaViewObj(CrossyRoadGame *CRGame, int maxSeg) {
+    // On fixe la limite de stockage
+    CRGame->iaViewMaxSeg = maxSeg;
+
+    // On peut malloc !
+    Mesh3D** stockageSeg = (Mesh3D**) malloc(maxSeg * sizeof(Mesh3D*));
+    for (int i = 0; i < maxSeg; i++) {
+        stockageSeg[i] = create_mesh();
+    }
+
+    // On place tout ça dans CRGame
+    CRGame->iaViewObj = stockageSeg;
+}
+
+void free_iaViewObj(CrossyRoadGame *CRGame) {
+    if (CRGame->iaViewMaxSeg != 0 && CRGame->iaViewObj != NULL) {
+        for (int i = 0; i < CRGame->iaViewMaxSeg; i++) {
+            destroy_mesh(CRGame->iaViewObj[i]);
+        }
+
+        // On libère la structure globale
+        free(CRGame->iaViewObj);
+    }
 }

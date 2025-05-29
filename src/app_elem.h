@@ -19,7 +19,7 @@ typedef struct _App {
     SDL_Window *window;
     SDL_GLContext openGLContext;
 
-    // Statut application 
+    // Statut application
     int running;
 
     // Shader
@@ -80,20 +80,31 @@ void destroy_objectData(ObjectData *objData);
 ObjectData *loadObjectDataFromFile(int object_id, char *filename);
 void loadObjDataIntoMesh(ObjectData** allObjData, int obj_id, Mesh3D *mesh);
 
+#define MENU 0
+#define PLAY 1
+#define GAMEOVER 2
+
 typedef struct _CrossyRoadGame {
     /* STRUCTURE A COMPLETER AVEC D'AUTRES ELEMENTS SI NECESSAIRE
     /!\ Attention à bien initialiser tout ce beau monde /!\ */
 
+    // Statut du jeu
+    int gameState;
+
+    // Stockage de données
+    Mesh3D *playerModel;
+
     ObjectData **allObjectsData;
     int objectDataCount;
-
-    Mesh3D *playerModel;
 
     ObjectData **allCharacterData;
     int objCaracterCount;
 
     ObjectData **allExtraData;
     int objExtraCount;
+
+    int iaViewMaxSeg;
+    Mesh3D **iaViewObj;
 
     map *m;
     Mesh3D ***map3DTiles;
@@ -102,12 +113,14 @@ typedef struct _CrossyRoadGame {
 
     // Propriétés Joueur
     int lastFacedDir;
-    // int game_over;
 } CrossyRoadGame;
 
 CrossyRoadGame* create_CrossyRoadGame(sqlite3 *db);
 void destroy_CrossyRoadGame(CrossyRoadGame *CRGame);
 
 void loadRessourcesForGame(sqlite3 *db, CrossyRoadGame *CRGame);
+
+void init_iaViewObj(CrossyRoadGame *CRGame, int maxSeg);
+void free_iaViewObj(CrossyRoadGame *CRGame);
 
 #endif

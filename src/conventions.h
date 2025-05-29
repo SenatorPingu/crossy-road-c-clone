@@ -58,22 +58,21 @@
 // TICKS en seconde
 #define TICKS 0.1
 
+//utilisé pour maintenir les coordonnées du joueur 
+typedef struct _coord {
+    float x,y;
+} coord;
+
 //position de départ du joueur : centré en bas de la map
 #define START ((coord){roundf(WIDTH / 2), 4})
 //objectif de l'IA : centré en haut de la map
 #define GOAL ((coord){roundf(WIDTH / 2), LENGTH - 1})
 
-//utilisé pour maintenir les coordonnées du joueur 
-typedef struct coord
-{
-    float x,y;
-}coord;
 // indique la direction
 #define ATTENDRE -1
 #define NORD 0
 #define EST 1
 #define SUD 2
 #define OUEST 3
-
 
 #endif //CONVENTIONS_H
