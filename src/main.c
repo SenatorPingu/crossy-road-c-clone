@@ -47,7 +47,7 @@ int ticks_max = 300;
 int path_index = 0;
 int *path = NULL;
 int path_length = 0;
-const int iaWaitInit = 10;
+const int iaWaitInit = 60;
 int iaWait = 0;
 
 // Partie gameState
@@ -382,16 +382,21 @@ void SetPowerupSpec(CrossyRoadGame *CRGame, int y, float my_temp_mult) {
     }
 }
 
-void update_iaViewObj(CrossyRoadGame *CRGame, int *path, int pathLength) {
+void updateCubes_iaViewObj(CrossyRoadGame *CRGame, int *path, int pathLength) {
     // vec3 greenColor = {0.0f, 1.0f, 0.0f};
     // vec3 redColor = {1.0f, 0.0f, 0.0f};
     // vec3 color;
+
+    // Protection anti-NULL
+    if (path == NULL) {
+        return;
+    }
     
-    coord iaCurrentPos, iaNextPos;
-    iaCurrentPos.x = CRGame->m->player.x;
-    iaCurrentPos.y = CRGame->m->player.y;
-    iaNextPos.x = CRGame->m->player.x;
-    iaNextPos.y = CRGame->m->player.y;
+    coord playerCoordsCopy;
+    playerCoordsCopy.x = CRGame->m->player.x;
+    playerCoordsCopy.y = CRGame->m->player.y;
+    coord* allIaCoords = directions_to_coords(CRGame->m, &playerCoordsCopy, path, pathLength);
+
     printf("Player | x: %f, y: %f\n", CRGame->m->player.x, CRGame->m->player.y);
     for (int i = 0; i < CRGame->iaViewMaxSeg; i++) {
         if (i < pathLength) {
@@ -403,50 +408,26 @@ void update_iaViewObj(CrossyRoadGame *CRGame, int *path, int pathLength) {
             loadObjDataIntoMesh(CRGame->allExtraData, 2, CRGame->iaViewObj[i]);
             MeshSpecification(CRGame->iaViewObj[i]);
 
-            // On peut placer les cubes en fonction du chemin généré par l'IA
-            switch (path[i]) {
-                case NORD:
-                    iaNextPos.y++;
-                    break;
-                case EST:
-                    iaNextPos.x++;
-                    break;
-                case SUD:
-                    iaNextPos.y--;
-                    break;
-                case OUEST:
-                    iaNextPos.x--;
-                    break;
-                case ATTENDRE:
-                    // 2 cas possibles : 1) On est sur un rondin donc le personnage continue de bouger. 2) Soit, on ne bouge vraiment pas
-                    break;
-                default:
-                    break;
-            }
-
             // On réinitialise la position
             glm_mat4_identity(CRGame->iaViewObj[i]->mTransformMatrix);
 
-            float new_x = (iaCurrentPos.x + iaNextPos.x)/2.0f;
-            float new_y = (iaCurrentPos.y + iaNextPos.y)/2.0f;
             mesh_scale(CRGame->iaViewObj[i], my_temp_mult, my_temp_mult, my_temp_mult);
-            mesh_translate(CRGame->iaViewObj[i], 9.0f*new_x, 9.0f, -9.0f*(new_y));
+            mesh_translate(CRGame->iaViewObj[i], 9.0f*(allIaCoords[i].x)-0.5f, 0.0f, -9.0f*(allIaCoords[i].y)+0.5f);
 
-            printf("Cube %d | x: %f, y: %f\n", i, new_x, new_y);
+            printf("Cube %d | x: %f, y: %f\n", i, (allIaCoords[i].x), (allIaCoords[i].y));
             // Dernière chose, on dimensionne le cube en fonction de sa proximité avec la position initiale du poulet
             // float scale_coef = 3.0f * (1.0f + easeInOutBack((float)i / pathLength)); // On verra bien ce que ça donne
             // printf("Scale coef: %f | i: %f | EaseValue: %f\n", scale_coef, (float)i/pathLength, easeInOutBack((float)i/pathLength));
 
-            // //mesh_scale(CRGame->iaViewObj[i], scale_coef, scale_coef, scale_coef);
-
-            // On update les positionsx
-            iaCurrentPos.x = iaNextPos.x;
-            iaCurrentPos.y = iaNextPos.y;
+            // mesh_scale(CRGame->iaViewObj[i], scale_coef, scale_coef, scale_coef);
         } else {
             // On oublie leur existence
             CRGame->iaViewObj[i]->id = -1;
         }
     }
+
+    // On a fini de l'utiliser donc on free
+    free(allIaCoords);
 }
 
 void OneRollUpdate(CrossyRoadGame *CRGame) {
@@ -1075,7 +1056,7 @@ int main(void) {
                         }
                         path_index = 0;
                         path = find_path(CRGame->m, CRGame->m->player, GOAL, ticks_max, &path_length);
-                        update_iaViewObj(CRGame, path, path_length);
+                        updateCubes_iaViewObj(CRGame, path, path_length);
 
                         if (path == NULL || path_length == 0) {
                             gameState = GAMEOVER;
