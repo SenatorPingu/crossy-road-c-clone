@@ -1,11 +1,10 @@
-#ifndef IA_2_H
-#define IA_2_H
+#ifndef IA_SIMPLE_H
+#define IA_SIMPLE_H
 
 #include <stdio.h>
 #include <stdlib.h>
 #include <math.h>
 #include "regles.h"
-#include "conventions.h"
 
 // ========== STRUCTURE DE NŒUD ==========
 typedef struct Node {
@@ -25,8 +24,8 @@ Node *find_in_closed(coord pos, int ticks);
 // ========== FONCTIONS PRINCIPALES ==========
 int *find_path_simple(map *gameMap, int max_ticks, int *path_length);
 // ========== FONCTIONS UTILITAIRES ==========
-double heuristique(coord a, coord b);
-Node *create_node(coord pos, int ticks, double g, int direction, Node *parent, coord goal);
+double heuristique(coord a);
+Node *create_node(coord pos, int ticks, double g, int direction, Node *parent);
 // ========== FONCTIONS DE RECONSTRUCTION ==========
 int *reconstruct_path(Node *goal, int *length);
 // ========== FONCTIONS DE SÉCURITÉ ==========

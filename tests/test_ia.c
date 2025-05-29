@@ -3,7 +3,7 @@
 #include <string.h>
 #include "../src/ia_1.h"
 #include "../src/regles.h"
-#include "../src/ia_2.h"
+#include "../src/ia_simple.h"
 
 
 int main()
