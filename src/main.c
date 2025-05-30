@@ -47,8 +47,8 @@ int ticks_max = 300;
 int path_index = 0;
 int *path = NULL;
 int path_length = 0;
-const int iaWaitInit = 10;
-int iaWait = 0;
+const float iaWaitInit = TICKS;
+float iaWait = 0;
 
 // Constantes caméra
 vec3 camEyePlateauJeu = {15.0f, 6.0f, 1.0f};
@@ -1250,13 +1250,14 @@ int main(void) {
                 move = playerInput();
             } else {
                 // L'ia fera ses coups ici !
-                if (iaWait == 0) {
+                if (iaWait <= 0.0f) {
                     if (path_index >= path_length) {
                         if (path != NULL) {
                             free(path);
                         }
                         path_index = 0;
                         path = find_path_astar(CRGame->m, ticks_max, &path_length);
+                        print_path_astar(path, path_length);
                         updateCubes_iaViewObj(CRGame, path, path_length);
 
                         if (path == NULL || path_length == 0) {
@@ -1271,10 +1272,8 @@ int main(void) {
                     path_index++;
 
                     iaWait = iaWaitInit;
-                } else {
-                    iaWait--;
                 }
-                // printf("IA Wait: %d\n", iaWait);
+                printf("IA Wait: %f\n", iaWait);
             }
 
             resMove = play(CRGame->m, move, &rollLink);
@@ -1305,6 +1304,8 @@ int main(void) {
 
                 // Enregistrement de la partie dans la db
                 ajouter_partie(db, CRGame->m->score, CRGame->m->argent);
+            } else if (resMove == 2) {
+                printf("ça va TROP vite?!\n");
             }
 
             // Animation joueur //
@@ -1320,6 +1321,7 @@ int main(void) {
         /// Action des mobs & gestion des interactions ///
         bool *alarmStatus = move_objects(CRGame->m, time);
         dt = get_time() - time;
+        iaWait -= dt;
         time = get_time();
         Update3DObj(CRGame, my_temp_mult, alarmStatus);
 

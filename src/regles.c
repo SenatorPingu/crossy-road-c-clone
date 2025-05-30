@@ -48,7 +48,7 @@ int is_valid(map *gameMap, coord co, int ticks)
         // Vérification 3: Détection des objets mobiles avec calcul de position future
         int found_object = 0;
         // Calcul de l'offset de déplacement des objets basé sur leur vitesse
-        float offset = gameMap->chunks[(int)roundf(co.y)]->velocity / TICKS * ticks;
+        float offset = gameMap->chunks[(int)roundf(co.y)]->velocity * ((float)ticks * (float)TICKS);
         if (gameMap->chunks[(int)roundf(co.y)]->objects && gameMap->chunks[(int)roundf(co.y)]->objects->size > 0)
         {
             for (int i = 0; i < gameMap->chunks[(int)roundf(co.y)]->objects->size; i++)
@@ -215,7 +215,7 @@ coord *directions_to_coords(map *gameMap, coord *start, int *directions, int len
         if (gameMap->chunks[(int)roundf(coords[i - 1].y)]->velocity != 0 && gameMap->surfaces[(int)roundf(coords[i - 1].y)] == RIVER)
         {
             // Décalage horizontal du joueur en fonction de la vitesse du rondin
-            coords[i - 1].x += gameMap->chunks[(int)roundf(coords[i - 1].y)]->velocity / TICKS;
+            coords[i - 1].x += gameMap->chunks[(int)roundf(coords[i - 1].y)]->velocity * TICKS;
             coords[i - 1] = correct_position(coords[i - 1], gameMap);
         }
 
@@ -356,17 +356,17 @@ static float last_movement_time = -1.0f;
 int play(map *gameMap, int direction, int *rollLink)
 {
     // Vérification de la limitation de vitesse (sauf pour ATTENDRE)
-    if (direction != ATTENDRE)
-    {
-        float current_time = get_time();
+    // if (direction != ATTENDRE)
+    // {
+    //     float current_time = get_time();
 
-        if (last_movement_time >= 0.0f && (current_time - last_movement_time) < TICKS)
-        {
-            return 2; // Mouvement trop rapide, on attend
-        }
+    //     if (last_movement_time >= 0.0f && (current_time - last_movement_time) < TICKS)
+    //     {
+    //         return 2; // Mouvement trop rapide, on attend
+    //     }
 
-        last_movement_time = current_time;
-    }
+    //     last_movement_time = current_time;
+    // }
 
     // Calculer la nouvelle position potentielle du joueur
     coord next = gameMap->player;
