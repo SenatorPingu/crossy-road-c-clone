@@ -56,7 +56,7 @@
 #define RAILS 3
 
 // TICKS en seconde
-#define TICKS 0.1
+#define TICKS 0.2
 
 //utilisé pour maintenir les coordonnées du joueur 
 typedef struct _coord {

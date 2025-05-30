@@ -7,7 +7,7 @@ MAIN = $(addsuffix .c, $(addprefix $(SRCS_DIR)/, $(MAIN_TARGET)))
 MAIN_OBJS = $(addsuffix .o, $(addprefix $(OUT_OBJS_DIR)/, $(MAIN_TARGET)))
 
 SRCS_DIR = src
-SRCS_TARGETS = ia_1 fonts app_elem shader gl camera data_base map regles affichage ia_simple ia_astar# Ajoutez vos fichiers sources ici !
+SRCS_TARGETS = ia_1 fonts app_elem shader gl camera data_base map regles affichage ia_astar # Ajoutez vos fichiers sources ici !
 SRCS = $(addsuffix .c, $(addprefix $(SRCS_DIR)/, $(SRCS_TARGETS)))
 SRCS_OBJS = $(addsuffix .o, $(addprefix $(OUT_OBJS_DIR)/, $(SRCS_TARGETS)))
 

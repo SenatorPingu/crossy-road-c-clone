@@ -48,7 +48,7 @@ int path_index = 0;
 int *path = NULL;
 int path_length = 0;
 const float iaWaitInit = TICKS;
-float iaWait = 0;
+float iaWait = 0.0f;
 
 // Constantes caméra
 vec3 camEyePlateauJeu = {15.0f, 6.0f, 1.0f};
@@ -1263,13 +1263,11 @@ int main(void) {
                         if (path == NULL || path_length == 0) {
                             CRGame->gameState = GAMEOVER;
                             continue;
-                            break; // ça, ça pose problème parce que ça casse tout
                         }
-
+                    } else {
+                        move = path[path_index];
+                        path_index++;
                     }
-                    
-                    move = path[path_index];
-                    path_index++;
 
                     iaWait = iaWaitInit;
                 }
