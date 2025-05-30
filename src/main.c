@@ -108,7 +108,7 @@ void InitializeProgram(App* app) {
     
     // Préparation de l'anti-aliasing
     SDL_GL_SetAttribute(SDL_GL_MULTISAMPLEBUFFERS, 1);
-    SDL_GL_SetAttribute(SDL_GL_MULTISAMPLESAMPLES, 8); // Là c'est le max
+    SDL_GL_SetAttribute(SDL_GL_MULTISAMPLESAMPLES, 2); // Là c'est le min (Min : 2 / Max : 8)
 
     // Initialisation des meshes - à supprimer
     gMeshLogo = create_mesh();
@@ -597,7 +597,7 @@ void Update3DObj(CrossyRoadGame *CRGame, float scaleMult, bool *alarmStatus) {
     // Replaçons !
     mesh_scale(CRGame->playerModel, scaleMult*chicken_scale_mult, scaleMult*chicken_scale_mult, scaleMult*chicken_scale_mult);
     mesh_translate(CRGame->playerModel, ((float) CRGame->m->player.x)*9.0f/chicken_scale_mult, 6.0f, ((float) CRGame->m->player.y)*-9.0f/chicken_scale_mult);
-    mesh_rotate(CRGame->playerModel, glm_rad((SUD - CRGame->lastFacedDir)*90.f), &yAxis);
+    mesh_rotate(CRGame->playerModel, glm_rad((SUD - CRGame->lastFacedDir)*90.0f), &yAxis);
 
     // On free les statuts d'alarme sinon bazar !
     free(alarmStatus);
@@ -743,10 +743,66 @@ void SetMeshesPipeline(CrossyRoadGame *CRGame) {
     }
 }
 
+void resetPlayerAnim(CrossyRoadGame *CRGame) {
+    CRGame->animID = -1;
+    CRGame->t_anim = 0.0f;
+}
+
+void startPlayerAnim(CrossyRoadGame *CRGame, int animID, int move, int resMove) {
+    // Do the thing !
+    CRGame->savedAnimFacedDir = CRGame->lastFacedDir;
+    CRGame->lastFacedDir = move;
+    CRGame->savedResMove = resMove;
+
+    // Reset et set
+    resetPlayerAnim(CRGame);
+
+    // Set the animation ID
+    CRGame->animID = animID;
+}
+
 void playerAnimations(int currentGameState, int move, float dt) {
     if (currentGameState == PLAY) {
-        // Animation de déplacement
+        // Animations de déplacement
+        switch (CRGame->animID) {
+        case -1:
+            // Pas d'animation
+            break;
+        case ROTATION:
+            CRGame->t_anim += (dt/0.025f); // 0.025s d'animation
 
+            if (CRGame->savedResMove == 1) {
+                mesh_translate(CRGame->playerModel, 0.0f, 0.0f, -9.0f*2.0f); // Retour en arrière
+            }
+            mesh_rotate(CRGame->playerModel, (1.0f-CRGame->t_anim)*glm_rad((CRGame->lastFacedDir - CRGame->savedAnimFacedDir)*90.0f), &yAxis); // On retourne en arrière juste un peu (Pas c'est l'animation)
+            break;
+        case JUMP_AHEAD:
+            CRGame->t_anim += (dt/0.075f); // 0.075s d'animation
+
+            mesh_translate(CRGame->playerModel, 0.0f, 18.0f*(-CRGame->t_anim*(CRGame->t_anim-1.0f)), (1.0f-CRGame->t_anim)*(-9.0f*2.0f)); // Move back if we moved
+            break;
+        default:
+            break;
+        }
+
+        // On termine l'animation
+        printf("Anim ID: %d, t: %f\n", CRGame->animID, CRGame->t_anim);
+        if (CRGame->t_anim >= 1.0f) {
+            switch (CRGame->animID) {
+            case ROTATION:
+                if (CRGame->savedResMove == 1) {
+                    CRGame->animID = JUMP_AHEAD;
+                } else {
+                    resetPlayerAnim(CRGame);
+                }
+                break;
+            default:
+                resetPlayerAnim(CRGame);
+                break;
+            }
+
+            CRGame->t_anim = 0.0f;
+        }        
     } else if (currentGameState == GAMEOVER) {
         // Animation de mort
         static float deathOffset = 0.0f; 
@@ -758,17 +814,17 @@ void playerAnimations(int currentGameState, int move, float dt) {
         } else if (move == NORD || move == SUD) {
             // SPLAF! (Un impact? Carglass répare, Carglass remplace)
             if (move == NORD) {
-                deathOffset += CRGame->m->chunks[yPlayer+1]->velocity*dt*18.0f;
+                deathOffset -= CRGame->m->chunks[yPlayer+1]->velocity*dt*18.0f;
             } else if (move == SUD) {
-                deathOffset += -CRGame->m->chunks[yPlayer-1]->velocity*dt*18.0f;
+                deathOffset += CRGame->m->chunks[yPlayer-1]->velocity*dt*18.0f;
             }
 
             // C'est très embêtant - J'ai pas le vision et pourtant je dois déterminer ce qui tue le poulet
             if (CRGame->m->surfaces[yPlayer] == RIVER) {
                 if (move == NORD) {
-                    deathOffset -= CRGame->m->chunks[yPlayer]->velocity*dt*18.0f;
+                    deathOffset += CRGame->m->chunks[yPlayer]->velocity*dt*18.0f;
                 } else {
-                    deathOffset -= -CRGame->m->chunks[yPlayer]->velocity*dt*18.0f;
+                    deathOffset -= CRGame->m->chunks[yPlayer]->velocity*dt*18.0f;
                 }
             }
 
@@ -1122,7 +1178,7 @@ int main(void) {
 
             resMove = play(CRGame->m, move, &rollLink);
             if (move != ATTENDRE) {
-                CRGame->lastFacedDir = move;
+                startPlayerAnim(CRGame, ROTATION, move, resMove);
             }
 
             /* ATTENTION /!\
@@ -1141,6 +1197,9 @@ int main(void) {
             if (resMove == -1) {
                 // Game Over !
                 printf("Game Over !\n");
+                // Annulation des animations précédentes
+                resetPlayerAnim(CRGame);
+                // Mise à jour du statut
                 CRGame->gameState = GAMEOVER;
             }
 
@@ -1156,7 +1215,7 @@ int main(void) {
 
         /// Action des mobs & gestion des interactions ///
         bool *alarmStatus = move_objects(CRGame->m, time);
-        dt = time - get_time();
+        dt = get_time() - time;
         time = get_time();
         Update3DObj(CRGame, my_temp_mult, alarmStatus);
 

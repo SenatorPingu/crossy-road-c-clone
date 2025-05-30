@@ -80,9 +80,14 @@ void destroy_objectData(ObjectData *objData);
 ObjectData *loadObjectDataFromFile(int object_id, char *filename);
 void loadObjDataIntoMesh(ObjectData** allObjData, int obj_id, Mesh3D *mesh);
 
+// Statuts de jeu
 #define MENU 0
 #define PLAY 1
 #define GAMEOVER 2
+
+// Animation ID
+#define ROTATION 0
+#define JUMP_AHEAD 1
 
 typedef struct _CrossyRoadGame {
     /* STRUCTURE A COMPLETER AVEC D'AUTRES ELEMENTS SI NECESSAIRE
@@ -113,6 +118,12 @@ typedef struct _CrossyRoadGame {
 
     // Propriétés Joueur
     int lastFacedDir;
+    int savedAnimFacedDir;
+
+    // Propriétés Animations
+    int animID;
+    float t_anim;
+    int savedResMove;
 } CrossyRoadGame;
 
 CrossyRoadGame* create_CrossyRoadGame(sqlite3 *db);

@@ -59,7 +59,7 @@ $(MAIN_TARGET): $(MAIN_OBJS) $(SRCS_OBJS)
 	$(CC) $^ $(LDFLAGS) -o $@
 
 # Linkage
-$(TESTS_TARGETS): %: $(OUT_TESTS_OBJS_DIR)/%.o $(filter-out $(MAIN_OBJS), $(SRCS_OBJS)) | $(OUT_TESTS_OBJS_DIR)
+$(TESTS_TARGETS): %: $(OUT_TESTS_OBJS_DIR)/%.o $(SRCS_OBJS) | $(OUT_TESTS_OBJS_DIR)
 	$(CC) $^ $(LDFLAGS) -o $@
 
 # Compilation - Object files
