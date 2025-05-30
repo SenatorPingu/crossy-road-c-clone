@@ -23,13 +23,13 @@ les fonctions SDL qui le sont aussi et les tutoriels suivis */
 // Variables globales
 App *gApp;
 CrossyRoadGame *CRGame;
-Mesh3D *gMeshLogo, *gMeshPlay;
+Mesh3D *gMeshLogo, *gMeshPlay, *gMeshHighScoreLogo, *gMeshTotCoinsLogo;
 sqlite3 *db;
 int isPlayerHuman = 1;
 int isIA_ViewActive = 1;
 int isCamFree = 0;
 
-Character** Characters;
+Character **Energy_Font, **BackTo1982_Font;
 const char *gameName = "Juste Crossy Road";
 
 GLuint VAOText, VBOText;
@@ -47,7 +47,7 @@ int ticks_max = 300;
 int path_index = 0;
 int *path = NULL;
 int path_length = 0;
-const int iaWaitInit = 60;
+const int iaWaitInit = 10;
 int iaWait = 0;
 
 // Constantes caméra
@@ -113,6 +113,8 @@ void InitializeProgram(App* app) {
     // Initialisation des meshes - à supprimer
     gMeshLogo = create_mesh();
     gMeshPlay = create_mesh();
+    gMeshHighScoreLogo = create_mesh();
+    gMeshTotCoinsLogo = create_mesh();
 
     // Fenêtrage
     app->window = SDL_CreateWindow("Juste Crossy Road",
@@ -139,55 +141,8 @@ void InitializeProgram(App* app) {
     openGL_info(); // Temporaire
 
     // Initialisation des fonts
-    FT_Library ft;
-    if (FT_Init_FreeType(&ft)) {
-        printf("ERROR::FREETYPE: Could not init FreeType Library\n");
-    }
-
-    FT_Face face;
-    if (FT_New_Face(ft, "fonts/Energy.ttf", 0, &face)) {
-        printf("ERROR::FREETYPE: Failed to load font\n");
-    }
-
-    FT_Set_Pixel_Sizes(face, 0, 52);
-
-    if (FT_Load_Char(face, 'X', FT_LOAD_RENDER)) {
-        printf("ERROR::FREETYPE: Failed to load Glyph\n");
-    }
-
-    // Création d'une liste
-    int nbOfGlyphs = 128;
-    Characters = (Character**) malloc(nbOfGlyphs * sizeof(Character*));
-
-    glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
-    for (unsigned char c = 0; c < nbOfGlyphs; c++) {
-        // Chargement char glyph
-        if (FT_Load_Char(face, c, FT_LOAD_RENDER)) {
-            printf("ERROR::FREETYPE: Failed to load Glyph\n");
-            continue;
-        }
-
-        // Génération de la texture
-        GLuint texture;
-        glGenTextures(1, &texture);
-        glBindTexture(GL_TEXTURE_2D, texture);
-        glTexImage2D(GL_TEXTURE_2D, 0, GL_RED,
-                    face->glyph->bitmap.width, face->glyph->bitmap.rows,
-                    0, GL_RED, GL_UNSIGNED_BYTE, face->glyph->bitmap.buffer);
-        
-        // Initialisation des options de texture
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
-
-        Character* new_char = create_char(texture, &face); // A compléter dans le .h
-        Characters[c] = new_char;
-    }
-
-    // On a fini, on nettoie
-    FT_Done_Face(face);
-    FT_Done_FreeType(ft);
+    Energy_Font = create_font("fonts/Energy.ttf");
+    BackTo1982_Font = create_font("fonts/Backto1982.ttf");
 
     // Initialisation des shaders
     app->mainShader = create_shader();
@@ -332,6 +287,11 @@ void SetTileSpec(CrossyRoadGame *CRGame, int x, int y, int surface, int lawnColo
         tileType++;
     }
 
+    // On réinitialise les données du mesh
+    glm_mat4_identity(CRGame->map3DTiles[y][x]->mTransformMatrix);
+    mesh_specification_deletion(CRGame->map3DTiles[y][x]);
+
+    // Mise en conformité des données
     loadObjDataIntoMesh(CRGame->allObjectsData, tileType, CRGame->map3DTiles[y][x]);
     MeshSpecification(CRGame->map3DTiles[y][x]);
 
@@ -344,6 +304,11 @@ void SetObjSpec(CrossyRoadGame *CRGame, int y, float my_temp_mult) {
         int objType = CRGame->m->chunks[y]->objects->types[i];
         // printf("OBJ | Type: %d | i: %d, y: %d, x: %f\n", objType, i, y, CRGame->m->chunks[y]->objects->positions[i]);
         if (objType >= 0) {
+            // On réinitialise les données du mesh
+            glm_mat4_identity(CRGame->currentObjects[y][i]->mTransformMatrix);
+            mesh_specification_deletion(CRGame->currentObjects[y][i]);
+
+            // Mise en conformité des données
             loadObjDataIntoMesh(CRGame->allObjectsData, objType, CRGame->currentObjects[y][i]);
             MeshSpecification(CRGame->currentObjects[y][i]);
             
@@ -372,6 +337,11 @@ void SetPowerupSpec(CrossyRoadGame *CRGame, int y, float my_temp_mult) {
         int pwupType = CRGame->m->chunks[y]->powerups->types[i];
         // printf("PWUP | Type: %d | i: %d, y: %d, x: %f\n", pwupType, i, y, CRGame->m->chunks[y]->powerups->positions[i]);
         if (pwupType >= 0) { // On en a qu'un seul finalement donc bon...
+            // On réinitialise les données du mesh
+            glm_mat4_identity(CRGame->powerupsObj[y][i]->mTransformMatrix);
+            mesh_specification_deletion(CRGame->powerupsObj[y][i]);
+
+            // Mise en conformité des données
             loadObjDataIntoMesh(CRGame->allObjectsData, 34, CRGame->powerupsObj[y][i]);
             MeshSpecification(CRGame->powerupsObj[y][i]);
             
@@ -383,6 +353,30 @@ void SetPowerupSpec(CrossyRoadGame *CRGame, int y, float my_temp_mult) {
             if (surface == LAWN || surface == RIVER) {
                 mesh_translate(CRGame->powerupsObj[y][i], 0.0f, 1.0f, 0.0f);
             }
+        }
+    }
+}
+
+void MapSpecification(CrossyRoadGame *CRGame) {
+    int lawnColor = 0;
+    for (int y = 0; y < LENGTH; y++) {
+        int surface = CRGame->m->surfaces[y];
+
+        for (int x = 0; x < WIDTH; x++) {
+            // Espace Tuile
+            SetTileSpec(CRGame, x, y, surface, lawnColor, my_temp_mult);
+        }
+
+        // Espace Objet
+        SetObjSpec(CRGame, y, my_temp_mult);
+
+        // Espace Powerup
+        SetPowerupSpec(CRGame, y, my_temp_mult);
+
+        if (surface == LAWN) {
+            lawnColor++;
+        } else {
+            lawnColor = 0;
         }
     }
 }
@@ -599,6 +593,14 @@ void Update3DObj(CrossyRoadGame *CRGame, float scaleMult, bool *alarmStatus) {
     mesh_translate(CRGame->playerModel, ((float) CRGame->m->player.x)*9.0f/chicken_scale_mult, 6.0f, ((float) CRGame->m->player.y)*-9.0f/chicken_scale_mult);
     mesh_rotate(CRGame->playerModel, glm_rad((SUD - CRGame->lastFacedDir)*90.0f), &yAxis);
 
+    //// Mise à jour du modèle de l'aigle ////
+    // Réinitialisation des transformations du modèle
+    glm_mat4_identity(CRGame->eagleModel->mTransformMatrix);
+
+    // Replaçons !
+    mesh_scale(CRGame->eagleModel, scaleMult, scaleMult, scaleMult);
+    mesh_translate(CRGame->eagleModel, ((float) CRGame->m->player.x)*9.0f, 10.0f, ((float) LENGTH)*-9.0f);
+
     // On free les statuts d'alarme sinon bazar !
     free(alarmStatus);
 }
@@ -646,7 +648,7 @@ void MeshDraw(Mesh3D *mesh) {
     glUseProgram(0);
 }
 
-void RenderText(Shader *s, char *text, float x, float y, float scale, vec3 *color) {
+void RenderText(Shader *s, Character **font, char *text, float x, float y, float scale, vec3 *color) {
     // Activation du rendu texte
     UseShader(s);
 
@@ -664,7 +666,7 @@ void RenderText(Shader *s, char *text, float x, float y, float scale, vec3 *colo
 
     // Itération sur tous les caractères
     while (*text != '\0') {
-        Character *ch = Characters[(int) *text];
+        Character *ch = font[(int) *text];
 
         float xpos = x + ch->Bearing[0] * scale;
         float ypos = y - (ch->Size[1] - ch->Bearing[1]) * scale;
@@ -728,8 +730,11 @@ void CreateTextGraphicsPipeline(App *app) {
 
 void SetMeshesPipeline(CrossyRoadGame *CRGame) {
     set_mesh_pipeline(CRGame->playerModel, gApp->mainShader->ID);
+    set_mesh_pipeline(CRGame->eagleModel, gApp->mainShader->ID);
     set_mesh_pipeline(gMeshLogo, gApp->mainShader->ID);
     set_mesh_pipeline(gMeshPlay, gApp->mainShader->ID);
+    set_mesh_pipeline(gMeshHighScoreLogo, gApp->mainShader->ID);
+    set_mesh_pipeline(gMeshTotCoinsLogo, gApp->mainShader->ID);
     for (int y = 0; y < LENGTH; y++) {
         for (int x = 0; x < WIDTH; x++) {
             set_mesh_pipeline(CRGame->map3DTiles[y][x], gApp->mainShader->ID);
@@ -779,14 +784,13 @@ void playerAnimations(int currentGameState, int move, float dt) {
         case JUMP_AHEAD:
             CRGame->t_anim += (dt/0.075f); // 0.075s d'animation
 
-            mesh_translate(CRGame->playerModel, 0.0f, 18.0f*(-CRGame->t_anim*(CRGame->t_anim-1.0f)), (1.0f-CRGame->t_anim)*(-9.0f*2.0f)); // Move back if we moved
+            mesh_translate(CRGame->playerModel, 0.0f, 4.5f*(-4.0f*CRGame->t_anim*(CRGame->t_anim-1.0f)), (1.0f-CRGame->t_anim)*(-9.0f*2.0f)); // Move back if we moved
             break;
         default:
             break;
         }
 
         // On termine l'animation
-        printf("Anim ID: %d, t: %f\n", CRGame->animID, CRGame->t_anim);
         if (CRGame->t_anim >= 1.0f) {
             switch (CRGame->animID) {
             case ROTATION:
@@ -802,7 +806,7 @@ void playerAnimations(int currentGameState, int move, float dt) {
             }
 
             CRGame->t_anim = 0.0f;
-        }        
+        }
     } else if (currentGameState == GAMEOVER) {
         // Animation de mort
         static float deathOffset = 0.0f; 
@@ -812,29 +816,50 @@ void playerAnimations(int currentGameState, int move, float dt) {
             // Squish! (Déso le poulet)
             mesh_scale(CRGame->playerModel, 1.0f, 0.01f, 1.0f);
         } else if (move == NORD || move == SUD) {
-            // SPLAF! (Un impact? Carglass répare, Carglass remplace)
-            if (move == NORD) {
-                deathOffset -= CRGame->m->chunks[yPlayer+1]->velocity*dt*18.0f;
-            } else if (move == SUD) {
-                deathOffset += CRGame->m->chunks[yPlayer-1]->velocity*dt*18.0f;
-            }
-
-            // C'est très embêtant - J'ai pas le vision et pourtant je dois déterminer ce qui tue le poulet
-            if (CRGame->m->surfaces[yPlayer] == RIVER) {
+            if (!(move == SUD && yPlayer == 2.0f)) {
+                // SPLAF! (Un impact? Carglass répare, Carglass remplace)
                 if (move == NORD) {
-                    deathOffset += CRGame->m->chunks[yPlayer]->velocity*dt*18.0f;
+                    deathOffset -= CRGame->m->chunks[yPlayer+1]->velocity*dt*18.0f;
+                } else if (move == SUD) {
+                    deathOffset += CRGame->m->chunks[yPlayer-1]->velocity*dt*18.0f;
+                }
+
+                // C'est très embêtant - J'ai pas le vision et pourtant je dois déterminer ce qui tue le poulet
+                if (CRGame->m->surfaces[yPlayer] == RIVER) {
+                    if (move == NORD) {
+                        deathOffset += CRGame->m->chunks[yPlayer]->velocity*dt*18.0f;
+                    } else {
+                        deathOffset -= CRGame->m->chunks[yPlayer]->velocity*dt*18.0f;
+                    }
+                }
+
+                mesh_translate(CRGame->playerModel, deathOffset, 0.0f, 9.0f);
+                mesh_scale(CRGame->playerModel, 1.0f, 1.0f, 0.01f);
+            } else {
+                // L'aigle doit venir !
+                if (CRGame->animID == MORT_AIGLE) {
+                    CRGame->t_anim += (dt/0.75f); // 0.75s d'animation
+
+                    mesh_translate(CRGame->eagleModel, 0.0f, 10.0f*(4.0f*CRGame->t_anim*(CRGame->t_anim-1.0f)), CRGame->t_anim*LENGTH*9.0f);
+                    mesh_scale(CRGame->eagleModel, 1.5f, 1.5f, 1.5f);
+
+                    if (CRGame->t_anim >= 0.9f) {
+                        mesh_translate(CRGame->playerModel, 1000.0f, 1000.0f, 1000.0f);
+                    }
+
+                    // On termine l'animation
+                    if (CRGame->t_anim >= 1.0f) {
+                        resetPlayerAnim(CRGame);
+                    }
                 } else {
-                    deathOffset -= CRGame->m->chunks[yPlayer]->velocity*dt*18.0f;
+                    mesh_translate(CRGame->playerModel, 1000.0f, 1000.0f, 1000.0f); // On place loin ce p'tit poulet
                 }
             }
-
-            mesh_translate(CRGame->playerModel, deathOffset, 0.0f, 9.0f);
-            mesh_scale(CRGame->playerModel, 1.0f, 1.0f, 0.01f);
         }
     }
 }
 
-void CR_Rendering(CrossyRoadGame *CRGame, int gameState) {
+void CR_Rendering(CrossyRoadGame *CRGame, int gameState, int camMovingDown) {
     glEnable(GL_DEPTH_TEST);
     glEnable(GL_CULL_FACE);
     glEnable(GL_MULTISAMPLE);
@@ -846,8 +871,13 @@ void CR_Rendering(CrossyRoadGame *CRGame, int gameState) {
 
     //// Dessin du personnage (Le p'tit poulet)
     MeshDraw(CRGame->playerModel);
-    MeshDraw(gMeshLogo);
-    MeshDraw(gMeshPlay);
+    MeshDraw(CRGame->eagleModel);
+    if (gameState == MENU) {
+        MeshDraw(gMeshLogo);
+        MeshDraw(gMeshPlay);
+        MeshDraw(gMeshHighScoreLogo);
+        MeshDraw(gMeshTotCoinsLogo);
+    }
 
     //// Dessin des tuiles de la map, des objets et des powerups
     for (int y = 0; y < LENGTH; y++) {
@@ -879,27 +909,32 @@ void CR_Rendering(CrossyRoadGame *CRGame, int gameState) {
 
     //// Affichage du texte ////
     // Options OpenGL pour ajout du texte
-    if (gameState == PLAY) {
-        glDisable(GL_DEPTH_TEST);
-        glEnable(GL_BLEND);
-        glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+    glDisable(GL_DEPTH_TEST);
+    glEnable(GL_BLEND);
+    glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
 
-        vec3 textYellowColor = {1.0f, 1.0f, 0.0f};
-        vec3 textWhiteColor = {1.0f, 1.0f, 1.0f};
-        vec3 textRedColor = {1.0f, 0.0f, 0.0f};
-        char scoreText[30]; // Attention au dépassement (ça n'arrive pas j'espère)
-        char coinsText[30]; // Attention au dépassement (ça n'arrive pas j'espère)
+    vec3 textYellowColor = {1.0f, 1.0f, 0.0f};
+    vec3 textWhiteColor = {1.0f, 1.0f, 1.0f};
+    char scoreText[30]; // Attention au dépassement (ça n'arrive pas j'espère)
+    char coinsText[30]; // Attention au dépassement (ça n'arrive pas j'espère)
+    if (gameState == PLAY) {
         sprintf(scoreText, "Score : %d", CRGame->m->score);
         sprintf(coinsText, "%d Coins", CRGame->m->argent);
-        RenderText(gApp->textShader, scoreText, 15.0f, gApp->scrHeight-50.0f, 1.0f, &textWhiteColor);
-        RenderText(gApp->textShader, coinsText, gApp->scrWidth-15.0f-GetTextRenderWidth(Characters, coinsText, 1.0f), gApp->scrHeight-50.0f, 1.0f, &textYellowColor);
+        RenderText(gApp->textShader, Energy_Font, scoreText, 15.0f, gApp->scrHeight-50.0f, 1.0f, &textWhiteColor);
+        RenderText(gApp->textShader, Energy_Font, coinsText, gApp->scrWidth-15.0f-GetTextRenderWidth(Energy_Font, coinsText, 1.0f), gApp->scrHeight-50.0f, 1.0f, &textYellowColor);
         // C'est un peu dégueu mais on verra plus tard
         // (gApp->scrWidth - GetTextRenderWidth(Characters, scoreText, 1.0f))/2.0f
 
         if (isIA_ViewActive) {
+            vec3 textRedColor = {1.0f, 0.0f, 0.0f};
             char *text = "IA VIEW";
-            RenderText(gApp->textShader, text, (gApp->scrWidth - GetTextRenderWidth(Characters, text, 1.25f))/2.0f, gApp->scrHeight-60.0f, 1.25f, &textRedColor);
+            RenderText(gApp->textShader, Energy_Font, text, (gApp->scrWidth - GetTextRenderWidth(Energy_Font, text, 1.25f))/2.0f, gApp->scrHeight-60.0f, 1.25f, &textRedColor);
         }
+    } else if (gameState == MENU && !camMovingDown) {
+        sprintf(scoreText, "%d", meilleur_score(db));
+        sprintf(coinsText, "%d", argent_joueur(db));
+        RenderText(gApp->textShader, BackTo1982_Font, scoreText, (0.2125f*gApp->scrWidth-GetTextRenderWidth(BackTo1982_Font, scoreText, 1.0f))/2.0f, 50.0f, 1.0f, &textWhiteColor);
+        RenderText(gApp->textShader, BackTo1982_Font, coinsText, (1.7875f*gApp->scrWidth-GetTextRenderWidth(BackTo1982_Font, coinsText, 1.0f))/2.0f, 50.0f, 1.0f, &textYellowColor);
     }
 
     // Mise à jour de l'écran
@@ -908,7 +943,8 @@ void CR_Rendering(CrossyRoadGame *CRGame, int gameState) {
 
 void CleanUp(void) {
     // Suppression de la liste des caractères (Rendu Texte)
-    free_Characters(Characters);
+    free_Characters(Energy_Font);
+    free_Characters(BackTo1982_Font);
 
     // Suppression de la vision IA
     free_iaViewObj(CRGame);
@@ -919,6 +955,8 @@ void CleanUp(void) {
     // Supression des objects d'OpenGL
     destroy_mesh(gMeshLogo);
     destroy_mesh(gMeshPlay);
+    destroy_mesh(gMeshHighScoreLogo);
+    destroy_mesh(gMeshTotCoinsLogo);
 
     // Suppression de la structure de jeu
     destroy_CrossyRoadGame(CRGame);
@@ -928,6 +966,60 @@ void CleanUp(void) {
 
     // SDL Quit - Dernière chose à faire
     SDL_Quit();
+}
+
+void resetCRGame(CrossyRoadGame *CRGame) {
+    // On libère la map
+    free_map(CRGame->m);
+
+    // On réalloue une nouvelle map
+    CRGame->m = init_map();
+
+    // On réinitialise TOUS les objets
+    // Map
+    for (int y = 0; y < LENGTH; y++) {
+        for (int x = 0; x < WIDTH; x++) {
+            destroy_mesh(CRGame->map3DTiles[y][x]);
+            CRGame->map3DTiles[y][x] = create_mesh();
+            set_mesh_pipeline(CRGame->map3DTiles[y][x], gApp->mainShader->ID);
+        }
+    }
+
+    // Objets de la map
+    for (int y = 0; y < LENGTH; y++) {
+        for (int x = 0; x < WIDTH; x++) {
+            destroy_mesh(CRGame->currentObjects[y][x]);
+            CRGame->currentObjects[y][x] = create_mesh();
+            set_mesh_pipeline(CRGame->currentObjects[y][x], gApp->mainShader->ID);
+        }
+    }
+
+    // Powerups de la map
+    for (int y = 0; y < LENGTH; y++) {
+        for (int x = 0; x < WIDTH; x++) {
+            destroy_mesh(CRGame->powerupsObj[y][x]);
+            CRGame->powerupsObj[y][x] = create_mesh();
+            set_mesh_pipeline(CRGame->powerupsObj[y][x], gApp->mainShader->ID);
+        }
+    }
+
+    // Spécification
+    MapSpecification(CRGame);
+
+    // Initialisation d'une partie
+    CRGame->lastFacedDir = SUD;
+    CRGame->savedAnimFacedDir = SUD;
+
+    // Reset Animations
+    resetPlayerAnim(CRGame);
+    CRGame->savedResMove = 0;
+
+    // Reset de l'IA
+    isPlayerHuman = 1;
+    isIA_ViewActive = 0;
+
+    // Réinitialisation terminée, on peut rejouer
+    CRGame->gameState = PLAY;
 }
 
 //// Inputs - Human player or AI ////
@@ -1008,35 +1100,24 @@ int main(void) {
     mesh_scale(CRGame->playerModel, my_temp_mult*chicken_scale_mult, my_temp_mult*chicken_scale_mult, my_temp_mult*chicken_scale_mult);
     mesh_translate(CRGame->playerModel, ((float) CRGame->m->player.x)*9.0f/chicken_scale_mult, 6.0f, ((float) CRGame->m->player.y)*-9.0f/chicken_scale_mult);
 
+    MeshSpecification(CRGame->eagleModel);
+    mesh_scale(CRGame->eagleModel, my_temp_mult, my_temp_mult, my_temp_mult);
+    mesh_translate(CRGame->eagleModel, ((float) CRGame->m->player.x)*9.0f, 10.0f, (float) LENGTH *-9.0f);
+
     loadObjDataIntoMesh(CRGame->allExtraData, 0, gMeshLogo);
     MeshSpecification(gMeshLogo);
     loadObjDataIntoMesh(CRGame->allExtraData, 1, gMeshPlay);
     MeshSpecification(gMeshPlay);
+    loadObjDataIntoMesh(CRGame->allExtraData, 3, gMeshHighScoreLogo);
+    MeshSpecification(gMeshHighScoreLogo);
+    loadObjDataIntoMesh(CRGame->allExtraData, 4, gMeshTotCoinsLogo);
+    MeshSpecification(gMeshTotCoinsLogo);
 
     /// TextSpecification ///
     TextSpecification(&VAOText, &VBOText);
 
-    int lawnColor = 0;
-    for (int y = 0; y < LENGTH; y++) {
-        int surface = CRGame->m->surfaces[y];
-
-        for (int x = 0; x < WIDTH; x++) {
-            // Espace Tuile
-            SetTileSpec(CRGame, x, y, surface, lawnColor, my_temp_mult);
-        }
-
-        // Espace Objet
-        SetObjSpec(CRGame, y, my_temp_mult);
-
-        // Espace Powerup
-        SetPowerupSpec(CRGame, y, my_temp_mult);
-
-        if (surface == LAWN) {
-            lawnColor++;
-        } else {
-            lawnColor = 0;
-        }
-    }
+    /// MapSpecification ///
+    MapSpecification(CRGame);
 
     /// CreateGraphicsPipeline ///
     CreateGraphicsPipeline(gApp);
@@ -1087,6 +1168,7 @@ int main(void) {
                         // /!\ Dans le futur := Touche pour rejouer 
                         if (gameState == GAMEOVER) {
                             printf("Je veux rejouer !\n");
+                            resetCRGame(CRGame);
                         }
                         break;
                     case SDLK_x:
@@ -1115,6 +1197,7 @@ int main(void) {
             rotAngleLogo += glm_rad(0.75f);
             mesh_rotate(gMeshLogo, rotAngleLogo, &yAxis);
 
+            // Logo PLAY
             glm_mat4_identity(gMeshPlay->mTransformMatrix);
 
             mesh_translate(gMeshPlay, (START.x)*9.0f*my_temp_mult, 30.0f, 5.0f*-9.0f*my_temp_mult);
@@ -1122,6 +1205,24 @@ int main(void) {
             mesh_translate(gMeshPlay, 0.0f, 0.25f*sinf(3.0f*time), 0.0f);
             mesh_rotate(gMeshPlay, sinf(time)*glm_rad(25.0f), &yAxis);
             mesh_scale(gMeshPlay, 0.5f, 0.5f, 0.5f);
+
+            // Logo High Score
+            glm_mat4_identity(gMeshHighScoreLogo->mTransformMatrix);
+
+            mesh_translate(gMeshHighScoreLogo, (START.x-35.0f)*9.0f*my_temp_mult, 30.0f, 5.0f*-9.0f*my_temp_mult);
+
+            mesh_translate(gMeshHighScoreLogo, 0.0f, 0.25f*sinf(3.0f*time), 0.0f);
+            mesh_rotate(gMeshHighScoreLogo, sinf(0.5f*time)*glm_rad(17.5f), &yAxis);
+            mesh_scale(gMeshHighScoreLogo, 0.5f, 0.5f, 0.5f);
+
+            // Logo Max Coins Score
+            glm_mat4_identity(gMeshTotCoinsLogo->mTransformMatrix);
+
+            mesh_translate(gMeshTotCoinsLogo, (START.x+35.0f)*9.0f*my_temp_mult, 30.0f, 5.0f*-9.0f*my_temp_mult);
+
+            mesh_translate(gMeshTotCoinsLogo, 0.0f, 0.25f*sinf(3.0f*time), 0.0f);
+            mesh_rotate(gMeshTotCoinsLogo, sinf(0.5f*time)*glm_rad(17.5f), &yAxis);
+            mesh_scale(gMeshTotCoinsLogo, 0.5f, 0.5f, 0.5f);
 
             if (camMovingDown) {
                 camAnim_t += (1.0f/90.0f);
@@ -1197,10 +1298,13 @@ int main(void) {
             if (resMove == -1) {
                 // Game Over !
                 printf("Game Over !\n");
-                // Annulation des animations précédentes
-                resetPlayerAnim(CRGame);
+
                 // Mise à jour du statut
                 CRGame->gameState = GAMEOVER;
+                startPlayerAnim(CRGame, MORT_AIGLE, move, resMove);
+
+                // Enregistrement de la partie dans la db
+                ajouter_partie(db, CRGame->m->score, CRGame->m->argent);
             }
 
             // Animation joueur //
@@ -1223,7 +1327,7 @@ int main(void) {
         playerAnimations(gameState, move, dt);
 
         /// Rendu graphique ///
-        CR_Rendering(CRGame, gameState);
+        CR_Rendering(CRGame, gameState, camMovingDown);
     }
 
     // Zone de libération mémoire avant clôture

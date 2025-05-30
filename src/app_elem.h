@@ -88,6 +88,7 @@ void loadObjDataIntoMesh(ObjectData** allObjData, int obj_id, Mesh3D *mesh);
 // Animation ID
 #define ROTATION 0
 #define JUMP_AHEAD 1
+#define MORT_AIGLE 2
 
 typedef struct _CrossyRoadGame {
     /* STRUCTURE A COMPLETER AVEC D'AUTRES ELEMENTS SI NECESSAIRE
@@ -98,6 +99,7 @@ typedef struct _CrossyRoadGame {
 
     // Stockage de données
     Mesh3D *playerModel;
+    Mesh3D *eagleModel;
 
     ObjectData **allObjectsData;
     int objectDataCount;

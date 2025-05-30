@@ -14,10 +14,11 @@ typedef struct _Character {
     GLuint Advance;
 } Character;
 
-Character* create_char(GLuint TextureID, FT_Face *face);
+Character *create_char(GLuint TextureID, FT_Face *face);
 void free_char(Character *character);
 float GetTextRenderWidth(Character** Characters, const char *text, float scale);
 
+Character **create_font(const char *font_filename);
 void free_Characters(Character **Characters);
 
 #endif
