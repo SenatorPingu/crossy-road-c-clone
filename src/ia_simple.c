@@ -1,5 +1,4 @@
-
-#include "ia_2.h"
+#include "ia_simple.h"
 
 
 
@@ -10,16 +9,18 @@ Node *closed_list = NULL;
 // ========== FONCTIONS UTILITAIRES ==========
 
 //une heuristique simple basée sur la distance de Manhattan
-double heuristique(coord a, coord b) {
-    return fabs(a.x - b.x) + fabs(a.y - b.y);
+double heuristique(coord a) {
+    return fabs(a.x - GOAL.x) + fabs(a.y - GOAL.y);
 }
 
-Node *create_node(coord pos, int ticks, double g, int direction, Node *parent, coord goal) {
+Node *create_node(coord pos, int ticks, double g, int direction, Node *parent) {
     Node *node = malloc(sizeof(Node));
+    if (!node) return NULL;
+    
     node->position = pos;
     node->ticks = ticks;
     node->g = g;
-    node->f = g + heuristique(pos, goal);
+    node->f = g + heuristique(pos);
     node->direction = direction;
     node->parent = parent;
     return node;
@@ -28,12 +29,12 @@ Node *create_node(coord pos, int ticks, double g, int direction, Node *parent, c
 // ========== GESTION DES LISTES ==========
 
 void add_to_open(Node *node) {
-    node->parent = (Node*)open_list; // Utiliser parent comme next temporairement
+    node->parent = open_list;
     open_list = node;
 }
 
 void add_to_closed(Node *node) {
-    node->parent = (Node*)closed_list; // Utiliser parent comme next temporairement
+    node->parent = closed_list;
     closed_list = node;
 }
 
@@ -47,20 +48,20 @@ Node *find_best_in_open() {
         if (current->f < best->f) {
             best = current;
         }
-        current = (Node*)current->parent; // parent utilisé comme next
+        current = current->parent;
     }
     return best;
 }
 
 void remove_from_open(Node *to_remove) {
     if (open_list == to_remove) {
-        open_list = (Node*)to_remove->parent;
+        open_list = to_remove->parent;
         return;
     }
     
     Node *current = open_list;
-    while (current && (Node*)current->parent != to_remove) {
-        current = (Node*)current->parent;
+    while (current && current->parent != to_remove) {
+        current = current->parent;
     }
     
     if (current) {
@@ -76,7 +77,7 @@ Node *find_in_closed(coord pos, int ticks) {
             current->ticks == ticks) {
             return current;
         }
-        current = (Node*)current->parent;
+        current = current->parent;
     }
     return NULL;
 }
@@ -89,11 +90,10 @@ Node *find_in_open(coord pos, int ticks) {
             current->ticks == ticks) {
             return current;
         }
-        current = (Node*)current->parent;
+        current = current->parent;
     }
     return NULL;
 }
-
 // ========== VALIDATION SIMPLE ==========
 
 int is_move_safe(map *gameMap, coord from, coord to, int direction, int ticks) {
@@ -109,12 +109,12 @@ int is_move_safe(map *gameMap, coord from, coord to, int direction, int ticks) {
         // Vérifier 2 ticks dans le futur
         for (int i = 0; i < 2; i++) {
             if (is_valid_move(gameMap, to, ATTENDRE, ticks + i) == -1) {
-                return 0; // Dangereux
+                return 0;
             }
         }
     }
     
-    return 1; // Sûr
+    return 1;
 }
 
 // ========== RECONSTRUCTION DU CHEMIN ==========
@@ -135,6 +135,10 @@ int *reconstruct_path(Node *goal, int *length) {
     
     // Créer le chemin
     int *path = malloc(count * sizeof(int));
+    if (!path) {
+        *length = 0;
+        return NULL;
+    }
     current = goal;
     for (int i = count - 1; i >= 0; i--) {
         path[i] = current->direction;
@@ -153,7 +157,11 @@ int *find_path_simple(map *gameMap, int max_ticks, int *path_length) {
     closed_list = NULL;
     
     // Nœud de départ
-    Node *start_node = create_node(START, 0, 0.0, -1, NULL, GOAL);
+    Node *start_node = create_node(START, 0, 0.0, -1, NULL);
+    if (!start_node) {
+        *path_length = 0;
+        return NULL;
+    }
     add_to_open(start_node);
     
     while (open_list) {
@@ -168,12 +176,12 @@ int *find_path_simple(map *gameMap, int max_ticks, int *path_length) {
             // Nettoyer la mémoire (simple)
             while (open_list) {
                 Node *temp = open_list;
-                open_list = (Node*)open_list->parent;
+                open_list = open_list->parent;
                 free(temp);
             }
             while (closed_list) {
                 Node *temp = closed_list;
-                closed_list = (Node*)closed_list->parent;
+                closed_list = closed_list->parent;
                 free(temp);
             }
             
@@ -218,13 +226,14 @@ int *find_path_simple(map *gameMap, int max_ticks, int *path_length) {
             if (existing) {
                 if (next_g < existing->g) {
                     existing->g = next_g;
-                    existing->f = next_g + heuristique(next_pos, goal);
+                    existing->f = next_g + heuristique(next_pos);
                     existing->parent = current;
                     existing->direction = action;
                 }
             } else {
                 // Nouveau nœud
-                Node *new_node = create_node(next_pos, next_ticks, next_g, action, current, goal);
+                Node *new_node = create_node(next_pos, next_ticks, next_g, action, current);
+                if (!new_node) continue;  // Ajouté: vérification
                 add_to_open(new_node);
             }
         }
@@ -234,4 +243,6 @@ int *find_path_simple(map *gameMap, int max_ticks, int *path_length) {
     *path_length = 0;
     return NULL;
 }
+
+
 
