@@ -786,7 +786,6 @@ void playerAnimations(int currentGameState, int move, float dt) {
         }
 
         // On termine l'animation
-        printf("Anim ID: %d, t: %f\n", CRGame->animID, CRGame->t_anim);
         if (CRGame->t_anim >= 1.0f) {
             switch (CRGame->animID) {
             case ROTATION:
