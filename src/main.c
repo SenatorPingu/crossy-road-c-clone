@@ -64,6 +64,12 @@ void openGL_info(void) {
     printf("Renderer : %s\n", glGetString(GL_RENDERER));
     printf("Version : %s\n", glGetString(GL_VERSION));
     printf("Shading Language : %s\n", glGetString(GL_SHADING_LANGUAGE_VERSION));
+
+    // Vérification MSAA (Multi-Sampling Anti-Aliasing)
+    GLint ms_buff, ms_samp;
+    glGetIntegerv(GL_SAMPLE_BUFFERS, &ms_buff);
+    glGetIntegerv(GL_SAMPLES, &ms_samp);
+    printf("Anti-aliasing | Buffers: %d, Samples: %d\n", ms_buff, ms_samp);
 }
 
 float signOf(int i) {
@@ -85,6 +91,7 @@ float easeInOutBack(float x) {
 
 // Initialisation
 void InitializeProgram(App* app) {
+    // Initialisation SDL
     if (SDL_Init(SDL_INIT_EVERYTHING)) {
         SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "Error in init: %s", SDL_GetError());
         exit(-1);
@@ -98,6 +105,10 @@ void InitializeProgram(App* app) {
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_CORE);
     SDL_GL_SetAttribute(SDL_GL_DOUBLEBUFFER, 1);
     SDL_GL_SetAttribute(SDL_GL_DEPTH_SIZE, 24); // Fixé à 24 bits - A voir plus tard
+    
+    // Préparation de l'anti-aliasing
+    SDL_GL_SetAttribute(SDL_GL_MULTISAMPLEBUFFERS, 1);
+    SDL_GL_SetAttribute(SDL_GL_MULTISAMPLESAMPLES, 8); // Là c'est le max
 
     // Initialisation des meshes - à supprimer
     gMeshLogo = create_mesh();
@@ -770,6 +781,7 @@ void playerAnimations(int currentGameState, int move, float dt) {
 void CR_Rendering(CrossyRoadGame *CRGame, int gameState) {
     glEnable(GL_DEPTH_TEST);
     glEnable(GL_CULL_FACE);
+    glEnable(GL_MULTISAMPLE);
 
     glViewport(0, 0, gApp->scrWidth, gApp->scrHeight);
     glClearColor(0.5f, 0.25f, 1.0f, 1.0f);
