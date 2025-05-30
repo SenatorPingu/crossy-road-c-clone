@@ -23,13 +23,13 @@ les fonctions SDL qui le sont aussi et les tutoriels suivis */
 // Variables globales
 App *gApp;
 CrossyRoadGame *CRGame;
-Mesh3D *gMeshLogo, *gMeshPlay;
+Mesh3D *gMeshLogo, *gMeshPlay, *gMeshHighScoreLogo, *gMeshTotCoinsLogo;
 sqlite3 *db;
 int isPlayerHuman = 1;
 int isIA_ViewActive = 1;
 int isCamFree = 0;
 
-Character** Characters;
+Character **Energy_Font, **BackTo1982_Font;
 const char *gameName = "Juste Crossy Road";
 
 GLuint VAOText, VBOText;
@@ -113,6 +113,8 @@ void InitializeProgram(App* app) {
     // Initialisation des meshes - à supprimer
     gMeshLogo = create_mesh();
     gMeshPlay = create_mesh();
+    gMeshHighScoreLogo = create_mesh();
+    gMeshTotCoinsLogo = create_mesh();
 
     // Fenêtrage
     app->window = SDL_CreateWindow("Juste Crossy Road",
@@ -139,55 +141,8 @@ void InitializeProgram(App* app) {
     openGL_info(); // Temporaire
 
     // Initialisation des fonts
-    FT_Library ft;
-    if (FT_Init_FreeType(&ft)) {
-        printf("ERROR::FREETYPE: Could not init FreeType Library\n");
-    }
-
-    FT_Face face;
-    if (FT_New_Face(ft, "fonts/Energy.ttf", 0, &face)) {
-        printf("ERROR::FREETYPE: Failed to load font\n");
-    }
-
-    FT_Set_Pixel_Sizes(face, 0, 52);
-
-    if (FT_Load_Char(face, 'X', FT_LOAD_RENDER)) {
-        printf("ERROR::FREETYPE: Failed to load Glyph\n");
-    }
-
-    // Création d'une liste
-    int nbOfGlyphs = 128;
-    Characters = (Character**) malloc(nbOfGlyphs * sizeof(Character*));
-
-    glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
-    for (unsigned char c = 0; c < nbOfGlyphs; c++) {
-        // Chargement char glyph
-        if (FT_Load_Char(face, c, FT_LOAD_RENDER)) {
-            printf("ERROR::FREETYPE: Failed to load Glyph\n");
-            continue;
-        }
-
-        // Génération de la texture
-        GLuint texture;
-        glGenTextures(1, &texture);
-        glBindTexture(GL_TEXTURE_2D, texture);
-        glTexImage2D(GL_TEXTURE_2D, 0, GL_RED,
-                    face->glyph->bitmap.width, face->glyph->bitmap.rows,
-                    0, GL_RED, GL_UNSIGNED_BYTE, face->glyph->bitmap.buffer);
-        
-        // Initialisation des options de texture
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
-
-        Character* new_char = create_char(texture, &face); // A compléter dans le .h
-        Characters[c] = new_char;
-    }
-
-    // On a fini, on nettoie
-    FT_Done_Face(face);
-    FT_Done_FreeType(ft);
+    Energy_Font = create_font("fonts/Energy.ttf");
+    BackTo1982_Font = create_font("fonts/Backto1982.ttf");
 
     // Initialisation des shaders
     app->mainShader = create_shader();
@@ -646,7 +601,7 @@ void MeshDraw(Mesh3D *mesh) {
     glUseProgram(0);
 }
 
-void RenderText(Shader *s, char *text, float x, float y, float scale, vec3 *color) {
+void RenderText(Shader *s, Character **font, char *text, float x, float y, float scale, vec3 *color) {
     // Activation du rendu texte
     UseShader(s);
 
@@ -664,7 +619,7 @@ void RenderText(Shader *s, char *text, float x, float y, float scale, vec3 *colo
 
     // Itération sur tous les caractères
     while (*text != '\0') {
-        Character *ch = Characters[(int) *text];
+        Character *ch = font[(int) *text];
 
         float xpos = x + ch->Bearing[0] * scale;
         float ypos = y - (ch->Size[1] - ch->Bearing[1]) * scale;
@@ -730,6 +685,8 @@ void SetMeshesPipeline(CrossyRoadGame *CRGame) {
     set_mesh_pipeline(CRGame->playerModel, gApp->mainShader->ID);
     set_mesh_pipeline(gMeshLogo, gApp->mainShader->ID);
     set_mesh_pipeline(gMeshPlay, gApp->mainShader->ID);
+    set_mesh_pipeline(gMeshHighScoreLogo, gApp->mainShader->ID);
+    set_mesh_pipeline(gMeshTotCoinsLogo, gApp->mainShader->ID);
     for (int y = 0; y < LENGTH; y++) {
         for (int x = 0; x < WIDTH; x++) {
             set_mesh_pipeline(CRGame->map3DTiles[y][x], gApp->mainShader->ID);
@@ -779,7 +736,7 @@ void playerAnimations(int currentGameState, int move, float dt) {
         case JUMP_AHEAD:
             CRGame->t_anim += (dt/0.075f); // 0.075s d'animation
 
-            mesh_translate(CRGame->playerModel, 0.0f, 18.0f*(-CRGame->t_anim*(CRGame->t_anim-1.0f)), (1.0f-CRGame->t_anim)*(-9.0f*2.0f)); // Move back if we moved
+            mesh_translate(CRGame->playerModel, 0.0f, 4.5f*(-4.0f*CRGame->t_anim*(CRGame->t_anim-1.0f)), (1.0f-CRGame->t_anim)*(-9.0f*2.0f)); // Move back if we moved
             break;
         default:
             break;
@@ -833,7 +790,7 @@ void playerAnimations(int currentGameState, int move, float dt) {
     }
 }
 
-void CR_Rendering(CrossyRoadGame *CRGame, int gameState) {
+void CR_Rendering(CrossyRoadGame *CRGame, int gameState, int camMovingDown) {
     glEnable(GL_DEPTH_TEST);
     glEnable(GL_CULL_FACE);
     glEnable(GL_MULTISAMPLE);
@@ -845,8 +802,12 @@ void CR_Rendering(CrossyRoadGame *CRGame, int gameState) {
 
     //// Dessin du personnage (Le p'tit poulet)
     MeshDraw(CRGame->playerModel);
-    MeshDraw(gMeshLogo);
-    MeshDraw(gMeshPlay);
+    if (gameState == MENU) {
+        MeshDraw(gMeshLogo);
+        MeshDraw(gMeshPlay);
+        MeshDraw(gMeshHighScoreLogo);
+        MeshDraw(gMeshTotCoinsLogo);
+    }
 
     //// Dessin des tuiles de la map, des objets et des powerups
     for (int y = 0; y < LENGTH; y++) {
@@ -878,27 +839,32 @@ void CR_Rendering(CrossyRoadGame *CRGame, int gameState) {
 
     //// Affichage du texte ////
     // Options OpenGL pour ajout du texte
-    if (gameState == PLAY) {
-        glDisable(GL_DEPTH_TEST);
-        glEnable(GL_BLEND);
-        glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+    glDisable(GL_DEPTH_TEST);
+    glEnable(GL_BLEND);
+    glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
 
-        vec3 textYellowColor = {1.0f, 1.0f, 0.0f};
-        vec3 textWhiteColor = {1.0f, 1.0f, 1.0f};
-        vec3 textRedColor = {1.0f, 0.0f, 0.0f};
-        char scoreText[30]; // Attention au dépassement (ça n'arrive pas j'espère)
-        char coinsText[30]; // Attention au dépassement (ça n'arrive pas j'espère)
+    vec3 textYellowColor = {1.0f, 1.0f, 0.0f};
+    vec3 textWhiteColor = {1.0f, 1.0f, 1.0f};
+    char scoreText[30]; // Attention au dépassement (ça n'arrive pas j'espère)
+    char coinsText[30]; // Attention au dépassement (ça n'arrive pas j'espère)
+    if (gameState == PLAY) {
         sprintf(scoreText, "Score : %d", CRGame->m->score);
         sprintf(coinsText, "%d Coins", CRGame->m->argent);
-        RenderText(gApp->textShader, scoreText, 15.0f, gApp->scrHeight-50.0f, 1.0f, &textWhiteColor);
-        RenderText(gApp->textShader, coinsText, gApp->scrWidth-15.0f-GetTextRenderWidth(Characters, coinsText, 1.0f), gApp->scrHeight-50.0f, 1.0f, &textYellowColor);
+        RenderText(gApp->textShader, Energy_Font, scoreText, 15.0f, gApp->scrHeight-50.0f, 1.0f, &textWhiteColor);
+        RenderText(gApp->textShader, Energy_Font, coinsText, gApp->scrWidth-15.0f-GetTextRenderWidth(Energy_Font, coinsText, 1.0f), gApp->scrHeight-50.0f, 1.0f, &textYellowColor);
         // C'est un peu dégueu mais on verra plus tard
         // (gApp->scrWidth - GetTextRenderWidth(Characters, scoreText, 1.0f))/2.0f
 
         if (isIA_ViewActive) {
+            vec3 textRedColor = {1.0f, 0.0f, 0.0f};
             char *text = "IA VIEW";
-            RenderText(gApp->textShader, text, (gApp->scrWidth - GetTextRenderWidth(Characters, text, 1.25f))/2.0f, gApp->scrHeight-60.0f, 1.25f, &textRedColor);
+            RenderText(gApp->textShader, Energy_Font, text, (gApp->scrWidth - GetTextRenderWidth(Energy_Font, text, 1.25f))/2.0f, gApp->scrHeight-60.0f, 1.25f, &textRedColor);
         }
+    } else if (gameState == MENU && !camMovingDown) {
+        sprintf(scoreText, "%d", meilleur_score(db));
+        sprintf(coinsText, "%d", argent_joueur(db));
+        RenderText(gApp->textShader, BackTo1982_Font, scoreText, (0.2125f*gApp->scrWidth-GetTextRenderWidth(BackTo1982_Font, scoreText, 1.0f))/2.0f, 50.0f, 1.0f, &textWhiteColor);
+        RenderText(gApp->textShader, BackTo1982_Font, coinsText, (1.7875f*gApp->scrWidth-GetTextRenderWidth(BackTo1982_Font, coinsText, 1.0f))/2.0f, 50.0f, 1.0f, &textYellowColor);
     }
 
     // Mise à jour de l'écran
@@ -907,7 +873,8 @@ void CR_Rendering(CrossyRoadGame *CRGame, int gameState) {
 
 void CleanUp(void) {
     // Suppression de la liste des caractères (Rendu Texte)
-    free_Characters(Characters);
+    free_Characters(Energy_Font);
+    free_Characters(BackTo1982_Font);
 
     // Suppression de la vision IA
     free_iaViewObj(CRGame);
@@ -918,6 +885,8 @@ void CleanUp(void) {
     // Supression des objects d'OpenGL
     destroy_mesh(gMeshLogo);
     destroy_mesh(gMeshPlay);
+    destroy_mesh(gMeshHighScoreLogo);
+    destroy_mesh(gMeshTotCoinsLogo);
 
     // Suppression de la structure de jeu
     destroy_CrossyRoadGame(CRGame);
@@ -1011,6 +980,10 @@ int main(void) {
     MeshSpecification(gMeshLogo);
     loadObjDataIntoMesh(CRGame->allExtraData, 1, gMeshPlay);
     MeshSpecification(gMeshPlay);
+    loadObjDataIntoMesh(CRGame->allExtraData, 3, gMeshHighScoreLogo);
+    MeshSpecification(gMeshHighScoreLogo);
+    loadObjDataIntoMesh(CRGame->allExtraData, 4, gMeshTotCoinsLogo);
+    MeshSpecification(gMeshTotCoinsLogo);
 
     /// TextSpecification ///
     TextSpecification(&VAOText, &VBOText);
@@ -1114,6 +1087,7 @@ int main(void) {
             rotAngleLogo += glm_rad(0.75f);
             mesh_rotate(gMeshLogo, rotAngleLogo, &yAxis);
 
+            // Logo PLAY
             glm_mat4_identity(gMeshPlay->mTransformMatrix);
 
             mesh_translate(gMeshPlay, (START.x)*9.0f*my_temp_mult, 30.0f, 5.0f*-9.0f*my_temp_mult);
@@ -1121,6 +1095,24 @@ int main(void) {
             mesh_translate(gMeshPlay, 0.0f, 0.25f*sinf(3.0f*time), 0.0f);
             mesh_rotate(gMeshPlay, sinf(time)*glm_rad(25.0f), &yAxis);
             mesh_scale(gMeshPlay, 0.5f, 0.5f, 0.5f);
+
+            // Logo High Score
+            glm_mat4_identity(gMeshHighScoreLogo->mTransformMatrix);
+
+            mesh_translate(gMeshHighScoreLogo, (START.x-35.0f)*9.0f*my_temp_mult, 30.0f, 5.0f*-9.0f*my_temp_mult);
+
+            mesh_translate(gMeshHighScoreLogo, 0.0f, 0.25f*sinf(3.0f*time), 0.0f);
+            mesh_rotate(gMeshHighScoreLogo, sinf(0.5f*time)*glm_rad(17.5f), &yAxis);
+            mesh_scale(gMeshHighScoreLogo, 0.5f, 0.5f, 0.5f);
+
+            // Logo Max Coins Score
+            glm_mat4_identity(gMeshTotCoinsLogo->mTransformMatrix);
+
+            mesh_translate(gMeshTotCoinsLogo, (START.x+35.0f)*9.0f*my_temp_mult, 30.0f, 5.0f*-9.0f*my_temp_mult);
+
+            mesh_translate(gMeshTotCoinsLogo, 0.0f, 0.25f*sinf(3.0f*time), 0.0f);
+            mesh_rotate(gMeshTotCoinsLogo, sinf(0.5f*time)*glm_rad(17.5f), &yAxis);
+            mesh_scale(gMeshTotCoinsLogo, 0.5f, 0.5f, 0.5f);
 
             if (camMovingDown) {
                 camAnim_t += (1.0f/90.0f);
@@ -1200,6 +1192,9 @@ int main(void) {
                 resetPlayerAnim(CRGame);
                 // Mise à jour du statut
                 CRGame->gameState = GAMEOVER;
+
+                // Enregistrement de la partie dans la db
+                ajouter_partie(db, CRGame->m->score, CRGame->m->argent);
             }
 
             // Animation joueur //
@@ -1222,7 +1217,7 @@ int main(void) {
         playerAnimations(gameState, move, dt);
 
         /// Rendu graphique ///
-        CR_Rendering(CRGame, gameState);
+        CR_Rendering(CRGame, gameState, camMovingDown);
     }
 
     // Zone de libération mémoire avant clôture
