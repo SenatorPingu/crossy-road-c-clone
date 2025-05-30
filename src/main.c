@@ -391,7 +391,6 @@ void updateCubes_iaViewObj(CrossyRoadGame *CRGame, int *path, int pathLength) {
     playerCoordsCopy.y = CRGame->m->player.y;
     coord* allIaCoords = directions_to_coords(CRGame->m, &playerCoordsCopy, path, pathLength);
 
-    printf("Player | x: %f, y: %f\n", CRGame->m->player.x, CRGame->m->player.y);
     for (int i = 0; i < CRGame->iaViewMaxSeg; i++) {
         if (i < pathLength) {
             // De la couleur !
@@ -408,7 +407,7 @@ void updateCubes_iaViewObj(CrossyRoadGame *CRGame, int *path, int pathLength) {
             mesh_scale(CRGame->iaViewObj[i], my_temp_mult, my_temp_mult, my_temp_mult);
             mesh_translate(CRGame->iaViewObj[i], 9.0f*(allIaCoords[i].x)-0.5f, 0.0f, -9.0f*(allIaCoords[i].y)+0.5f);
 
-            printf("Cube %d | x: %f, y: %f\n", i, (allIaCoords[i].x), (allIaCoords[i].y));
+            // printf("Cube %d | x: %f, y: %f\n", i, (allIaCoords[i].x), (allIaCoords[i].y));
             // Dernière chose, on dimensionne le cube en fonction de sa proximité avec la position initiale du poulet
             // float scale_coef = 3.0f * (1.0f + easeInOutBack((float)i / pathLength)); // On verra bien ce que ça donne
             // printf("Scale coef: %f | i: %f | EaseValue: %f\n", scale_coef, (float)i/pathLength, easeInOutBack((float)i/pathLength));

@@ -6,7 +6,7 @@ MAIN = $(addsuffix .c, $(addprefix $(SRCS_DIR)/, $(MAIN_TARGET)))
 MAIN_OBJS = $(addsuffix .o, $(addprefix $(OUT_OBJS_DIR)/, $(MAIN_TARGET)))
 
 SRCS_DIR = src
-SRCS_TARGETS = ia_1 fonts app_elem shader gl camera data_base map regles affichage
+SRCS_TARGETS = ia_1 fonts app_elem shader gl camera data_base map regles affichage # Ajoutez vos fichiers sources ici !
 SRCS = $(addsuffix .c, $(addprefix $(SRCS_DIR)/, $(SRCS_TARGETS)))
 SRCS_OBJS = $(addsuffix .o, $(addprefix $(OUT_OBJS_DIR)/, $(SRCS_TARGETS)))
 
@@ -46,6 +46,10 @@ LDFLAGS += $(shell pkg-config --libs   freetype2)
 # Par défaut
 all: $(MAIN_TARGET) $(TESTS_TARGETS)
 
+# Création du dossier Out de stockage des *.o
+$(OUT_OBJS_DIR):
+	mkdir $(OUT_OBJS_DIR)
+
 # Main
 $(MAIN_TARGET): $(MAIN_OBJS) $(SRCS_OBJS)
 	$(CC) $^ $(LDFLAGS) -o $@
@@ -55,13 +59,13 @@ $(TESTS_TARGETS): %: $(OUT_OBJS_DIR)/%.o $(SRCS_OBJS)
 	$(CC) $^ $(LDFLAGS) -o $@
 
 # Compilation - Object files
-$(MAIN_OBJS): $(MAIN)
+$(MAIN_OBJS): $(MAIN) | $(OUT_OBJS_DIR)
 	$(CC) $(CFLAGS) -c $< -o $@
 
-$(TESTS_OBJS): $(TESTS)
+$(TESTS_OBJS): $(TESTS) | $(OUT_OBJS_DIR)
 	$(CC) $(CFLAGS) -c $< -o $@
 
-$(OUT_OBJS_DIR)/%.o: $(SRCS_DIR)/%.c $(SRCS_DIR)/%.h
+$(OUT_OBJS_DIR)/%.o: $(SRCS_DIR)/%.c $(SRCS_DIR)/%.h | $(OUT_OBJS_DIR)
 	$(CC) $(CFLAGS) -c $< -o $@
 
 # Lancements
@@ -79,7 +83,7 @@ terminal: src/terminal.c $(SRCS_OBJS)
 # Nettoyage
 clean:
 	rm -f $(MAIN_OBJS) $(MAIN_TARGET) $(SRCS_OBJS) $(TESTS_OBJS) $(TESTS_TARGETS)
-	rm -f terminal ia
+	rm -f terminal
 	rm -f *.exe
 	rm -f *.dSYM
 
