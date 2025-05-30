@@ -1014,6 +1014,10 @@ void resetCRGame(CrossyRoadGame *CRGame) {
     resetPlayerAnim(CRGame);
     CRGame->savedResMove = 0;
 
+    // Reset de l'IA
+    isPlayerHuman = 1;
+    isIA_ViewActive = 0;
+
     // Réinitialisation terminée, on peut rejouer
     CRGame->gameState = PLAY;
 }
