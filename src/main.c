@@ -11,7 +11,7 @@
 #include "shader.h"
 #include "camera.h"
 #include "regles.h"
-#include "ia_1.h"
+#include "ia_simple.h"
 #include "fonts.h"
 
 /* Note pour le groupe :
@@ -1099,7 +1099,7 @@ int main(void) {
                             free(path);
                         }
                         path_index = 0;
-                        path = find_path(CRGame->m, CRGame->m->player, GOAL, ticks_max, &path_length);
+                        path = find_path_simple(CRGame->m, ticks_max, &path_length);
                         updateCubes_iaViewObj(CRGame, path, path_length);
 
                         if (path == NULL || path_length == 0) {
@@ -1108,7 +1108,6 @@ int main(void) {
                             break; // ça, ça pose problème parce que ça casse tout
                         }
 
-                        print_path(path, path_length);
                     }
                     
                     move = path[path_index];
