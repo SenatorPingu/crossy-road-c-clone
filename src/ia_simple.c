@@ -256,4 +256,24 @@ int *find_path_simple(map *gameMap, int max_ticks, int *path_length) {
 }
 
 
+//=============== AFFICHAGE DU CHEMIN ==========
 
+void print_path_simple(int *path, int length) {
+    if (length == 0) {
+        printf("Aucun chemin trouvé.\n");
+        return;
+    }
+    
+    printf("Chemin trouvé : ");
+    for (int i = 0; i < length; i++) {
+        switch (path[i]) {
+            case NORD: printf("NORD "); break;
+            case EST:  printf("EST "); break;
+            case SUD:  printf("SUD "); break;
+            case OUEST: printf("OUEST "); break;
+            case ATTENDRE: printf("ATTENDRE "); break;
+            default: printf("INCONNU ");
+        }
+    }
+    printf("\n");
+}

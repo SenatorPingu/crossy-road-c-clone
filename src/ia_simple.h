@@ -31,5 +31,7 @@ int *reconstruct_path_simple(Node *goal, int *length);
 // ========== FONCTIONS DE SÉCURITÉ ==========
 int is_move_safe(map *gameMap, coord from, coord to, int action, int ticks);
 // ========== FONCTIONS DE DÉPLACEMENT ==========
+// ========== FONCTIONS D'affichage ==========
+void print_path_simple(int *path, int length);
 
 #endif
