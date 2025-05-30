@@ -1,5 +1,6 @@
 # Fichiers
-OUT_OBJS_DIR = out
+OUT_OBJS_DIR = out/src
+OUT_TESTS_OBJS_DIR = out/tests
 
 MAIN_TARGET = main
 MAIN = $(addsuffix .c, $(addprefix $(SRCS_DIR)/, $(MAIN_TARGET)))
@@ -13,7 +14,7 @@ SRCS_OBJS = $(addsuffix .o, $(addprefix $(OUT_OBJS_DIR)/, $(SRCS_TARGETS)))
 TESTS_DIR = tests
 TESTS_TARGETS = test_data_base map_test test_ia # Ajoutez vos fichiers tests ici !
 TESTS = $(addsuffix .c, $(addprefix $(TESTS_DIR)/, $(TESTS_TARGETS)))
-TESTS_OBJS = $(addsuffix .o, $(addprefix $(OUT_OBJS_DIR)/, $(TESTS_TARGETS)))
+TESTS_OBJS = $(addsuffix .o, $(addprefix $(OUT_TESTS_OBJS_DIR)/, $(TESTS_TARGETS)))
 
 # Compilation
 CC = gcc
@@ -46,26 +47,29 @@ LDFLAGS += $(shell pkg-config --libs   freetype2)
 # Par défaut
 all: $(MAIN_TARGET) $(TESTS_TARGETS)
 
-# Création du dossier Out de stockage des *.o
+# Création des dossiers OUT de stockage des *.o
 $(OUT_OBJS_DIR):
-	mkdir $(OUT_OBJS_DIR)
+	mkdir -p $(OUT_OBJS_DIR)
+
+$(OUT_TESTS_OBJS_DIR):
+	mkdir -p $(OUT_TESTS_OBJS_DIR)
 
 # Main
 $(MAIN_TARGET): $(MAIN_OBJS) $(SRCS_OBJS)
 	$(CC) $^ $(LDFLAGS) -o $@
 
 # Linkage
-$(TESTS_TARGETS): %: $(OUT_OBJS_DIR)/%.o $(SRCS_OBJS)
+$(TESTS_TARGETS): %: $(OUT_TESTS_OBJS_DIR)/%.o $(filter-out $(MAIN_OBJS), $(SRCS_OBJS)) | $(OUT_TESTS_OBJS_DIR)
 	$(CC) $^ $(LDFLAGS) -o $@
 
 # Compilation - Object files
 $(MAIN_OBJS): $(MAIN) | $(OUT_OBJS_DIR)
 	$(CC) $(CFLAGS) -c $< -o $@
 
-$(TESTS_OBJS): $(TESTS) | $(OUT_OBJS_DIR)
+$(OUT_OBJS_DIR)/%.o: $(SRCS_DIR)/%.c $(SRCS_DIR)/%.h | $(OUT_OBJS_DIR)
 	$(CC) $(CFLAGS) -c $< -o $@
 
-$(OUT_OBJS_DIR)/%.o: $(SRCS_DIR)/%.c $(SRCS_DIR)/%.h | $(OUT_OBJS_DIR)
+$(OUT_TESTS_OBJS_DIR)/%.o: $(TESTS_DIR)/%.c | $(OUT_TESTS_OBJS_DIR)
 	$(CC) $(CFLAGS) -c $< -o $@
 
 # Lancements
