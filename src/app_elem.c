@@ -235,6 +235,10 @@ CrossyRoadGame* create_CrossyRoadGame(sqlite3 *db) {
     new_CRGame->playerModel = create_mesh();
     loadObjDataIntoMesh(new_CRGame->allCharacterData, 0, new_CRGame->playerModel);
 
+    // Création de l'aigle
+    new_CRGame->eagleModel = create_mesh();
+    loadObjDataIntoMesh(new_CRGame->allObjectsData, 35, new_CRGame->eagleModel);
+
     // Génération de la map
     new_CRGame->m = init_map();
     Mesh3D ***map3DTiles = (Mesh3D***) malloc(LENGTH * sizeof(Mesh3D**));
@@ -298,6 +302,9 @@ void destroy_CrossyRoadGame(CrossyRoadGame *CRGame) {
     
     // Libération Personnage
     destroy_mesh(CRGame->playerModel);
+
+    // Libération Aigle
+    destroy_mesh(CRGame->eagleModel);
 
     // Libération Pré-chargement Objets
     for (int i_obj = 0; i_obj < CRGame->objectDataCount; i_obj++) {

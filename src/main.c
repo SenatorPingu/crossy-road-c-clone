@@ -47,7 +47,7 @@ int ticks_max = 300;
 int path_index = 0;
 int *path = NULL;
 int path_length = 0;
-const int iaWaitInit = 60;
+const int iaWaitInit = 10;
 int iaWait = 0;
 
 // Constantes caméra
@@ -554,6 +554,14 @@ void Update3DObj(CrossyRoadGame *CRGame, float scaleMult, bool *alarmStatus) {
     mesh_translate(CRGame->playerModel, ((float) CRGame->m->player.x)*9.0f/chicken_scale_mult, 6.0f, ((float) CRGame->m->player.y)*-9.0f/chicken_scale_mult);
     mesh_rotate(CRGame->playerModel, glm_rad((SUD - CRGame->lastFacedDir)*90.0f), &yAxis);
 
+    //// Mise à jour du modèle de l'aigle ////
+    // Réinitialisation des transformations du modèle
+    glm_mat4_identity(CRGame->eagleModel->mTransformMatrix);
+
+    // Replaçons !
+    mesh_scale(CRGame->eagleModel, scaleMult, scaleMult, scaleMult);
+    mesh_translate(CRGame->eagleModel, ((float) CRGame->m->player.x)*9.0f, 10.0f, ((float) LENGTH)*-9.0f);
+
     // On free les statuts d'alarme sinon bazar !
     free(alarmStatus);
 }
@@ -683,6 +691,7 @@ void CreateTextGraphicsPipeline(App *app) {
 
 void SetMeshesPipeline(CrossyRoadGame *CRGame) {
     set_mesh_pipeline(CRGame->playerModel, gApp->mainShader->ID);
+    set_mesh_pipeline(CRGame->eagleModel, gApp->mainShader->ID);
     set_mesh_pipeline(gMeshLogo, gApp->mainShader->ID);
     set_mesh_pipeline(gMeshPlay, gApp->mainShader->ID);
     set_mesh_pipeline(gMeshHighScoreLogo, gApp->mainShader->ID);
@@ -758,7 +767,7 @@ void playerAnimations(int currentGameState, int move, float dt) {
             }
 
             CRGame->t_anim = 0.0f;
-        }        
+        }
     } else if (currentGameState == GAMEOVER) {
         // Animation de mort
         static float deathOffset = 0.0f; 
@@ -768,24 +777,45 @@ void playerAnimations(int currentGameState, int move, float dt) {
             // Squish! (Déso le poulet)
             mesh_scale(CRGame->playerModel, 1.0f, 0.01f, 1.0f);
         } else if (move == NORD || move == SUD) {
-            // SPLAF! (Un impact? Carglass répare, Carglass remplace)
-            if (move == NORD) {
-                deathOffset -= CRGame->m->chunks[yPlayer+1]->velocity*dt*18.0f;
-            } else if (move == SUD) {
-                deathOffset += CRGame->m->chunks[yPlayer-1]->velocity*dt*18.0f;
-            }
-
-            // C'est très embêtant - J'ai pas le vision et pourtant je dois déterminer ce qui tue le poulet
-            if (CRGame->m->surfaces[yPlayer] == RIVER) {
+            if (!(move == SUD && yPlayer == 2.0f)) {
+                // SPLAF! (Un impact? Carglass répare, Carglass remplace)
                 if (move == NORD) {
-                    deathOffset += CRGame->m->chunks[yPlayer]->velocity*dt*18.0f;
+                    deathOffset -= CRGame->m->chunks[yPlayer+1]->velocity*dt*18.0f;
+                } else if (move == SUD) {
+                    deathOffset += CRGame->m->chunks[yPlayer-1]->velocity*dt*18.0f;
+                }
+
+                // C'est très embêtant - J'ai pas le vision et pourtant je dois déterminer ce qui tue le poulet
+                if (CRGame->m->surfaces[yPlayer] == RIVER) {
+                    if (move == NORD) {
+                        deathOffset += CRGame->m->chunks[yPlayer]->velocity*dt*18.0f;
+                    } else {
+                        deathOffset -= CRGame->m->chunks[yPlayer]->velocity*dt*18.0f;
+                    }
+                }
+
+                mesh_translate(CRGame->playerModel, deathOffset, 0.0f, 9.0f);
+                mesh_scale(CRGame->playerModel, 1.0f, 1.0f, 0.01f);
+            } else {
+                // L'aigle doit venir !
+                if (CRGame->animID == MORT_AIGLE) {
+                    CRGame->t_anim += (dt/0.75f); // 0.75s d'animation
+
+                    mesh_translate(CRGame->eagleModel, 0.0f, 10.0f*(4.0f*CRGame->t_anim*(CRGame->t_anim-1.0f)), CRGame->t_anim*LENGTH*9.0f);
+                    mesh_scale(CRGame->eagleModel, 1.5f, 1.5f, 1.5f);
+
+                    if (CRGame->t_anim >= 0.9f) {
+                        mesh_translate(CRGame->playerModel, 1000.0f, 1000.0f, 1000.0f);
+                    }
+
+                    // On termine l'animation
+                    if (CRGame->t_anim >= 1.0f) {
+                        resetPlayerAnim(CRGame);
+                    }
                 } else {
-                    deathOffset -= CRGame->m->chunks[yPlayer]->velocity*dt*18.0f;
+                    mesh_translate(CRGame->playerModel, 1000.0f, 1000.0f, 1000.0f); // On place loin ce p'tit poulet
                 }
             }
-
-            mesh_translate(CRGame->playerModel, deathOffset, 0.0f, 9.0f);
-            mesh_scale(CRGame->playerModel, 1.0f, 1.0f, 0.01f);
         }
     }
 }
@@ -802,6 +832,7 @@ void CR_Rendering(CrossyRoadGame *CRGame, int gameState, int camMovingDown) {
 
     //// Dessin du personnage (Le p'tit poulet)
     MeshDraw(CRGame->playerModel);
+    MeshDraw(CRGame->eagleModel);
     if (gameState == MENU) {
         MeshDraw(gMeshLogo);
         MeshDraw(gMeshPlay);
@@ -975,6 +1006,10 @@ int main(void) {
     MeshSpecification(CRGame->playerModel);
     mesh_scale(CRGame->playerModel, my_temp_mult*chicken_scale_mult, my_temp_mult*chicken_scale_mult, my_temp_mult*chicken_scale_mult);
     mesh_translate(CRGame->playerModel, ((float) CRGame->m->player.x)*9.0f/chicken_scale_mult, 6.0f, ((float) CRGame->m->player.y)*-9.0f/chicken_scale_mult);
+
+    MeshSpecification(CRGame->eagleModel);
+    mesh_scale(CRGame->eagleModel, my_temp_mult, my_temp_mult, my_temp_mult);
+    mesh_translate(CRGame->eagleModel, ((float) CRGame->m->player.x)*9.0f, 10.0f, (float) LENGTH *-9.0f);
 
     loadObjDataIntoMesh(CRGame->allExtraData, 0, gMeshLogo);
     MeshSpecification(gMeshLogo);
@@ -1188,10 +1223,10 @@ int main(void) {
             if (resMove == -1) {
                 // Game Over !
                 printf("Game Over !\n");
-                // Annulation des animations précédentes
-                resetPlayerAnim(CRGame);
+
                 // Mise à jour du statut
                 CRGame->gameState = GAMEOVER;
+                startPlayerAnim(CRGame, MORT_AIGLE, move, resMove);
 
                 // Enregistrement de la partie dans la db
                 ajouter_partie(db, CRGame->m->score, CRGame->m->argent);
