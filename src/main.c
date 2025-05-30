@@ -287,6 +287,11 @@ void SetTileSpec(CrossyRoadGame *CRGame, int x, int y, int surface, int lawnColo
         tileType++;
     }
 
+    // On réinitialise les données du mesh
+    glm_mat4_identity(CRGame->map3DTiles[y][x]->mTransformMatrix);
+    mesh_specification_deletion(CRGame->map3DTiles[y][x]);
+
+    // Mise en conformité des données
     loadObjDataIntoMesh(CRGame->allObjectsData, tileType, CRGame->map3DTiles[y][x]);
     MeshSpecification(CRGame->map3DTiles[y][x]);
 
@@ -299,6 +304,11 @@ void SetObjSpec(CrossyRoadGame *CRGame, int y, float my_temp_mult) {
         int objType = CRGame->m->chunks[y]->objects->types[i];
         // printf("OBJ | Type: %d | i: %d, y: %d, x: %f\n", objType, i, y, CRGame->m->chunks[y]->objects->positions[i]);
         if (objType >= 0) {
+            // On réinitialise les données du mesh
+            glm_mat4_identity(CRGame->currentObjects[y][i]->mTransformMatrix);
+            mesh_specification_deletion(CRGame->currentObjects[y][i]);
+
+            // Mise en conformité des données
             loadObjDataIntoMesh(CRGame->allObjectsData, objType, CRGame->currentObjects[y][i]);
             MeshSpecification(CRGame->currentObjects[y][i]);
             
@@ -327,6 +337,11 @@ void SetPowerupSpec(CrossyRoadGame *CRGame, int y, float my_temp_mult) {
         int pwupType = CRGame->m->chunks[y]->powerups->types[i];
         // printf("PWUP | Type: %d | i: %d, y: %d, x: %f\n", pwupType, i, y, CRGame->m->chunks[y]->powerups->positions[i]);
         if (pwupType >= 0) { // On en a qu'un seul finalement donc bon...
+            // On réinitialise les données du mesh
+            glm_mat4_identity(CRGame->powerupsObj[y][i]->mTransformMatrix);
+            mesh_specification_deletion(CRGame->powerupsObj[y][i]);
+
+            // Mise en conformité des données
             loadObjDataIntoMesh(CRGame->allObjectsData, 34, CRGame->powerupsObj[y][i]);
             MeshSpecification(CRGame->powerupsObj[y][i]);
             
@@ -338,6 +353,30 @@ void SetPowerupSpec(CrossyRoadGame *CRGame, int y, float my_temp_mult) {
             if (surface == LAWN || surface == RIVER) {
                 mesh_translate(CRGame->powerupsObj[y][i], 0.0f, 1.0f, 0.0f);
             }
+        }
+    }
+}
+
+void MapSpecification(CrossyRoadGame *CRGame) {
+    int lawnColor = 0;
+    for (int y = 0; y < LENGTH; y++) {
+        int surface = CRGame->m->surfaces[y];
+
+        for (int x = 0; x < WIDTH; x++) {
+            // Espace Tuile
+            SetTileSpec(CRGame, x, y, surface, lawnColor, my_temp_mult);
+        }
+
+        // Espace Objet
+        SetObjSpec(CRGame, y, my_temp_mult);
+
+        // Espace Powerup
+        SetPowerupSpec(CRGame, y, my_temp_mult);
+
+        if (surface == LAWN) {
+            lawnColor++;
+        } else {
+            lawnColor = 0;
         }
     }
 }
@@ -929,6 +968,56 @@ void CleanUp(void) {
     SDL_Quit();
 }
 
+void resetCRGame(CrossyRoadGame *CRGame) {
+    // On libère la map
+    free_map(CRGame->m);
+
+    // On réalloue une nouvelle map
+    CRGame->m = init_map();
+
+    // On réinitialise TOUS les objets
+    // Map
+    for (int y = 0; y < LENGTH; y++) {
+        for (int x = 0; x < WIDTH; x++) {
+            destroy_mesh(CRGame->map3DTiles[y][x]);
+            CRGame->map3DTiles[y][x] = create_mesh();
+            set_mesh_pipeline(CRGame->map3DTiles[y][x], gApp->mainShader->ID);
+        }
+    }
+
+    // Objets de la map
+    for (int y = 0; y < LENGTH; y++) {
+        for (int x = 0; x < WIDTH; x++) {
+            destroy_mesh(CRGame->currentObjects[y][x]);
+            CRGame->currentObjects[y][x] = create_mesh();
+            set_mesh_pipeline(CRGame->currentObjects[y][x], gApp->mainShader->ID);
+        }
+    }
+
+    // Powerups de la map
+    for (int y = 0; y < LENGTH; y++) {
+        for (int x = 0; x < WIDTH; x++) {
+            destroy_mesh(CRGame->powerupsObj[y][x]);
+            CRGame->powerupsObj[y][x] = create_mesh();
+            set_mesh_pipeline(CRGame->powerupsObj[y][x], gApp->mainShader->ID);
+        }
+    }
+
+    // Spécification
+    MapSpecification(CRGame);
+
+    // Initialisation d'une partie
+    CRGame->lastFacedDir = SUD;
+    CRGame->savedAnimFacedDir = SUD;
+
+    // Reset Animations
+    resetPlayerAnim(CRGame);
+    CRGame->savedResMove = 0;
+
+    // Réinitialisation terminée, on peut rejouer
+    CRGame->gameState = PLAY;
+}
+
 //// Inputs - Human player or AI ////
 int playerInput(void) {
     static int mouseX = 1280/2;
@@ -1023,27 +1112,8 @@ int main(void) {
     /// TextSpecification ///
     TextSpecification(&VAOText, &VBOText);
 
-    int lawnColor = 0;
-    for (int y = 0; y < LENGTH; y++) {
-        int surface = CRGame->m->surfaces[y];
-
-        for (int x = 0; x < WIDTH; x++) {
-            // Espace Tuile
-            SetTileSpec(CRGame, x, y, surface, lawnColor, my_temp_mult);
-        }
-
-        // Espace Objet
-        SetObjSpec(CRGame, y, my_temp_mult);
-
-        // Espace Powerup
-        SetPowerupSpec(CRGame, y, my_temp_mult);
-
-        if (surface == LAWN) {
-            lawnColor++;
-        } else {
-            lawnColor = 0;
-        }
-    }
+    /// MapSpecification ///
+    MapSpecification(CRGame);
 
     /// CreateGraphicsPipeline ///
     CreateGraphicsPipeline(gApp);
@@ -1094,6 +1164,7 @@ int main(void) {
                         // /!\ Dans le futur := Touche pour rejouer 
                         if (gameState == GAMEOVER) {
                             printf("Je veux rejouer !\n");
+                            resetCRGame(CRGame);
                         }
                         break;
                     case SDLK_x:

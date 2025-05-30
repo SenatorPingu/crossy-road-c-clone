@@ -277,9 +277,7 @@ CrossyRoadGame* create_CrossyRoadGame(sqlite3 *db) {
     // Initialisation de la fenêtre donc c'est un menu
     new_CRGame->gameState = MENU;
 
-    // Initialisation d'une partie --> A faire dans une fonction à part plus tard
-    new_CRGame->m->score = 0;
-    new_CRGame->m->argent = 0;
+    // Initialisation d'une partie
     new_CRGame->lastFacedDir = SUD;
     new_CRGame->savedAnimFacedDir = SUD;
 
