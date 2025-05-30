@@ -277,6 +277,12 @@ CrossyRoadGame* create_CrossyRoadGame(sqlite3 *db) {
     new_CRGame->m->score = 0;
     new_CRGame->m->argent = 0;
     new_CRGame->lastFacedDir = SUD;
+    new_CRGame->savedAnimFacedDir = SUD;
+
+    // Propriétés Animations
+    new_CRGame->animID = -1;
+    new_CRGame->t_anim = 0.0f;
+    new_CRGame->savedResMove = 0;
 
     return new_CRGame;
 }
