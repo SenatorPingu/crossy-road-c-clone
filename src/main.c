@@ -11,7 +11,7 @@
 #include "shader.h"
 #include "camera.h"
 #include "regles.h"
-#include "ia_simple.h"
+#include "ia_astar.h"
 #include "fonts.h"
 
 /* Note pour le groupe :
@@ -1099,7 +1099,7 @@ int main(void) {
                             free(path);
                         }
                         path_index = 0;
-                        path = find_path_simple(CRGame->m, ticks_max, &path_length);
+                        path = find_path_astar(CRGame->m, ticks_max, &path_length);
                         updateCubes_iaViewObj(CRGame, path, path_length);
 
                         if (path == NULL || path_length == 0) {

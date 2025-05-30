@@ -1,0 +1,211 @@
+#include "ia_astar.h"
+
+static Node *open_list = NULL;   
+static Node *closed_list = NULL; 
+
+double heuristic_astar(coord position) {
+    return fabs(position.x - GOAL.x) + fabs(position.y - GOAL.y);
+}
+
+Node *create_node_astar(coord position, int ticks, double g, double h, int direction, Node *parent) {
+    Node *node = malloc(sizeof(Node));
+    if (!node) return NULL;
+    node->position  = position;
+    node->ticks     = ticks;
+    node->g         = g;
+    node->h         = h;
+    node->f         = g + h;
+    node->direction = direction;
+    node->parent    = parent;
+    node->next      = NULL;
+    return node;
+}
+
+void add_to_open_astar(Node *node) {
+    if (!open_list) {
+        open_list = node;
+        return;
+    }
+    if (node->f < open_list->f) {
+        node->next = open_list;
+        open_list = node;
+        return;
+    }
+    Node *cur = open_list;
+    while (cur->next && cur->next->f <= node->f) cur = cur->next;
+    node->next    = cur->next;
+    cur->next     = node;
+}
+
+void add_to_closed_astar(Node *node) {
+    node->next = closed_list;
+    closed_list = node;
+}
+
+Node *find_best_in_open_astar() {
+    return open_list;
+}
+
+void remove_from_open_astar(Node *node) {
+    if (!open_list) return;
+    if (open_list == node) {
+        open_list = open_list->next;
+        return;
+    }
+    Node *cur = open_list;
+    while (cur->next && cur->next != node) cur = cur->next;
+    if (cur->next) cur->next = cur->next->next;
+}
+
+Node *find_in_closed_astar(coord position, int ticks) {
+    for (Node *cur = closed_list; cur; cur = cur->next) {
+        if (cur->ticks == ticks &&
+            cur->position.x == position.x &&
+            cur->position.y == position.y)
+            return cur;
+    }
+    return NULL;
+}
+
+Node *find_in_open_astar(coord position, int ticks) {
+    for (Node *cur = open_list; cur; cur = cur->next) {
+        if (cur->ticks == ticks &&
+            cur->position.x == position.x &&
+            cur->position.y == position.y)
+            return cur;
+    }
+    return NULL;
+}
+
+int is_position_safe_astar(map *gameMap, coord position, int ticks, int future_ticks) {
+    for (int i = 0; i < future_ticks; i++) {
+        if (is_valid(gameMap, position, ticks + i) == -1) {
+            return 0;
+        }
+    }
+    return 1;
+}
+
+int *reconstruct_path_astar(Node *node, int *path_length) {
+    int len = 0;
+    for (Node *cur = node; cur && cur->parent; cur = cur->parent) len++;
+    int *path = malloc(len * sizeof(int));
+    if (!path) { *path_length = 0; return NULL; }
+    for (int i = len - 1; i >= 0; i--) {
+        path[i] = node->direction;
+        node = node->parent;
+    }
+    *path_length = len;
+    return path;
+}
+
+void cleanup_lists_astar() {
+    while (open_list) {
+        Node *t = open_list;
+        open_list = open_list->next;
+        free(t);
+    }
+    while (closed_list) {
+        Node *t = closed_list;
+        closed_list = closed_list->next;
+        free(t);
+    }
+}
+
+int *find_path_astar(map *gameMap, int max_ticks, int *path_length) {
+    open_list = closed_list = NULL;
+    Node *best_node = NULL;
+    double best_dist = DBL_MAX;
+
+    Node *start = create_node_astar(gameMap->player, 0, 0.0, heuristic_astar(gameMap->player),-1, NULL);
+    if (!start) { *path_length = 0; return NULL; }
+    add_to_open_astar(start);
+
+    while (open_list) {
+        Node *current = find_best_in_open_astar();
+        remove_from_open_astar(current);
+        double dist = heuristic_astar(current->position);
+        if (dist < best_dist) {
+            best_dist = dist;
+            best_node = current;
+        }
+        // objectif atteint ?
+        if (dist < 0.5) {
+            int *path = reconstruct_path_astar(current, path_length);
+            cleanup_lists_astar();
+            return path;
+        }
+        add_to_closed_astar(current);
+        if (current->ticks >= max_ticks) continue;
+
+        // tester les 5 directions
+        int dirs[5] = {NORD, EST, SUD, OUEST, ATTENDRE};
+        for (int i = 0; i < 5; i++) {
+            int direction = dirs[i];
+            // 1) validité du mouvement
+            if (is_valid_move(gameMap, current->position, direction, current->ticks+1) != 1)
+                continue;
+            // 2) calculer next_pos
+            coord next_pos = current->position;
+            switch (direction) {
+                case NORD:      next_pos.y++; break;
+                case SUD:       next_pos.y--; break;
+                case EST:       next_pos.x++; break;
+                case OUEST:     next_pos.x--; break;
+                case ATTENDRE:  break;
+            }
+            // 3) sécurité future
+            if (!is_position_safe_astar(gameMap, next_pos, current->ticks + 1, 6))
+                continue;
+            // 4) coût g2 + pénalités
+            double g2 = current->g + 1.0;
+      
+            double h2 = heuristic_astar(next_pos);
+
+            // si déjà fermé, on ignore
+            if (find_in_closed_astar(next_pos, current->ticks + 1)) continue;
+            // si déjà ouvert, on met à jour si meilleur g
+            Node *old = find_in_open_astar(next_pos, current->ticks + 1);
+            if (old) {
+                if (g2 < old->g) {
+                    old->g         = g2;
+                    old->f         = g2 + h2;
+                    old->parent    = current;
+                    old->direction = direction;
+                }
+            } else {
+                Node *succ = create_node_astar(next_pos, current->ticks + 1, g2, h2, direction, current);
+                if (succ) add_to_open_astar(succ);
+            }
+        }
+    }
+
+    // pas d’objectif accessible, on renvoie approximation
+    if (best_node) {
+        int *path = reconstruct_path_astar(best_node, path_length);
+        cleanup_lists_astar();
+        return path;
+    }
+    cleanup_lists_astar();
+    *path_length = 0;
+    return NULL;
+}
+
+void print_path_astar(int *path, int length) {
+    if (!path || length <= 0) {
+        printf("Aucun chemin trouvé.\n");
+        return;
+    }
+    printf("Chemin (%d coups): ", length);
+    for (int i = 0; i < length; i++) {
+        switch (path[i]) {
+            case NORD:     printf("NORD ");    break;
+            case EST:      printf("EST ");     break;
+            case SUD:      printf("SUD ");     break;
+            case OUEST:    printf("OUEST ");   break;
+            case ATTENDRE: printf("ATTENDRE ");break;
+            default:       printf("? ");       break;
+        }
+    }
+    printf("\n");
+}
