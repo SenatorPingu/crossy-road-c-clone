@@ -24,14 +24,14 @@ Node *find_in_closed(coord pos, int ticks);
 // ========== FONCTIONS PRINCIPALES ==========
 int *find_path_simple(map *gameMap, int max_ticks, int *path_length);
 // ========== FONCTIONS UTILITAIRES ==========
-double heuristique(coord a);
-Node *create_node(coord pos, int ticks, double g, int direction, Node *parent);
+double heuristique_simple(coord a);
+Node *create_node_simple(coord pos, int ticks, double g, int direction, Node *parent);
 // ========== FONCTIONS DE RECONSTRUCTION ==========
-int *reconstruct_path(Node *goal, int *length);
+int *reconstruct_path_simple(Node *goal, int *length);
 // ========== FONCTIONS DE SÉCURITÉ ==========
 int is_move_safe(map *gameMap, coord from, coord to, int action, int ticks);
 // ========== FONCTIONS DE DÉPLACEMENT ==========
+// ========== FONCTIONS D'affichage ==========
+void print_path_simple(int *path, int length);
 
 #endif
-
-

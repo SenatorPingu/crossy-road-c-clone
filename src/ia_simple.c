@@ -9,18 +9,18 @@ Node *closed_list = NULL;
 // ========== FONCTIONS UTILITAIRES ==========
 
 //une heuristique simple basée sur la distance de Manhattan
-double heuristique(coord a) {
+double heuristique_simple(coord a) {
     return fabs(a.x - GOAL.x) + fabs(a.y - GOAL.y);
 }
 
-Node *create_node(coord pos, int ticks, double g, int direction, Node *parent) {
+Node *create_node_simple(coord pos, int ticks, double g, int direction, Node *parent) {
     Node *node = malloc(sizeof(Node));
     if (!node) return NULL;
     
     node->position = pos;
     node->ticks = ticks;
     node->g = g;
-    node->f = g + heuristique(pos);
+    node->f = g + heuristique_simple(pos);
     node->direction = direction;
     node->parent = parent;
     return node;
@@ -119,7 +119,7 @@ int is_move_safe(map *gameMap, coord from, coord to, int direction, int ticks) {
 
 // ========== RECONSTRUCTION DU CHEMIN ==========
 
-int *reconstruct_path(Node *goal, int *length) {
+int *reconstruct_path_simple(Node *goal, int *length) {
     // Compter la longueur
     int count = 0;
     Node *current = goal;
@@ -157,7 +157,7 @@ int *find_path_simple(map *gameMap, int max_ticks, int *path_length) {
     closed_list = NULL;
     
     // Nœud de départ
-    Node *start_node = create_node(START, 0, 0.0, -1, NULL);
+    Node *start_node = create_node_simple(gameMap->player, 0, 0.0, -1, NULL);
     if (!start_node) {
         *path_length = 0;
         return NULL;
@@ -171,7 +171,7 @@ int *find_path_simple(map *gameMap, int max_ticks, int *path_length) {
         
         // Objectif atteint ?
         if (current->position.x == GOAL.x && current->position.y == GOAL.y) {
-            int *path = reconstruct_path(current, path_length);
+            int *path = reconstruct_path_simple(current, path_length);
             
             // Nettoyer la mémoire (simple)
             while (open_list) {
@@ -226,14 +226,14 @@ int *find_path_simple(map *gameMap, int max_ticks, int *path_length) {
             if (existing) {
                 if (next_g < existing->g) {
                     existing->g = next_g;
-                    existing->f = next_g + heuristique(next_pos);
+                    existing->f = next_g + heuristique_simple(next_pos);
                     existing->parent = current;
                     existing->direction = action;
                 }
             } else {
                 // Nouveau nœud
-                Node *new_node = create_node(next_pos, next_ticks, next_g, action, current);
-                if (!new_node) continue;  // Ajouté: vérification
+                Node *new_node = create_node_simple(next_pos, next_ticks, next_g, action, current);
+                if (!new_node) continue;  // C'est bon
                 add_to_open(new_node);
             }
         }
@@ -241,8 +241,39 @@ int *find_path_simple(map *gameMap, int max_ticks, int *path_length) {
     
     // Pas de chemin trouvé
     *path_length = 0;
+    // Ajouter ce code pour nettoyer la mémoire
+    while (open_list) {
+        Node *temp = open_list;
+        open_list = open_list->parent;
+        free(temp);
+    }
+    while (closed_list) {
+        Node *temp = closed_list;
+        closed_list = closed_list->parent;
+        free(temp);
+    }
     return NULL;
 }
 
 
+//=============== AFFICHAGE DU CHEMIN ==========
 
+void print_path_simple(int *path, int length) {
+    if (length == 0) {
+        printf("Aucun chemin trouvé.\n");
+        return;
+    }
+    
+    printf("Chemin trouvé : ");
+    for (int i = 0; i < length; i++) {
+        switch (path[i]) {
+            case NORD: printf("NORD "); break;
+            case EST:  printf("EST "); break;
+            case SUD:  printf("SUD "); break;
+            case OUEST: printf("OUEST "); break;
+            case ATTENDRE: printf("ATTENDRE "); break;
+            default: printf("INCONNU ");
+        }
+    }
+    printf("\n");
+}
