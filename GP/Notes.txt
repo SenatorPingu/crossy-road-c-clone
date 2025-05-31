@@ -1,0 +1,2 @@
+Ce dossier contiendra toute la GP. Pour cela, on transfèrera le dossier sur le Drive partagé une fois qu'il aura été bien mis en forme.
+Puisque ce dossier a déjà la bonne structure, on aura RIEN d'autre à faire que de copier-coller ici sur le projet.
