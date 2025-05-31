@@ -8,16 +8,21 @@ bool init_audio(){
     return true;
 }
 
-Mix_Chunk* load_sound(const char *path){
+SoundInstance* load_sound(const char *path){
+    //chargement du son
     Mix_Chunk *sound = Mix_LoadWAV(path); 
     if(!sound){
         SDL_LogError(SDL_LOG_CATEGORY_APPLICATION,"Erreur chargement son %s : %s\n",path,Mix_GetError());
     }
+    //ajout dans la structure
+    SoundInstance* instance = malloc(sizeof(SoundInstance));
+    instance->channel = -1; //on met channel à -1 (c'est aussi la valeur si le son a pas pu être joué)
+    instance->sound = sound;
     return sound;
 }
 
-void play_sound(Mix_Chunk *sound){
-    Mix_PlayChannel(-1,sound,1);
+void play_sound(SoundInstance *instance){
+    instance->channel = Mix_PlayChannel(-1,instance->sound,1);
 }
 
 Mix_Music* load_music(const char *path){
@@ -34,9 +39,10 @@ void play_music(Mix_Music *music){
     }
 }
 
-void clean_audio(Mix_Chunk *sound, Mix_Music *music){
-    if(sound){
-        Mix_FreeChunk(sound);
+void clean_audio(SoundInstance *instance, Mix_Music *music){
+    if(instance){
+        Mix_FreeChunk(instance->sound);
+        free(instance);
     }
     if(music){
         Mix_FreeMusic(music);
