@@ -43,7 +43,7 @@ vec3 yAxis = {0.0f, 1.0f, 0.0f};
 mat4 u_textProj;
 
 // Partie IA // (Oui c'est horrible de mettre ça là mais je veux une variable globale pour le moment)
-int ticks_max = 100;
+int ticks_max = 50;
 int path_index = 0;
 int *path = NULL;
 int path_length = 0;
