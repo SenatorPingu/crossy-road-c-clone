@@ -812,9 +812,27 @@ void playerAnimations(int currentGameState, int move, float dt) {
         static float deathOffset = 0.0f; 
         int yPlayer = (int) CRGame->m->player.y;
 
+        int riverDeathCond0 = ((move == OUEST || move == EST) && CRGame->m->surfaces[yPlayer] == RIVER);
+        int riverDeathCond1 = (move == NORD && CRGame->m->surfaces[yPlayer+1] == RIVER);
+        int riverDeathCond2 = (move == SUD && CRGame->m->surfaces[yPlayer-1] == RIVER);
+
         if ((move == ATTENDRE || move == OUEST || move == EST) && CRGame->m->surfaces[yPlayer] != RIVER) {
             // Squish! (Déso le poulet)
             mesh_scale(CRGame->playerModel, 1.0f, 0.01f, 1.0f);
+        } else if (riverDeathCond0 || riverDeathCond1 || riverDeathCond2) {
+            // Plouf !
+            if (CRGame->animID == PLOUF) {
+                CRGame->t_anim += (dt/0.5f); // 0.5s d'animation
+
+                mesh_translate(CRGame->playerModel, 0.0f, 4.5f*(-4.0f*2.0f*CRGame->t_anim*(2.0f*CRGame->t_anim-1.0f)), 1.5f*CRGame->t_anim*(9.0f*2.0f));
+
+                // On termine l'animation
+                if (CRGame->t_anim >= 1.0f) {
+                    resetPlayerAnim(CRGame);
+                }
+            } else {
+                mesh_translate(CRGame->playerModel, 1000.0f, 1000.0f, 1000.0f); // On place loin ce p'tit poulet
+            }
         } else if (move == NORD || move == SUD) {
             if (!(move == SUD && yPlayer == 2.0f)) {
                 // SPLAF! (Un impact? Carglass répare, Carglass remplace)
@@ -1301,7 +1319,18 @@ int main(void) {
 
                 // Mise à jour du statut
                 CRGame->gameState = GAMEOVER;
-                startPlayerAnim(CRGame, MORT_AIGLE, move, resMove);
+
+                // Animations
+                int yPlayer = (int) CRGame->m->player.y;
+                int riverDeathCond0 = ((move == OUEST || move == EST) && CRGame->m->surfaces[yPlayer] == RIVER);
+                int riverDeathCond1 = (move == NORD && CRGame->m->surfaces[yPlayer+1] == RIVER);
+                int riverDeathCond2 = (move == SUD && CRGame->m->surfaces[yPlayer-1] == RIVER);
+
+                if (riverDeathCond0 || riverDeathCond1 || riverDeathCond2) {
+                    startPlayerAnim(CRGame, PLOUF, move, resMove);
+                } else {
+                    startPlayerAnim(CRGame, MORT_AIGLE, move, resMove);
+                }
 
                 // Enregistrement de la partie dans la db
                 ajouter_partie(db, CRGame->m->score, CRGame->m->argent);
