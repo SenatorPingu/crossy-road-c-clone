@@ -28,6 +28,8 @@ sqlite3 *db;
 int isPlayerHuman = 1;
 int isIA_ViewActive = 0;
 int isCamFree = 0;
+int camStyle = 0;
+int nbCamStyles = 3;
 
 Character **Energy_Font, **BackTo1982_Font;
 const char *gameName = "Juste Crossy Road";
@@ -832,7 +834,7 @@ void playerAnimations(int currentGameState, int move, float dt) {
                     resetPlayerAnim(CRGame);
                 }
             } else {
-                mesh_translate(CRGame->playerModel, 1000.0f, 1000.0f, 1000.0f); // On place loin ce p'tit poulet
+                mesh_translate(CRGame->playerModel, 100000.0f, 100000.0f, 100000.0f); // On place loin ce p'tit poulet
             }
         } else if (move == NORD || move == SUD) {
             if (!(move == SUD && yPlayer == 2.0f)) {
@@ -863,7 +865,7 @@ void playerAnimations(int currentGameState, int move, float dt) {
                     mesh_scale(CRGame->eagleModel, 1.5f, 1.5f, 1.5f);
 
                     if (CRGame->t_anim >= 0.9f) {
-                        mesh_translate(CRGame->playerModel, 1000.0f, 1000.0f, 1000.0f);
+                        mesh_translate(CRGame->playerModel, 100000.0f, 100000.0f, 100000.0f);
                     }
 
                     // On termine l'animation
@@ -871,7 +873,7 @@ void playerAnimations(int currentGameState, int move, float dt) {
                         resetPlayerAnim(CRGame);
                     }
                 } else {
-                    mesh_translate(CRGame->playerModel, 1000.0f, 1000.0f, 1000.0f); // On place loin ce p'tit poulet
+                    mesh_translate(CRGame->playerModel, 100000.0f, 100000.0f, 100000.0f); // On place loin ce p'tit poulet
                 }
             }
         }
@@ -890,12 +892,13 @@ void CR_Rendering(CrossyRoadGame *CRGame, int gameState, int camMovingDown) {
 
     //// Dessin du personnage (Le p'tit poulet)
     MeshDraw(CRGame->playerModel);
-    MeshDraw(CRGame->eagleModel);
     if (gameState == MENU) {
         MeshDraw(gMeshLogo);
         MeshDraw(gMeshPlay);
         MeshDraw(gMeshHighScoreLogo);
         MeshDraw(gMeshTotCoinsLogo);
+    } else if (gameState == GAMEOVER) {
+        MeshDraw(CRGame->eagleModel);
     }
 
     //// Dessin des tuiles de la map, des objets et des powerups
@@ -1081,6 +1084,9 @@ int playerInput(void) {
                 case SDLK_x:
                     gApp->running = 0;
                     break;
+                case SDLK_c:
+                    camStyle = (camStyle+1)%nbCamStyles;
+                    break;
                 case SDLK_z:
                     return NORD;
                     break;
@@ -1200,7 +1206,10 @@ int main(void) {
                         gApp->running = 0;
                         break;
                     case SDLK_v:
-                        isIA_ViewActive = !(isIA_ViewActive);
+                        isIA_ViewActive = (!isIA_ViewActive);
+                        break;
+                    case SDLK_c:
+                        camStyle = (camStyle+1)%nbCamStyles;
                         break;
                     }
                     break;
@@ -1342,13 +1351,6 @@ int main(void) {
                 // Enregistrement de la partie dans la db
                 ajouter_partie(db, CRGame->m->score, CRGame->m->argent);
             }
-
-            // Animation joueur //
-            /* Pourquoi ici ? Car on applique le déplacement classique puis on ajoute la couche animation supplémentaire 
-            Si c'est fait avant ça va me déplacer le modèle n'importe comment à cause du fonctionnement des transformations */
-
-            /// Changement des états du jeu ///
-            // printf("x: %f, y: %f, z: %f\n", CRGame->playerModel->mTransformMatrix[3][0], CRGame->playerModel->mTransformMatrix[3][1], CRGame->playerModel->mTransformMatrix[3][2]);
         } else if (gameState == GAMEOVER) {
             // Je sais pas encore quoi mettre là
         }
@@ -1361,6 +1363,30 @@ int main(void) {
 
         /// Animations du joueur ///
         playerAnimations(gameState, move, dt);
+
+        /// Animation caméra FirstPerson ///
+        if (gameState != MENU) {
+            if (camStyle == 1) {
+                vec3 playerEye = {CRGame->playerModel->mTransformMatrix[3][0], CRGame->playerModel->mTransformMatrix[3][1]+1.0f, CRGame->playerModel->mTransformMatrix[3][2]};
+                vec3 playerViewDir = {CRGame->playerModel->mTransformMatrix[2][0], CRGame->playerModel->mTransformMatrix[2][1], CRGame->playerModel->mTransformMatrix[2][2]};
+                glm_vec3_normalize(playerViewDir);
+
+                // On met tout ça dans notre caméra
+                glm_vec3_copy(playerEye, gApp->cam->cEye);
+                glm_vec3_copy(playerViewDir, gApp->cam->cViewDirection);
+            } else if (camStyle == 2) {
+                vec3 playerEye = {CRGame->playerModel->mTransformMatrix[3][0], CRGame->playerModel->mTransformMatrix[3][1]+3.0f, CRGame->playerModel->mTransformMatrix[3][2]+5.0f};
+                vec3 playerViewDir = {0.0f, -glm_rad(25.0f), -1.0f};
+                glm_vec3_normalize(playerViewDir);
+
+                // On met tout ça dans notre caméra
+                glm_vec3_copy(playerEye, gApp->cam->cEye);
+                glm_vec3_copy(playerViewDir, gApp->cam->cViewDirection);
+            } else {
+                glm_vec3_copy(camEyePlateauJeu, gApp->cam->cEye);
+                glm_vec3_copy(camViewDirPlateauJeu, gApp->cam->cViewDirection);
+            }
+        }
 
         /// Rendu graphique ///
         CR_Rendering(CRGame, gameState, camMovingDown);
