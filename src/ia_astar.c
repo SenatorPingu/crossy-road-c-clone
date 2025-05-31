@@ -117,7 +117,7 @@ int *find_path_astar(map *gameMap, int max_ticks, int *path_length) {
     Node *best_node = NULL;
     double best_dist = DBL_MAX;
 
-    Node *start = create_node_astar(gameMap->player, 1, 0.0, heuristic_astar(gameMap->player),-1, NULL);
+    Node *start = create_node_astar(gameMap->player, 0, 0.0, heuristic_astar(gameMap->player),-1, NULL);
     if (!start) { *path_length = 0; return NULL; }
     add_to_open_astar(start);
 
@@ -130,7 +130,7 @@ int *find_path_astar(map *gameMap, int max_ticks, int *path_length) {
             best_node = current;
         }
         // objectif atteint ?
-        if (dist < 0.5) {
+        if (dist < 0.1) {
             int *path = reconstruct_path_astar(current, path_length);
             cleanup_lists_astar();
             return path;
@@ -149,6 +149,7 @@ int *find_path_astar(map *gameMap, int max_ticks, int *path_length) {
                 continue;
             if (is_valid_move(gameMap, current->position, direction, current->ticks+2) != 1)
                 continue;
+       
             // 2) Vérifier listes ouvertes/fermées au tick suivant
             coord next_pos = current->position;
             switch (direction) {
