@@ -18,7 +18,7 @@ SoundInstance* load_sound(const char *path){
     SoundInstance* instance = malloc(sizeof(SoundInstance));
     instance->channel = -1; //on met channel à -1 (c'est aussi la valeur si le son a pas pu être joué)
     instance->sound = sound;
-    return sound;
+    return instance;
 }
 
 void play_sound(SoundInstance *instance){
