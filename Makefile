@@ -90,7 +90,7 @@ terminal: src/terminal.c $(SRCS_OBJS)
 # Nettoyage
 clean:
 	rm -f $(MAIN_OBJS) $(MAIN_TARGET) $(SRCS_OBJS) $(TESTS_OBJS) $(TESTS_TARGETS)
-	rm -f terminal
+	rm -f terminal test_audio
 	rm -f *.exe
 	rm -f *.dSYM
 
