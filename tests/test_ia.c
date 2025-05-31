@@ -9,10 +9,7 @@ int main(){
    
     // Création de la map
     map *m = init_map();
-    int game_over = 0;
-    int score = 0;
     int ticks_max = 300;
-    int path_index = 0;
     int *path = NULL;
     int path_length = 0;
 
