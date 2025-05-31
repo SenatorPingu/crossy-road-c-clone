@@ -235,6 +235,10 @@ CrossyRoadGame* create_CrossyRoadGame(sqlite3 *db) {
     new_CRGame->playerModel = create_mesh();
     loadObjDataIntoMesh(new_CRGame->allCharacterData, 0, new_CRGame->playerModel);
 
+    // Création de l'aigle
+    new_CRGame->eagleModel = create_mesh();
+    loadObjDataIntoMesh(new_CRGame->allObjectsData, 35, new_CRGame->eagleModel);
+
     // Génération de la map
     new_CRGame->m = init_map();
     Mesh3D ***map3DTiles = (Mesh3D***) malloc(LENGTH * sizeof(Mesh3D**));
@@ -266,10 +270,26 @@ CrossyRoadGame* create_CrossyRoadGame(sqlite3 *db) {
     }
     new_CRGame->powerupsObj = powerupsObj;
 
-    // Initialisation d'une partie --> A faire dans une fonction à part plus tard
-    new_CRGame->m->score = 0;
-    new_CRGame->m->argent = 0;
+    // Initialisation de la vue IA - A faire au démarrage de celle-ci
+    new_CRGame->iaViewObj = NULL;
+    new_CRGame->iaViewMaxSeg = 0;
+
+    // Initialisation de la fenêtre donc c'est un menu
+    new_CRGame->gameState = MENU;
+
+    // Initialisation des variables temporelles
+    new_CRGame->time = get_time();
+    new_CRGame->dt = 0.0f;
+
+    // Initialisation d'une partie
     new_CRGame->lastFacedDir = SUD;
+    new_CRGame->savedAnimFacedDir = SUD;
+
+    // Propriétés Animations
+    new_CRGame->animID = -1;
+    new_CRGame->t_anim = 0.0f;
+    new_CRGame->savedResMove = 0;
+    new_CRGame->deathOffset = 0.0f;
 
     return new_CRGame;
 }
@@ -285,6 +305,9 @@ void destroy_CrossyRoadGame(CrossyRoadGame *CRGame) {
     
     // Libération Personnage
     destroy_mesh(CRGame->playerModel);
+
+    // Libération Aigle
+    destroy_mesh(CRGame->eagleModel);
 
     // Libération Pré-chargement Objets
     for (int i_obj = 0; i_obj < CRGame->objectDataCount; i_obj++) {
@@ -333,7 +356,7 @@ void destroy_CrossyRoadGame(CrossyRoadGame *CRGame) {
 void loadRessourcesForGame(sqlite3 *db, CrossyRoadGame *CRGame) {
     int TotNbCharacters = count_skins(db);
     int TotNbObj = count_objets(db);
-    int TotNbExtras = 2;
+    int TotNbExtras = 5;
 
     // Personnages
     CRGame->objCaracterCount = TotNbCharacters;
@@ -356,4 +379,32 @@ void loadRessourcesForGame(sqlite3 *db, CrossyRoadGame *CRGame) {
     CRGame->objExtraCount = TotNbExtras;
     CRGame->allExtraData[0] = loadObjectDataFromFile(0, "3D_Assets/Extras/CrossyRoadLogo.ply");
     CRGame->allExtraData[1] = loadObjectDataFromFile(1, "3D_Assets/Extras/PlayBouton.ply");
+    CRGame->allExtraData[2] = loadObjectDataFromFile(2, "3D_Assets/Extras/Cube.ply");
+    CRGame->allExtraData[3] = loadObjectDataFromFile(3, "3D_Assets/Extras/HighScoreLogo.ply");
+    CRGame->allExtraData[4] = loadObjectDataFromFile(4, "3D_Assets/Extras/TotCoinsLogo.ply");
+}
+
+void init_iaViewObj(CrossyRoadGame *CRGame, int maxSeg) {
+    // On fixe la limite de stockage
+    CRGame->iaViewMaxSeg = maxSeg;
+
+    // On peut malloc !
+    Mesh3D** stockageSeg = (Mesh3D**) malloc(maxSeg * sizeof(Mesh3D*));
+    for (int i = 0; i < maxSeg; i++) {
+        stockageSeg[i] = create_mesh();
+    }
+
+    // On place tout ça dans CRGame
+    CRGame->iaViewObj = stockageSeg;
+}
+
+void free_iaViewObj(CrossyRoadGame *CRGame) {
+    if (CRGame->iaViewMaxSeg != 0 && CRGame->iaViewObj != NULL) {
+        for (int i = 0; i < CRGame->iaViewMaxSeg; i++) {
+            destroy_mesh(CRGame->iaViewObj[i]);
+        }
+
+        // On libère la structure globale
+        free(CRGame->iaViewObj);
+    }
 }

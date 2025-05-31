@@ -1,17 +1,20 @@
 # Fichiers
+OUT_OBJS_DIR = out/src
+OUT_TESTS_OBJS_DIR = out/tests
+
 MAIN_TARGET = main
 MAIN = $(addsuffix .c, $(addprefix $(SRCS_DIR)/, $(MAIN_TARGET)))
-MAIN_OBJS = $(MAIN:.c=.o)
+MAIN_OBJS = $(addsuffix .o, $(addprefix $(OUT_OBJS_DIR)/, $(MAIN_TARGET)))
 
 SRCS_DIR = src
 SRCS_TARGETS = ia_1 fonts app_elem shader gl camera data_base map regles affichage ia_antigabin
 SRCS = $(addsuffix .c, $(addprefix $(SRCS_DIR)/, $(SRCS_TARGETS)))
-SRCS_OBJS = $(SRCS:.c=.o)
+SRCS_OBJS = $(addsuffix .o, $(addprefix $(OUT_OBJS_DIR)/, $(SRCS_TARGETS)))
 
 TESTS_DIR = tests
 TESTS_TARGETS = test_data_base map_test test_ia # Ajoutez vos fichiers tests ici !
 TESTS = $(addsuffix .c, $(addprefix $(TESTS_DIR)/, $(TESTS_TARGETS)))
-TESTS_OBJS = $(TESTS:.c=.o)
+TESTS_OBJS = $(addsuffix .o, $(addprefix $(OUT_TESTS_OBJS_DIR)/, $(TESTS_TARGETS)))
 
 # Compilation
 CC = gcc
@@ -26,6 +29,10 @@ LDFLAGS += -fsanitize=address
 LIBS = -lsqlite3 -lncurses -lm
 CFLAGS += $(LIBS)
 LDFLAGS += $(LIBS)
+# Inclusion du dossier include
+CFLAGS += -I ./include/
+LDFLAGS += -I ./include/
+# Inclusion de la SDL et ses modules secondaires
 CFLAGS  += $(shell pkg-config --cflags sdl2)
 LDFLAGS += $(shell pkg-config --libs   sdl2)
 CFLAGS  += $(shell pkg-config --cflags SDL2_image)
@@ -40,19 +47,29 @@ LDFLAGS += $(shell pkg-config --libs   freetype2)
 # Par défaut
 all: $(MAIN_TARGET) $(TESTS_TARGETS)
 
+# Création des dossiers OUT de stockage des *.o
+$(OUT_OBJS_DIR):
+	mkdir -p $(OUT_OBJS_DIR)
+
+$(OUT_TESTS_OBJS_DIR):
+	mkdir -p $(OUT_TESTS_OBJS_DIR)
+
 # Main
 $(MAIN_TARGET): $(MAIN_OBJS) $(SRCS_OBJS)
 	$(CC) $^ $(LDFLAGS) -o $@
 
 # Linkage
-$(TESTS_TARGETS): %: $(TESTS_DIR)/%.o $(SRCS_OBJS)
+$(TESTS_TARGETS): %: $(OUT_TESTS_OBJS_DIR)/%.o $(SRCS_OBJS) | $(OUT_TESTS_OBJS_DIR)
 	$(CC) $^ $(LDFLAGS) -o $@
 
 # Compilation - Object files
-$(SRCS_DIR)/%.o: $(SRCS_DIR)/%.c $(SRCS_DIR)/%.h
+$(MAIN_OBJS): $(MAIN) | $(OUT_OBJS_DIR)
 	$(CC) $(CFLAGS) -c $< -o $@
 
-$(TESTS_DIR)/%.o: $(TESTS_DIR)/%.c $(TESTS_DIR)/%.h
+$(OUT_OBJS_DIR)/%.o: $(SRCS_DIR)/%.c $(SRCS_DIR)/%.h | $(OUT_OBJS_DIR)
+	$(CC) $(CFLAGS) -c $< -o $@
+
+$(OUT_TESTS_OBJS_DIR)/%.o: $(TESTS_DIR)/%.c | $(OUT_TESTS_OBJS_DIR)
 	$(CC) $(CFLAGS) -c $< -o $@
 
 # Lancements
@@ -67,11 +84,10 @@ terminal: src/terminal.c $(SRCS_OBJS)
 	$(CC) $(CFLAGS) -o $@ $^ $(LDFLAGS)
 	./terminal
 
-
 # Nettoyage
 clean:
 	rm -f $(MAIN_OBJS) $(MAIN_TARGET) $(SRCS_OBJS) $(TESTS_OBJS) $(TESTS_TARGETS)
-	rm -f terminal ia
+	rm -f terminal
 	rm -f *.exe
 	rm -f *.dSYM
 
