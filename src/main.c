@@ -899,10 +899,13 @@ void CR_Rendering(CrossyRoadGame *CRGame, int gameState, int camMovingDown) {
     }
 
     //// Affichage de la vue IA ////
-    if (isIA_ViewActive) {
-        for (int i = path_index; i < path_length; i++) {
-             // On vérifie au cas où
-            MeshDraw(CRGame->iaViewObj[i]);
+    if (isIA_ViewActive && !isPlayerHuman) {
+        int remaining_length = path_length - path_index;
+        for (int i = 0; i < remaining_length; i++) {
+             // On vérifie au cas où et on affiche le cube correspondant
+            if (i < CRGame->iaViewMaxSeg) {
+                MeshDraw(CRGame->iaViewObj[i]);
+            }
         }
     }
 
@@ -1281,6 +1284,16 @@ int main(void) {
             resMove = play(CRGame->m, move, &rollLink);
             if (move != ATTENDRE) {
                 startPlayerAnim(CRGame, ROTATION, move, resMove);
+            }
+            
+            // Mettre à jour l'affichage du chemin de l'IA après chaque mouvement
+            if (!isPlayerHuman && path != NULL && path_length > 0) {
+                // Créer un sous-tableau du chemin restant
+                int remaining_length = path_length - path_index;
+                if (remaining_length > 0) {
+                    int *remaining_path = &path[path_index];
+                    updateCubes_iaViewObj(CRGame, remaining_path, remaining_length);
+                }
             }
 
             /* ATTENTION /!\
