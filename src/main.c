@@ -1265,11 +1265,12 @@ int main(void) {
                         path_index = 0;
                         path = find_path_astar(CRGame->m, ticks_max, &path_length);
                         print_path_astar(path, path_length);
-                        updateCubes_iaViewObj(CRGame, path, path_length);
 
                         if (path == NULL || path_length == 0) {
                             CRGame->gameState = GAMEOVER;
                             continue;
+                        } else {
+                            updateCubes_iaViewObj(CRGame, path, path_length);
                         }
                     } else {
                         move = path[path_index];
