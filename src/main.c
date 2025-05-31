@@ -45,7 +45,7 @@ vec3 yAxis = {0.0f, 1.0f, 0.0f};
 mat4 u_textProj;
 
 // Partie IA // (Oui c'est horrible de mettre ça là mais je veux une variable globale pour le moment)
-int ticks_max = 50;
+int ticks_max = 30;
 int path_index = 0;
 int *path = NULL;
 int path_length = 0;
@@ -1047,7 +1047,6 @@ void resetCRGame(CrossyRoadGame *CRGame) {
 
     // Reset de l'IA
     isPlayerHuman = 1;
-    isIA_ViewActive = 0;
 
     // Reset des variables temporelles
     CRGame->time = get_time();
@@ -1301,8 +1300,7 @@ int main(void) {
                         print_path_astar(path, path_length);
 
                         if (path == NULL || path_length == 0) {
-                            CRGame->gameState = GAMEOVER;
-                            continue;
+                            move = ATTENDRE;
                         } else {
                             updateCubes_iaViewObj(CRGame, path, path_length);
                         }
@@ -1347,6 +1345,10 @@ int main(void) {
             if (resMove == -1) {
                 // Game Over !
                 printf("Game Over !\n");
+
+                // On réinitialise l'IA
+                path_index = 0;
+                path_length = 0;
 
                 // Mise à jour du statut
                 CRGame->gameState = GAMEOVER;
