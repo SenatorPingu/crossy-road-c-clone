@@ -79,7 +79,7 @@ Node *find_in_open_astar(coord position, int ticks) {
 
 int is_position_safe_astar(map *gameMap, coord position, int ticks, int future_ticks) {
     for (int i = 0; i < future_ticks; i++) {
-        if (is_valid(gameMap, position, ticks + i) == -1) {
+        if (is_valid(gameMap, position, ticks + i) != 1) {
             return 0;
         }
     }
@@ -117,7 +117,7 @@ int *find_path_astar(map *gameMap, int max_ticks, int *path_length) {
     Node *best_node = NULL;
     double best_dist = DBL_MAX;
 
-    Node *start = create_node_astar(gameMap->player, 0, 0.0, heuristic_astar(gameMap->player),-1, NULL);
+    Node *start = create_node_astar(gameMap->player, 1, 0.0, heuristic_astar(gameMap->player),-1, NULL);
     if (!start) { *path_length = 0; return NULL; }
     add_to_open_astar(start);
 
@@ -142,10 +142,14 @@ int *find_path_astar(map *gameMap, int max_ticks, int *path_length) {
         int dirs[5] = {NORD, EST, SUD, OUEST, ATTENDRE};
         for (int i = 0; i < 5; i++) {
             int direction = dirs[i];
-            // 1) validité du mouvement
+            // 1) Validation du mouvement au tick suivant
+            if (is_valid_move(gameMap, current->position, direction, current->ticks) != 1)
+                continue;
             if (is_valid_move(gameMap, current->position, direction, current->ticks+1) != 1)
                 continue;
-            // 2) calculer next_pos
+            if (is_valid_move(gameMap, current->position, direction, current->ticks+2) != 1)
+                continue;
+            // 2) Vérifier listes ouvertes/fermées au tick suivant
             coord next_pos = current->position;
             switch (direction) {
                 case NORD:      next_pos.y++; break;
@@ -155,7 +159,7 @@ int *find_path_astar(map *gameMap, int max_ticks, int *path_length) {
                 case ATTENDRE:  break;
             }
             // 3) sécurité future
-            if (!is_position_safe_astar(gameMap, next_pos, current->ticks + 1, 6))
+            if (!is_position_safe_astar(gameMap, next_pos, current->ticks + 1, 3))
                 continue;
             // 4) coût g2 + pénalités
             double g2 = current->g + 1.0;
