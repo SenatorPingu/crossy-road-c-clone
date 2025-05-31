@@ -7,12 +7,12 @@ MAIN = $(addsuffix .c, $(addprefix $(SRCS_DIR)/, $(MAIN_TARGET)))
 MAIN_OBJS = $(addsuffix .o, $(addprefix $(OUT_OBJS_DIR)/, $(MAIN_TARGET)))
 
 SRCS_DIR = src
-SRCS_TARGETS = ia_1 fonts app_elem shader gl camera data_base map regles affichage ia_astar # Ajoutez vos fichiers sources ici !
+SRCS_TARGETS = ia_1 fonts app_elem shader gl camera data_base map regles affichage ia_astar audio # Ajoutez vos fichiers sources ici !
 SRCS = $(addsuffix .c, $(addprefix $(SRCS_DIR)/, $(SRCS_TARGETS)))
 SRCS_OBJS = $(addsuffix .o, $(addprefix $(OUT_OBJS_DIR)/, $(SRCS_TARGETS)))
 
 TESTS_DIR = tests
-TESTS_TARGETS = test_data_base map_test test_ia # Ajoutez vos fichiers tests ici !
+TESTS_TARGETS = test_data_base map_test test_audio test_ia  # Ajoutez vos fichiers tests ici !
 TESTS = $(addsuffix .c, $(addprefix $(TESTS_DIR)/, $(TESTS_TARGETS)))
 TESTS_OBJS = $(addsuffix .o, $(addprefix $(OUT_TESTS_OBJS_DIR)/, $(TESTS_TARGETS)))
 
@@ -37,6 +37,9 @@ CFLAGS  += $(shell pkg-config --cflags sdl2)
 LDFLAGS += $(shell pkg-config --libs   sdl2)
 CFLAGS  += $(shell pkg-config --cflags SDL2_image)
 LDFLAGS += $(shell pkg-config --libs   SDL2_image)
+CFLAGS  += $(shell pkg-config --cflags SDL2_mixer)
+LDFLAGS += $(shell pkg-config --libs   SDL2_mixer)
+
 # Inclusion de CGLM (OpenGL Mathematics for C)
 CFLAGS += $(shell pkg-config --cflags cglm)
 LDFLAGS += $(shell pkg-config --libs cglm)
