@@ -26,7 +26,7 @@ CrossyRoadGame *CRGame;
 Mesh3D *gMeshLogo, *gMeshPlay, *gMeshHighScoreLogo, *gMeshTotCoinsLogo;
 sqlite3 *db;
 int isPlayerHuman = 1;
-int isIA_ViewActive = 1;
+int isIA_ViewActive = 0;
 int isCamFree = 0;
 
 Character **Energy_Font, **BackTo1982_Font;
@@ -143,6 +143,7 @@ void InitializeProgram(App* app) {
     // Initialisation des fonts
     Energy_Font = create_font("fonts/Energy.ttf");
     BackTo1982_Font = create_font("fonts/Backto1982.ttf");
+    // FromCartoonBlocks_Font = create_font("fonts/From Cartoon Blocks.ttf");
 
     // Initialisation des shaders
     app->mainShader = create_shader();
@@ -933,6 +934,8 @@ void CR_Rendering(CrossyRoadGame *CRGame, int gameState, int camMovingDown) {
 
     vec3 textYellowColor = {1.0f, 1.0f, 0.0f};
     vec3 textWhiteColor = {1.0f, 1.0f, 1.0f};
+    vec3 textBlackColor = {0.0f, 0.0f, 0.0f};
+    vec3 textRedColor = {1.0f, 0.0f, 0.0f};
     char scoreText[30]; // Attention au dépassement (ça n'arrive pas j'espère)
     char coinsText[30]; // Attention au dépassement (ça n'arrive pas j'espère)
     if (gameState == PLAY) {
@@ -944,7 +947,6 @@ void CR_Rendering(CrossyRoadGame *CRGame, int gameState, int camMovingDown) {
         // (gApp->scrWidth - GetTextRenderWidth(Characters, scoreText, 1.0f))/2.0f
 
         if (isIA_ViewActive) {
-            vec3 textRedColor = {1.0f, 0.0f, 0.0f};
             char *text = "IA VIEW";
             RenderText(gApp->textShader, Energy_Font, text, (gApp->scrWidth - GetTextRenderWidth(Energy_Font, text, 1.25f))/2.0f, gApp->scrHeight-60.0f, 1.25f, &textRedColor);
         }
@@ -953,6 +955,11 @@ void CR_Rendering(CrossyRoadGame *CRGame, int gameState, int camMovingDown) {
         sprintf(coinsText, "%d", argent_joueur(db));
         RenderText(gApp->textShader, BackTo1982_Font, scoreText, (0.2125f*gApp->scrWidth-GetTextRenderWidth(BackTo1982_Font, scoreText, 1.0f))/2.0f, 50.0f, 1.0f, &textWhiteColor);
         RenderText(gApp->textShader, BackTo1982_Font, coinsText, (1.7875f*gApp->scrWidth-GetTextRenderWidth(BackTo1982_Font, coinsText, 1.0f))/2.0f, 50.0f, 1.0f, &textYellowColor);
+    } else if (gameState == GAMEOVER) {
+        char *text = "Game Over !";
+        RenderText(gApp->textShader, BackTo1982_Font, text, (gApp->scrWidth - GetTextRenderWidth(BackTo1982_Font, text, 1.25f))/2.0f, gApp->scrHeight-85.0f, 1.25f, &textRedColor);
+        char *text2 = "Appuyez sur R pour rejouer !";
+        RenderText(gApp->textShader, BackTo1982_Font, text2, (gApp->scrWidth - GetTextRenderWidth(BackTo1982_Font, text2, 1.0f))/2.0f, 50.0f, 1.0f, &textBlackColor);
     }
 
     // Mise à jour de l'écran
