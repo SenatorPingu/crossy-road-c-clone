@@ -11,8 +11,8 @@
 #include <string.h>
 
 // Taille maximale pour les séquences de directions testées
-#define MAX_SEQUENCE_LENGTH 20
-#define MAX_TICKS 100
+#define MAX_SEQUENCE_LENGTH 30
+#define MAX_TICKS 150
 
 // Structure pour représenter un nœud dans l'algorithme A*
 typedef struct AStarNode {
@@ -64,6 +64,10 @@ void closed_list_add(ClosedList *list, AStarNode *node);
 AStarNode* closed_list_find(ClosedList *list, coord position, int ticks);
 
 double calculate_heuristic(coord from, coord to);
+double calculate_enhanced_heuristic(map *gameMap, coord from, coord to, int ticks);
+bool is_potential_deadlock(map *gameMap, coord position, int ticks);
+int evaluate_movement_freedom(map *gameMap, coord position, int ticks);
+bool will_lead_to_deadlock(map *gameMap, coord start, int direction, int current_ticks, int lookahead);
 bool is_goal_reached(coord current, coord goal);
 
 int* reconstruct_path_directions(AStarNode *goal_node, int *path_length);

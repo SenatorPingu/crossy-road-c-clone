@@ -216,7 +216,7 @@ double calculate_heuristic(coord from, coord to) {
 }
 
 /**
- * @brief Calcule une heuristique améliorée qui prend en compte la sécurité.
+ * @brief Calcule une heuristique améliorée qui prend en compte la sécurité et évite les impasses.
  */
 double calculate_enhanced_heuristic(map *gameMap, coord from, coord to, int ticks) {
     double distance = calculate_heuristic(from, to);
@@ -231,7 +231,181 @@ double calculate_enhanced_heuristic(map *gameMap, coord from, coord to, int tick
         distance += 5.0; // Pénalité modérée pour les positions bloquées
     }
     
+    // Vérifier le type de surface pour ajuster les pénalités
+    int surface_type = gameMap->surfaces[(int)roundf(from.y)];
+    
+    // Pour les routes et rails, être plus tolérant avec les "impasses" temporaires
+    if (surface_type == ROAD || surface_type == RAILS) {
+        // Réduire la pénalité d'impasse pour les routes/rails
+        if (is_potential_deadlock(gameMap, from, ticks)) {
+            distance += 2.0; // Pénalité réduite pour les routes
+        }
+    } else {
+        // Détecter et pénaliser les situations d'impasse pour les autres surfaces
+        if (is_potential_deadlock(gameMap, from, ticks)) {
+            distance += 8.0; // Forte pénalité pour les impasses potentielles
+        }
+    }
+    
     return distance;
+}
+
+/**
+ * @brief Détecte si une position peut mener à une impasse.
+ * Une impasse est une situation où toutes les directions sauf celle d'où on vient sont bloquées.
+ */
+bool is_potential_deadlock(map *gameMap, coord position, int ticks) {
+    if (!gameMap) return false;
+    
+    // Vérifier d'abord si on est sur une surface spéciale
+    int surface_type = gameMap->surfaces[(int)roundf(position.y)];
+    
+    // Sur une route ou des rails, ne pas considérer comme impasse si on peut traverser
+    if (surface_type == ROAD || surface_type == RAILS) {
+        // Vérifier si on peut avancer (NORD) - c'est l'objectif principal
+        if (is_valid_move(gameMap, position, NORD, ticks) == 1) {
+            return false; // Pas d'impasse si on peut progresser
+        }
+    }
+    
+    int safe_directions = 0;
+    int blocked_directions = 0;
+    int total_directions = 4; // NORD, EST, SUD, OUEST (on exclut ATTENDRE)
+    
+    // Tester toutes les directions possibles
+    int directions[] = {NORD, EST, SUD, OUEST};
+    
+    for (int i = 0; i < total_directions; i++) {
+        int move_result = is_valid_move(gameMap, position, directions[i], ticks);
+        if (move_result == 1) { // Mouvement valide et sûr
+            safe_directions++;
+        } else if (move_result == 0) { // Mouvement bloqué (pas mortel)
+            blocked_directions++;
+        }
+    }
+    
+    // Une vraie impasse = aucune direction sûre ET au moins 3 directions bloquées
+    // Ou seulement 1 direction sûre ET on est entouré d'obstacles fixes
+    if (safe_directions == 0) {
+        return true; // Impasse certaine
+    }
+    
+    if (safe_directions == 1 && blocked_directions >= 2) {
+        // Vérifier si la seule direction sûre nous fait reculer dangereusement
+        for (int i = 0; i < total_directions; i++) {
+            if (is_valid_move(gameMap, position, directions[i], ticks) == 1) {
+                // Si la seule option est de reculer et qu'on est sur une route, c'est dangereux
+                if (directions[i] == SUD && (surface_type == ROAD || surface_type == RAILS)) {
+                    return true;
+                }
+            }
+        }
+    }
+    
+    return false; // Pas d'impasse détectée
+}
+
+/**
+ * @brief Évalue la "liberté de mouvement" d'une position.
+ * Plus la valeur est élevée, plus la position offre d'options de mouvement.
+ */
+int evaluate_movement_freedom(map *gameMap, coord position, int ticks) {
+    if (!gameMap) return 0;
+    
+    int freedom_score = 0;
+    int directions[] = {NORD, EST, SUD, OUEST, ATTENDRE};
+    
+    // Compter le nombre de mouvements possibles
+    for (int i = 0; i < 5; i++) {
+        int move_result = is_valid_move(gameMap, position, directions[i], ticks);
+        if (move_result == 1) {
+            freedom_score++;
+        }
+    }
+    
+    // Bonus pour les positions qui permettent d'avancer (NORD)
+    if (is_valid_move(gameMap, position, NORD, ticks) == 1) {
+        freedom_score += 2; // Bonus pour la progression
+    }
+    
+    return freedom_score;
+}
+
+/**
+ * @brief Prédit si une direction donnée mènera à une impasse dans les prochains mouvements.
+ * Regarde plusieurs coups à l'avance pour détecter les pièges.
+ */
+bool will_lead_to_deadlock(map *gameMap, coord start, int direction, int current_ticks, int lookahead) {
+    if (!gameMap || lookahead <= 0) return false;
+    
+    // Calculer la position après le mouvement
+    coord next_pos = start;
+    switch (direction) {
+        case NORD: next_pos.y++; break;
+        case EST: next_pos.x++; break;
+        case SUD: next_pos.y--; break;
+        case OUEST: next_pos.x--; break;
+        case ATTENDRE: break;
+        default: return true; // Direction invalide = dangereux
+    }
+    
+    // Vérifier si le mouvement immédiat est valide
+    if (is_valid_move(gameMap, start, direction, current_ticks) != 1) {
+        return true; // Mouvement invalide = impasse
+    }
+    
+    // Vérifier le type de surface de destination
+    int surface_type = gameMap->surfaces[(int)roundf(next_pos.y)];
+    
+    // Pour les routes et rails, être plus tolérant - ne considérer comme impasse
+    // que si vraiment aucune sortie n'est possible
+    if (surface_type == ROAD || surface_type == RAILS) {
+        // Seulement considérer comme impasse si vraiment aucune direction n'est sûre
+        int safe_exits = 0;
+        int test_directions[] = {NORD, EST, SUD, OUEST};
+        
+        for (int i = 0; i < 4; i++) {
+            if (is_valid_move(gameMap, next_pos, test_directions[i], current_ticks + 1) == 1) {
+                safe_exits++;
+            }
+        }
+        
+        // Sur une route/rails, seulement considérer comme impasse si aucune sortie
+        if (safe_exits > 0) {
+            return false; // Il y a au moins une sortie, pas d'impasse
+        }
+    }
+    
+    // Vérifier si la position résultante est une impasse
+    if (is_potential_deadlock(gameMap, next_pos, current_ticks + 1)) {
+        return true;
+    }
+    
+    // Regarder plus loin seulement pour les surfaces dangereuses (pelouse avec obstacles)
+    if (lookahead > 1 && surface_type == LAWN) {
+        int safe_moves = 0;
+        int next_directions[] = {NORD, EST, SUD, OUEST};
+        
+        for (int i = 0; i < 4; i++) {
+            if (is_valid_move(gameMap, next_pos, next_directions[i], current_ticks + 1) == 1) {
+                safe_moves++;
+                
+                // Si c'est le seul mouvement possible, vérifier s'il mène à une impasse
+                if (safe_moves == 1 && 
+                    will_lead_to_deadlock(gameMap, next_pos, next_directions[i], 
+                                         current_ticks + 1, lookahead - 1)) {
+                    return true;
+                }
+            }
+        }
+        
+        // Si aucun mouvement sûr n'est possible depuis cette position
+        if (safe_moves == 0) {
+            return true;
+        }
+    }
+    
+    return false;
 }
 
 /**
@@ -334,6 +508,25 @@ int* astar_find_path(map *gameMap, coord start, coord goal, int max_ticks, int *
         for (int i = 0; i < num_directions; i++) {
             int new_direction = directions[i];
             
+            // Calculer la position de destination pour vérifier le type de surface
+            coord test_pos = current->position;
+            switch (new_direction) {
+                case NORD: test_pos.y++; break;
+                case EST: test_pos.x++; break;
+                case SUD: test_pos.y--; break;
+                case OUEST: test_pos.x--; break;
+            }
+            
+            // Vérifier le type de surface de destination
+            int dest_surface_type = gameMap->surfaces[(int)roundf(test_pos.y)];
+            
+            // Éviter les directions qui mènent vers des impasses, SAUF pour les routes/rails
+            if (dest_surface_type != ROAD && dest_surface_type != RAILS) {
+                if (will_lead_to_deadlock(gameMap, current->position, new_direction, current->ticks, 2)) {
+                    continue; // Éviter cette direction dans A*
+                }
+            }
+            
             // Créer la nouvelle séquence de directions
             int new_length = current->directions_length + 1;
             int *new_directions = malloc(new_length * sizeof(int));
@@ -370,6 +563,25 @@ int* astar_find_path(map *gameMap, coord start, coord goal, int max_ticks, int *
             
             // Calculer les coûts
             double new_g_cost = current->g_cost + 1.0;
+            
+            // Bonus/malus selon la direction (encourager la progression vers le nord)
+            if (new_direction == NORD) {
+                new_g_cost -= 0.1; // Petit bonus pour aller vers le nord
+            } else if (new_direction == SUD) {
+                new_g_cost += 0.2; // Petite pénalité pour reculer (mais toujours autorisé)
+            }
+            
+            // Pénalité réduite pour les positions qui mènent vers des impasses sur les routes
+            if (dest_surface_type == ROAD || dest_surface_type == RAILS) {
+                if (is_potential_deadlock(gameMap, new_position, new_ticks)) {
+                    new_g_cost += 1.0; // Pénalité réduite pour les routes
+                }
+            } else {
+                if (is_potential_deadlock(gameMap, new_position, new_ticks)) {
+                    new_g_cost += 3.0; // Pénalité normale pour les autres surfaces
+                }
+            }
+            
             double new_h_cost = calculate_enhanced_heuristic(gameMap, new_position, goal, new_ticks);
             
             // Créer le nouveau nœud
@@ -429,11 +641,75 @@ void cleanup_astar_memory(OpenList *open_list, ClosedList *closed_list, NodePool
 int get_next_direction_antigabin(map *gameMap, coord start, coord goal, int current_ticks) {
     if (!gameMap) return ATTENDRE;
     
+    // Détecter si on est dans une situation d'impasse potentielle
+    bool is_deadlock = is_potential_deadlock(gameMap, start, current_ticks);
+    int surface_type = gameMap->surfaces[(int)roundf(start.y)];
+    
+    // Si on détecte une impasse ET qu'on n'est pas sur une route/rails, prioriser le recul
+    if (is_deadlock && surface_type != ROAD && surface_type != RAILS) {
+        printf("IA: Détection d'impasse potentielle, tentative de recul\n");
+        
+        // Essayer de reculer d'abord
+        if (is_valid_move(gameMap, start, SUD, current_ticks) == 1) {
+            return SUD;
+        }
+        
+        // Si on ne peut pas reculer, essayer les côtés
+        int escape_directions[] = {OUEST, EST, ATTENDRE};
+        for (int i = 0; i < 3; i++) {
+            if (is_valid_move(gameMap, start, escape_directions[i], current_ticks) == 1) {
+                return escape_directions[i];
+            }
+        }
+    }
+    
     int path_length = 0;
     int *path = astar_find_path(gameMap, start, goal, MAX_TICKS, &path_length);
     
     if (path && path_length > 0) {
         int next_direction = path[0]; // Première direction du chemin
+        
+        // Vérifier si la direction trouvée ne nous mène pas vers une impasse
+        coord next_pos = start;
+        switch (next_direction) {
+            case NORD: next_pos.y++; break;
+            case EST: next_pos.x++; break;
+            case SUD: next_pos.y--; break;
+            case OUEST: next_pos.x--; break;
+        }
+        
+        // Seulement éviter la direction A* si elle mène vers une impasse ET qu'on n'est pas sur une route
+        int next_surface_type = gameMap->surfaces[(int)roundf(next_pos.y)];
+        if (next_direction != ATTENDRE && 
+            next_surface_type != ROAD && next_surface_type != RAILS &&
+            is_potential_deadlock(gameMap, next_pos, current_ticks + 1)) {
+            
+            printf("IA: Direction A* mène vers une impasse, recherche d'alternative\n");
+            
+            // Essayer les directions par ordre de préférence en évitant l'impasse
+            int safe_directions[] = {SUD, OUEST, EST, NORD, ATTENDRE};
+            for (int i = 0; i < 5; i++) {
+                if (is_valid_move(gameMap, start, safe_directions[i], current_ticks) == 1) {
+                    coord test_pos = start;
+                    switch (safe_directions[i]) {
+                        case NORD: test_pos.y++; break;
+                        case EST: test_pos.x++; break;
+                        case SUD: test_pos.y--; break;
+                        case OUEST: test_pos.x--; break;
+                    }
+                    
+                    // Vérifier que cette direction ne mène pas non plus vers une impasse
+                    int test_surface_type = gameMap->surfaces[(int)roundf(test_pos.y)];
+                    if (safe_directions[i] == ATTENDRE || 
+                        test_surface_type == ROAD || test_surface_type == RAILS ||
+                        !is_potential_deadlock(gameMap, test_pos, current_ticks + 1)) {
+                        free(path);
+                        return safe_directions[i];
+                    }
+                }
+            }
+        }
+        
         free(path);
         return next_direction;
     }
@@ -441,12 +717,14 @@ int get_next_direction_antigabin(map *gameMap, coord start, coord goal, int curr
     if (path) free(path);
     
     // Aucun chemin trouvé, prioriser la survie immédiate
-    // D'abord vérifier si la position actuelle est dangereuse
     int current_safety = is_valid(gameMap, start, current_ticks);
     
     if (current_safety == 0) { // Position actuelle mortelle, mouvement d'urgence requis
+        printf("IA: Position mortelle, mouvement d'urgence\n");
+        
         // Essayer toutes les directions sauf ATTENDRE pour échapper au danger
-        int emergency_directions[] = {NORD, EST, OUEST, SUD};
+        // Prioriser le recul si possible
+        int emergency_directions[] = {SUD, EST, OUEST, NORD};
         for (int i = 0; i < 4; i++) {
             if (is_valid_move(gameMap, start, emergency_directions[i], current_ticks) == 1) {
                 return emergency_directions[i];
@@ -454,14 +732,51 @@ int get_next_direction_antigabin(map *gameMap, coord start, coord goal, int curr
         }
     }
     
-    // Position actuelle sûre ou aucune échappatoire trouvée, essayer les directions normales
-    // Prioriser NORD (progression) mais inclure SUD pour reculer si nécessaire
-    int safe_directions[] = {NORD, EST, OUEST, SUD, ATTENDRE};
+    // Position actuelle sûre, essayer les directions en priorisant celles qui offrent plus de liberté
+    printf("IA: Recherche de mouvement sûr avec liberté de mouvement\n");
+    
+    // Évaluer toutes les directions possibles et choisir celle avec le plus de liberté
+    int best_direction = ATTENDRE;
+    int best_freedom = -1;
+    
+    int all_directions[] = {NORD, EST, OUEST, SUD, ATTENDRE};
     for (int i = 0; i < 5; i++) {
-        if (is_valid_move(gameMap, start, safe_directions[i], current_ticks) == 1) {
-            return safe_directions[i];
+        if (is_valid_move(gameMap, start, all_directions[i], current_ticks) == 1) {
+            // Seulement éviter les directions vers des impasses si ce n'est pas vers une route
+            coord test_pos = start;
+            switch (all_directions[i]) {
+                case NORD: test_pos.y++; break;
+                case EST: test_pos.x++; break;
+                case SUD: test_pos.y--; break;
+                case OUEST: test_pos.x--; break;
+            }
+            
+            int test_surface_type = gameMap->surfaces[(int)roundf(test_pos.y)];
+            
+            // Réduire le lookahead pour les routes et rails
+            int lookahead = (test_surface_type == ROAD || test_surface_type == RAILS) ? 1 : 3;
+            
+            // Vérifier si cette direction mène à une impasse
+            if (will_lead_to_deadlock(gameMap, start, all_directions[i], current_ticks, lookahead)) {
+                printf("IA: Direction %d mène vers une impasse, évitée\n", all_directions[i]);
+                continue; // Éviter cette direction
+            }
+            
+            int freedom = (all_directions[i] == ATTENDRE) ? 
+                         evaluate_movement_freedom(gameMap, start, current_ticks) :
+                         evaluate_movement_freedom(gameMap, test_pos, current_ticks + 1);
+            
+            // Bonus pour la progression vers le nord
+            if (all_directions[i] == NORD) {
+                freedom += 1;
+            }
+            
+            if (freedom > best_freedom) {
+                best_freedom = freedom;
+                best_direction = all_directions[i];
+            }
         }
     }
     
-    return ATTENDRE; // Par défaut
+    return best_direction;
 }

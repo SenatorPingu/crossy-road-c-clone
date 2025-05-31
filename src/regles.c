@@ -268,7 +268,6 @@ int score(map *gameMap, coord *co, int len)
     {
         // Gestion des powerups (nouvelle structure)
         int found_powerup = 0;
-        int powerup_index = -1;
         data *powerups = gameMap->chunks[(int)roundf(co[i].y)]->powerups;
         if (powerups && powerups->size > 0)
         {
@@ -278,7 +277,6 @@ int score(map *gameMap, coord *co, int len)
                 if (powerups->positions[j] - 0.5 <= co[i].x && powerups->positions[j] + 0.5 >= co[i].x && powerups->types[j] != 0)
                 {
                     found_powerup = 1;
-                    powerup_index = j;
                     break;
                 }
             }
@@ -351,7 +349,7 @@ coord correct_position(coord co, map *gameMap)
  * @brief Variable statique pour la limitation de vitesse des mouvements
  * Stocke le timestamp du dernier mouvement pour empêcher les mouvements trop rapides
  */
-static float last_movement_time = -1.0f;
+// static float last_movement_time = -1.0f;  // Commentée car non utilisée actuellement
 
 int play(map *gameMap, int direction, int *rollLink)
 {

@@ -2,21 +2,19 @@
 #include <stdlib.h>
 #include <string.h>
 #include "../src/regles.h"
-#include "../src/ia_astar.h"
+#include "../src/ia_antigabin.h"
 
 
 int main(){
    
     // Création de la map
     map *m = init_map();
-    int game_over = 0;
-    int score = 0;
     int ticks_max = 300;
-    int path_index = 0;
     int *path = NULL;
     int path_length = 0;
 
-    path = find_path_astar(m, ticks_max, &path_length);
+    // Utiliser la nouvelle fonction astar_find_path de ia_antigabin
+    path = astar_find_path(m, m->player, GOAL, ticks_max, &path_length);
 
     // Vérifier si le chemin est valide
     if (path == NULL || path_length == 0) {
