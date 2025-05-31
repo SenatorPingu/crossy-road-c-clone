@@ -37,8 +37,23 @@ Les élèves devront réaliser une application complète en langage C suivant de
 
 #### Installation du projet
 
-   - Clonez ce dépôt dans votre répertoire personnel et placez vous à la racine du projet.
-   - Lancez le script d'installation (install_dependencies.sh) qui se trouve dans utils. Celui-ci permet d'installer une partie des dépendances sur les machines MacOS et les Linux basés sur Debian. Le reste des dépendances se trouvent directement dans le dossier include.
+   - Clonez ce dépôt dans votre répertoire personnel et placez vous à la racine du projet : 
+```bash
+#En HTTPS
+git clone https://gibson.telecomnancy.univ-lorraine.fr/projets/2425/ppii-s6/ppii-s6-grp-11.git
+cd ppii-s6/ppii-s6-grp-11
+```   
+```bash
+#En SSH
+git clone git@gibson.telecomnancy.univ-lorraine.fr:projets/2425/ppii-s6/ppii-s6-grp-11.git
+cd ppii-s6/ppii-s6-grp-11
+```  
+   - Lancez le script d'installation (install_dependencies.sh) qui se trouve dans utils.
+```bash
+#En se plaçant à la racine
+./utils/install_dependencies.sh
+```
+ Celui-ci permet d'installer une partie des dépendances sur les machines MacOS et les Linux basés sur Debian. Le reste des dépendances se trouvent directement dans le dossier include.
 
 #### Lancement du projet et jeu
    - Exécutez la commande suivante à la racine du projet : 
