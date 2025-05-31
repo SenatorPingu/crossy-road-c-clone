@@ -1,6 +1,5 @@
 # Développement d'une application de jeu **Crossy Road** avec IA
 
-
 ## Objectif du projet
 
 Ce projet doit vous permettre de mettre en œuvre des compétences en développement C, en implémentation de structures de données, en utilisation d'une librairie graphique externe, en intelligence artificielle et en gestion de projet, tout en étant un défi ludique et pratique avec la conception d'un jeu.
@@ -29,7 +28,26 @@ Les élèves devront réaliser une application complète en langage C suivant de
    - **cglm** : Utilisation de la librairie cglm (OpenGL Mathematics for C), des fonctions mathématiques utiles à OpenGL.
    - **glad et KHR** : Utilisation des librairie glad et KHR qui permettent de configuer les fonctions OpenGL 4.1.
    - **Makefile** : Utilisation d'un makefile pour faciliter la compilation du projet.
-   - **CI/CD Gitlab** : Utilisation d'une pipeline la réalisation automatique de tests.
+   - **CI/CD Gitlab** : Utilisation d'une pipeline pour la réalisation automatique de tests.
    - **Goxel** : Utilisation de Goxel pour réaliser les assets 3D du jeu.
    - **Script bash** : Utilisation d'un script en bash pour autommatiser l'installation des dépendances utilisées.
    - **SQLITE3** : Utilisation d'une base de données SQL pour conserver les données relatives aux assets 3D, aux sons, et conserver les score pour les parties.
+
+## Utilisation du projet
+
+#### Installation du projet
+
+   - Clonez ce dépôt dans votre répertoire personnel et placez vous à la racine du projet.
+   - Lancez le script d'installation (install_dependencies.sh) qui se trouve dans utils. Celui-ci permet d'installer une partie des dépendances sur les machines MacOS et les Linux basés sur Debian. Le reste des dépendances se trouvent directement dans le dossier include.
+
+#### Lancement du projet et jeu
+   - Exécutez la commande suivante à la racine du projet : 
+   ```bash
+   make run
+   ```
+   - Appuyez sur la touche [espace] pour lancer le jeu une fois démarré.
+   - Utilisez les touches Z,Q,S et D pour vous déplacer.
+   - Utilisez la touche I pour activer l'IA.
+   - Une fois l'IA activée, utilisez la touche V pour visualisez le calcul des chemins (surtout utile pour le debug).
+   - Une fois la partie finie, utilisez la touche R pour relancer une partie.
+   - Utilisez la touche X pour quitter la partie à n'importe quel moment.
