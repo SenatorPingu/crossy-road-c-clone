@@ -4,6 +4,12 @@
 #include <SDL2/SDL.h>
 #include <SDL2/SDL_mixer.h>
 #include <stdbool.h>
+#include <stdlib.h>
+
+typedef struct _SoundInstance{
+    Mix_Chunk *sound;
+    int channel;
+}SoundInstance;
 
 /**
  * @brief Initialise le système audio avec SDL_mixer.
@@ -19,16 +25,17 @@ bool init_audio();
  * @brief Charge un effet sonore depuis un fichier WAV.
  *
  * @param path Chemin vers le fichier audio.
- * @return Un pointeur vers le Mix_Chunk chargé, ou NULL en cas d'erreur.
+ * @return Un pointeur vers le SoundInstance chargé, ou NULL en cas d'erreur.
  */
-Mix_Chunk* load_sound(const char* path);
+SoundInstance* load_sound(const char* path);
 
 /**
  * @brief Joue un effet sonore sur le premier canal disponible.
  *
- * @param sound Pointeur vers le Mix_Chunk à jouer.
+ * @param[in,out] instance Pointeur vers le Mix_Chunk à jouer dont la valeur
+ * channel est modifiée à la valeur de la channel sur lequel le son est joué.
  */
-void play_sound(Mix_Chunk* sound);
+void play_sound(SoundInstance* instance);
 
 /**
  * @brief Charge une musique depuis un fichier.
@@ -51,6 +58,6 @@ void play_music(Mix_Music* music);
  * @param sound Pointeur vers le Mix_Chunk à libérer.
  * @param music Pointeur vers le Mix_Music à libérer.
  */
-void clean_audio(Mix_Chunk* sound, Mix_Music* music);
+void clean_audio(SoundInstance* instance, Mix_Music* music);
 
 #endif

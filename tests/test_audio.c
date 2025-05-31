@@ -20,14 +20,14 @@ void test_music() {
 }
 
 void test_sound() {
-    Mix_Chunk *sound = load_sound("sons/vehicules/alerte_train.wav");
-    assert(sound != NULL);
-    play_sound(sound);
-
+    SoundInstance *instance = load_sound("sons/vehicules/alerte_train.wav");
+    assert(instance != NULL);
+    play_sound(instance);
+    assert(instance->channel != -1);
     // On attend la fin du son (ex : 1 seconde)
     SDL_Delay(1000);
-
-    Mix_FreeChunk(sound);
+    Mix_FreeChunk(instance->sound);
+    free(instance);
 }
 
 int main(void) {
