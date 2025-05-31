@@ -809,7 +809,6 @@ void playerAnimations(int currentGameState, int move, float dt) {
         }
     } else if (currentGameState == GAMEOVER) {
         // Animation de mort
-        static float deathOffset = 0.0f; 
         int yPlayer = (int) CRGame->m->player.y;
 
         if ((move == ATTENDRE || move == OUEST || move == EST) && CRGame->m->surfaces[yPlayer] != RIVER) {
@@ -819,21 +818,21 @@ void playerAnimations(int currentGameState, int move, float dt) {
             if (!(move == SUD && yPlayer == 2.0f)) {
                 // SPLAF! (Un impact? Carglass répare, Carglass remplace)
                 if (move == NORD) {
-                    deathOffset -= CRGame->m->chunks[yPlayer+1]->velocity*dt*18.0f;
+                    CRGame->deathOffset -= CRGame->m->chunks[yPlayer+1]->velocity*dt*18.0f;
                 } else if (move == SUD) {
-                    deathOffset += CRGame->m->chunks[yPlayer-1]->velocity*dt*18.0f;
+                    CRGame->deathOffset += CRGame->m->chunks[yPlayer-1]->velocity*dt*18.0f;
                 }
 
                 // C'est très embêtant - J'ai pas le vision et pourtant je dois déterminer ce qui tue le poulet
                 if (CRGame->m->surfaces[yPlayer] == RIVER) {
                     if (move == NORD) {
-                        deathOffset += CRGame->m->chunks[yPlayer]->velocity*dt*18.0f;
+                        CRGame->deathOffset += CRGame->m->chunks[yPlayer]->velocity*dt*18.0f;
                     } else {
-                        deathOffset -= CRGame->m->chunks[yPlayer]->velocity*dt*18.0f;
+                        CRGame->deathOffset -= CRGame->m->chunks[yPlayer]->velocity*dt*18.0f;
                     }
                 }
 
-                mesh_translate(CRGame->playerModel, deathOffset, 0.0f, 9.0f);
+                mesh_translate(CRGame->playerModel, CRGame->deathOffset, 0.0f, 9.0f);
                 mesh_scale(CRGame->playerModel, 1.0f, 1.0f, 0.01f);
             } else {
                 // L'aigle doit venir !
@@ -1013,10 +1012,15 @@ void resetCRGame(CrossyRoadGame *CRGame) {
     // Reset Animations
     resetPlayerAnim(CRGame);
     CRGame->savedResMove = 0;
+    CRGame->deathOffset = 0.0f;
 
     // Reset de l'IA
     isPlayerHuman = 1;
     isIA_ViewActive = 0;
+
+    // Reset des variables temporelles
+    CRGame->time = get_time();
+    CRGame->dt = 0.0f;
 
     // Réinitialisation terminée, on peut rejouer
     CRGame->gameState = PLAY;
@@ -1131,8 +1135,8 @@ int main(void) {
     // SDL_WarpMouseInWindow(gApp->window, gApp->scrWidth/2, gApp->scrHeight/2);
     // SDL_SetRelativeMouseMode(SDL_TRUE);
 
-    float time = get_time();
-    float dt;
+    CRGame->time = get_time();
+    CRGame->dt = 0.0f;
     int move = ATTENDRE;
     int resMove = 0;
     int rollLink = 0;
@@ -1193,7 +1197,7 @@ int main(void) {
             mesh_translate(gMeshLogo, (START.x)*9.0f*my_temp_mult, 45.0f, 5.0f*-9.0f*my_temp_mult);
             mesh_rotate(gMeshLogo, glm_rad(180.0f), &yAxis);
 
-            mesh_translate(gMeshLogo, 0.0f, 2.0*sinf(2.0f*time), 0.0f);
+            mesh_translate(gMeshLogo, 0.0f, 2.0*sinf(2.0f*CRGame->time), 0.0f);
             rotAngleLogo += glm_rad(0.75f);
             mesh_rotate(gMeshLogo, rotAngleLogo, &yAxis);
 
@@ -1202,8 +1206,8 @@ int main(void) {
 
             mesh_translate(gMeshPlay, (START.x)*9.0f*my_temp_mult, 30.0f, 5.0f*-9.0f*my_temp_mult);
 
-            mesh_translate(gMeshPlay, 0.0f, 0.25f*sinf(3.0f*time), 0.0f);
-            mesh_rotate(gMeshPlay, sinf(time)*glm_rad(25.0f), &yAxis);
+            mesh_translate(gMeshPlay, 0.0f, 0.25f*sinf(3.0f*CRGame->time), 0.0f);
+            mesh_rotate(gMeshPlay, sinf(CRGame->time)*glm_rad(25.0f), &yAxis);
             mesh_scale(gMeshPlay, 0.5f, 0.5f, 0.5f);
 
             // Logo High Score
@@ -1211,8 +1215,8 @@ int main(void) {
 
             mesh_translate(gMeshHighScoreLogo, (START.x-35.0f)*9.0f*my_temp_mult, 30.0f, 5.0f*-9.0f*my_temp_mult);
 
-            mesh_translate(gMeshHighScoreLogo, 0.0f, 0.25f*sinf(3.0f*time), 0.0f);
-            mesh_rotate(gMeshHighScoreLogo, sinf(0.5f*time)*glm_rad(17.5f), &yAxis);
+            mesh_translate(gMeshHighScoreLogo, 0.0f, 0.25f*sinf(3.0f*CRGame->time), 0.0f);
+            mesh_rotate(gMeshHighScoreLogo, sinf(0.5f*CRGame->time)*glm_rad(17.5f), &yAxis);
             mesh_scale(gMeshHighScoreLogo, 0.5f, 0.5f, 0.5f);
 
             // Logo Max Coins Score
@@ -1220,8 +1224,8 @@ int main(void) {
 
             mesh_translate(gMeshTotCoinsLogo, (START.x+35.0f)*9.0f*my_temp_mult, 30.0f, 5.0f*-9.0f*my_temp_mult);
 
-            mesh_translate(gMeshTotCoinsLogo, 0.0f, 0.25f*sinf(3.0f*time), 0.0f);
-            mesh_rotate(gMeshTotCoinsLogo, sinf(0.5f*time)*glm_rad(17.5f), &yAxis);
+            mesh_translate(gMeshTotCoinsLogo, 0.0f, 0.25f*sinf(3.0f*CRGame->time), 0.0f);
+            mesh_rotate(gMeshTotCoinsLogo, sinf(0.5f*CRGame->time)*glm_rad(17.5f), &yAxis);
             mesh_scale(gMeshTotCoinsLogo, 0.5f, 0.5f, 0.5f);
 
             if (camMovingDown) {
@@ -1306,10 +1310,6 @@ int main(void) {
                 printf("ça va TROP vite?!\n");
             }
 
-            // Animation joueur //
-            /* Pourquoi ici ? Car on applique le déplacement classique puis on ajoute la couche animation supplémentaire 
-            Si c'est fait avant ça va me déplacer le modèle n'importe comment à cause du fonctionnement des transformations */
-
             /// Changement des états du jeu ///
             // printf("x: %f, y: %f, z: %f\n", CRGame->playerModel->mTransformMatrix[3][0], CRGame->playerModel->mTransformMatrix[3][1], CRGame->playerModel->mTransformMatrix[3][2]);
         } else if (gameState == GAMEOVER) {
@@ -1317,14 +1317,14 @@ int main(void) {
         }
 
         /// Action des mobs & gestion des interactions ///
-        bool *alarmStatus = move_objects(CRGame->m, time);
-        dt = get_time() - time;
-        iaWait -= dt;
-        time = get_time();
+        bool *alarmStatus = move_objects(CRGame->m, CRGame->time);
+        CRGame->dt = get_time() - CRGame->time;
+        iaWait -= CRGame->dt;
+        CRGame->time = get_time();
         Update3DObj(CRGame, my_temp_mult, alarmStatus);
 
         /// Animations du joueur ///
-        playerAnimations(gameState, move, dt);
+        playerAnimations(gameState, move, CRGame->dt);
 
         /// Rendu graphique ///
         CR_Rendering(CRGame, gameState, camMovingDown);

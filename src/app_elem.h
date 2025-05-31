@@ -118,6 +118,10 @@ typedef struct _CrossyRoadGame {
     Mesh3D ***currentObjects;
     Mesh3D ***powerupsObj;
 
+    // Variables temporelles
+    float time;
+    float dt;
+
     // Propriétés Joueur
     int lastFacedDir;
     int savedAnimFacedDir;
@@ -126,6 +130,7 @@ typedef struct _CrossyRoadGame {
     int animID;
     float t_anim;
     int savedResMove;
+    float deathOffset;
 } CrossyRoadGame;
 
 CrossyRoadGame* create_CrossyRoadGame(sqlite3 *db);
