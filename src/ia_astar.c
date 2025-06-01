@@ -191,7 +191,14 @@ int *find_path_astar(map *gameMap, int *path_length, int tick_start) {
                 Node *succ = create_node_astar(next_pos, next_ticks, g2,
                                                heuristic_astar(next_pos),
                                                dir, current);
-                if (succ) add_to_open_astar(succ);
+                if (succ) {
+                    add_to_open_astar(succ);
+                } else {
+                    // Échec de malloc : on stoppe immédiatement
+                    *path_length = 0;
+                    cleanup_lists_astar();
+                    return NULL;
+                }
             }
         }
     }
