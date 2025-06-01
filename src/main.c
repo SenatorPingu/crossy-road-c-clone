@@ -26,8 +26,10 @@ CrossyRoadGame *CRGame;
 Mesh3D *gMeshLogo, *gMeshPlay, *gMeshHighScoreLogo, *gMeshTotCoinsLogo;
 sqlite3 *db;
 int isPlayerHuman = 1;
-int isIA_ViewActive = 1;
+int isIA_ViewActive = 0;
 int isCamFree = 0;
+int camStyle = 0;
+int nbCamStyles = 3;
 
 Character **Energy_Font, **BackTo1982_Font;
 const char *gameName = "Juste Crossy Road";
@@ -43,7 +45,7 @@ vec3 yAxis = {0.0f, 1.0f, 0.0f};
 mat4 u_textProj;
 
 // Partie IA // (Oui c'est horrible de mettre ça là mais je veux une variable globale pour le moment)
-int ticks_max = 50;
+int ticks_max = 30;
 int path_index = 0;
 int *path = NULL;
 int path_length = 0;
@@ -143,6 +145,7 @@ void InitializeProgram(App* app) {
     // Initialisation des fonts
     Energy_Font = create_font("fonts/Energy.ttf");
     BackTo1982_Font = create_font("fonts/Backto1982.ttf");
+    // FromCartoonBlocks_Font = create_font("fonts/From Cartoon Blocks.ttf");
 
     // Initialisation des shaders
     app->mainShader = create_shader();
@@ -811,9 +814,27 @@ void playerAnimations(int currentGameState, int move, float dt) {
         // Animation de mort
         int yPlayer = (int) CRGame->m->player.y;
 
+        int riverDeathCond0 = ((move == OUEST || move == EST) && CRGame->m->surfaces[yPlayer] == RIVER);
+        int riverDeathCond1 = (move == NORD && CRGame->m->surfaces[yPlayer+1] == RIVER);
+        int riverDeathCond2 = (move == SUD && CRGame->m->surfaces[yPlayer-1] == RIVER);
+
         if ((move == ATTENDRE || move == OUEST || move == EST) && CRGame->m->surfaces[yPlayer] != RIVER) {
             // Squish! (Déso le poulet)
             mesh_scale(CRGame->playerModel, 1.0f, 0.01f, 1.0f);
+        } else if (riverDeathCond0 || riverDeathCond1 || riverDeathCond2) {
+            // Plouf !
+            if (CRGame->animID == PLOUF) {
+                CRGame->t_anim += (dt/0.5f); // 0.5s d'animation
+
+                mesh_translate(CRGame->playerModel, 0.0f, 4.5f*(-4.0f*2.0f*CRGame->t_anim*(2.0f*CRGame->t_anim-1.0f)), 1.5f*CRGame->t_anim*(9.0f*2.0f));
+
+                // On termine l'animation
+                if (CRGame->t_anim >= 1.0f) {
+                    resetPlayerAnim(CRGame);
+                }
+            } else {
+                mesh_translate(CRGame->playerModel, 100000.0f, 100000.0f, 100000.0f); // On place loin ce p'tit poulet
+            }
         } else if (move == NORD || move == SUD) {
             if (!(move == SUD && yPlayer == 2.0f)) {
                 // SPLAF! (Un impact? Carglass répare, Carglass remplace)
@@ -843,7 +864,7 @@ void playerAnimations(int currentGameState, int move, float dt) {
                     mesh_scale(CRGame->eagleModel, 1.5f, 1.5f, 1.5f);
 
                     if (CRGame->t_anim >= 0.9f) {
-                        mesh_translate(CRGame->playerModel, 1000.0f, 1000.0f, 1000.0f);
+                        mesh_translate(CRGame->playerModel, 100000.0f, 100000.0f, 100000.0f);
                     }
 
                     // On termine l'animation
@@ -851,7 +872,7 @@ void playerAnimations(int currentGameState, int move, float dt) {
                         resetPlayerAnim(CRGame);
                     }
                 } else {
-                    mesh_translate(CRGame->playerModel, 1000.0f, 1000.0f, 1000.0f); // On place loin ce p'tit poulet
+                    mesh_translate(CRGame->playerModel, 100000.0f, 100000.0f, 100000.0f); // On place loin ce p'tit poulet
                 }
             }
         }
@@ -870,12 +891,13 @@ void CR_Rendering(CrossyRoadGame *CRGame, int gameState, int camMovingDown) {
 
     //// Dessin du personnage (Le p'tit poulet)
     MeshDraw(CRGame->playerModel);
-    MeshDraw(CRGame->eagleModel);
     if (gameState == MENU) {
         MeshDraw(gMeshLogo);
         MeshDraw(gMeshPlay);
         MeshDraw(gMeshHighScoreLogo);
         MeshDraw(gMeshTotCoinsLogo);
+    } else if (gameState == GAMEOVER) {
+        MeshDraw(CRGame->eagleModel);
     }
 
     //// Dessin des tuiles de la map, des objets et des powerups
@@ -917,6 +939,8 @@ void CR_Rendering(CrossyRoadGame *CRGame, int gameState, int camMovingDown) {
 
     vec3 textYellowColor = {1.0f, 1.0f, 0.0f};
     vec3 textWhiteColor = {1.0f, 1.0f, 1.0f};
+    vec3 textBlackColor = {0.0f, 0.0f, 0.0f};
+    vec3 textRedColor = {1.0f, 0.0f, 0.0f};
     char scoreText[30]; // Attention au dépassement (ça n'arrive pas j'espère)
     char coinsText[30]; // Attention au dépassement (ça n'arrive pas j'espère)
     if (gameState == PLAY) {
@@ -928,7 +952,6 @@ void CR_Rendering(CrossyRoadGame *CRGame, int gameState, int camMovingDown) {
         // (gApp->scrWidth - GetTextRenderWidth(Characters, scoreText, 1.0f))/2.0f
 
         if (isIA_ViewActive) {
-            vec3 textRedColor = {1.0f, 0.0f, 0.0f};
             char *text = "IA VIEW";
             RenderText(gApp->textShader, Energy_Font, text, (gApp->scrWidth - GetTextRenderWidth(Energy_Font, text, 1.25f))/2.0f, gApp->scrHeight-60.0f, 1.25f, &textRedColor);
         }
@@ -937,6 +960,11 @@ void CR_Rendering(CrossyRoadGame *CRGame, int gameState, int camMovingDown) {
         sprintf(coinsText, "%d", argent_joueur(db));
         RenderText(gApp->textShader, BackTo1982_Font, scoreText, (0.2125f*gApp->scrWidth-GetTextRenderWidth(BackTo1982_Font, scoreText, 1.0f))/2.0f, 50.0f, 1.0f, &textWhiteColor);
         RenderText(gApp->textShader, BackTo1982_Font, coinsText, (1.7875f*gApp->scrWidth-GetTextRenderWidth(BackTo1982_Font, coinsText, 1.0f))/2.0f, 50.0f, 1.0f, &textYellowColor);
+    } else if (gameState == GAMEOVER) {
+        char *text = "Game Over !";
+        RenderText(gApp->textShader, BackTo1982_Font, text, (gApp->scrWidth - GetTextRenderWidth(BackTo1982_Font, text, 1.25f))/2.0f, gApp->scrHeight-85.0f, 1.25f, &textRedColor);
+        char *text2 = "Appuyez sur R pour rejouer !";
+        RenderText(gApp->textShader, BackTo1982_Font, text2, (gApp->scrWidth - GetTextRenderWidth(BackTo1982_Font, text2, 1.0f))/2.0f, 50.0f, 1.0f, &textBlackColor);
     }
 
     // Mise à jour de l'écran
@@ -1019,7 +1047,6 @@ void resetCRGame(CrossyRoadGame *CRGame) {
 
     // Reset de l'IA
     isPlayerHuman = 1;
-    isIA_ViewActive = 0;
 
     // Reset des variables temporelles
     CRGame->time = get_time();
@@ -1062,6 +1089,9 @@ int playerInput(void) {
                     break;
                 case SDLK_x:
                     gApp->running = 0;
+                    break;
+                case SDLK_c:
+                    camStyle = (camStyle+1)%nbCamStyles;
                     break;
                 case SDLK_z:
                     return NORD;
@@ -1182,7 +1212,10 @@ int main(void) {
                         gApp->running = 0;
                         break;
                     case SDLK_v:
-                        isIA_ViewActive = !(isIA_ViewActive);
+                        isIA_ViewActive = (!isIA_ViewActive);
+                        break;
+                    case SDLK_c:
+                        camStyle = (camStyle+1)%nbCamStyles;
                         break;
                     }
                     break;
@@ -1267,8 +1300,7 @@ int main(void) {
                         print_path_astar(path, path_length);
 
                         if (path == NULL || path_length == 0) {
-                            CRGame->gameState = GAMEOVER;
-                            continue;
+                            move = ATTENDRE;
                         } else {
                             updateCubes_iaViewObj(CRGame, path, path_length);
                         }
@@ -1314,18 +1346,30 @@ int main(void) {
                 // Game Over !
                 printf("Game Over !\n");
 
+                // On réinitialise l'IA
+                path_index = 0;
+                path_length = 0;
+
                 // Mise à jour du statut
                 CRGame->gameState = GAMEOVER;
-                startPlayerAnim(CRGame, MORT_AIGLE, move, resMove);
+
+                // Animations
+                int yPlayer = (int) CRGame->m->player.y;
+                int riverDeathCond0 = ((move == OUEST || move == EST) && CRGame->m->surfaces[yPlayer] == RIVER);
+                int riverDeathCond1 = (move == NORD && CRGame->m->surfaces[yPlayer+1] == RIVER);
+                int riverDeathCond2 = (move == SUD && CRGame->m->surfaces[yPlayer-1] == RIVER);
+
+                if (riverDeathCond0 || riverDeathCond1 || riverDeathCond2) {
+                    startPlayerAnim(CRGame, PLOUF, move, resMove);
+                } else {
+                    startPlayerAnim(CRGame, MORT_AIGLE, move, resMove);
+                }
 
                 // Enregistrement de la partie dans la db
                 ajouter_partie(db, CRGame->m->score, CRGame->m->argent);
             } else if (resMove == 2) {
                 printf("ça va TROP vite?!\n");
             }
-
-            /// Changement des états du jeu ///
-            // printf("x: %f, y: %f, z: %f\n", CRGame->playerModel->mTransformMatrix[3][0], CRGame->playerModel->mTransformMatrix[3][1], CRGame->playerModel->mTransformMatrix[3][2]);
         } else if (gameState == GAMEOVER) {
             // Je sais pas encore quoi mettre là
         }
@@ -1339,6 +1383,30 @@ int main(void) {
 
         /// Animations du joueur ///
         playerAnimations(gameState, move, CRGame->dt);
+
+        /// Animation caméra FirstPerson ///
+        if (gameState != MENU) {
+            if (camStyle == 1) {
+                vec3 playerEye = {CRGame->playerModel->mTransformMatrix[3][0], CRGame->playerModel->mTransformMatrix[3][1]+1.0f, CRGame->playerModel->mTransformMatrix[3][2]};
+                vec3 playerViewDir = {CRGame->playerModel->mTransformMatrix[2][0], CRGame->playerModel->mTransformMatrix[2][1], CRGame->playerModel->mTransformMatrix[2][2]};
+                glm_vec3_normalize(playerViewDir);
+
+                // On met tout ça dans notre caméra
+                glm_vec3_copy(playerEye, gApp->cam->cEye);
+                glm_vec3_copy(playerViewDir, gApp->cam->cViewDirection);
+            } else if (camStyle == 2) {
+                vec3 playerEye = {CRGame->playerModel->mTransformMatrix[3][0], CRGame->playerModel->mTransformMatrix[3][1]+3.0f, CRGame->playerModel->mTransformMatrix[3][2]+5.0f};
+                vec3 playerViewDir = {0.0f, -glm_rad(25.0f), -1.0f};
+                glm_vec3_normalize(playerViewDir);
+
+                // On met tout ça dans notre caméra
+                glm_vec3_copy(playerEye, gApp->cam->cEye);
+                glm_vec3_copy(playerViewDir, gApp->cam->cViewDirection);
+            } else {
+                glm_vec3_copy(camEyePlateauJeu, gApp->cam->cEye);
+                glm_vec3_copy(camViewDirPlateauJeu, gApp->cam->cViewDirection);
+            }
+        }
 
         /// Rendu graphique ///
         CR_Rendering(CRGame, gameState, camMovingDown);
