@@ -1386,7 +1386,7 @@ int main(void) {
 
                     iaWait = iaWaitInit;
                 }
-                printf("IA Wait: %d\n", iaWait);
+                // printf("IA Wait: %d\n", iaWait);
             }
 
             resMove = play(CRGame->m, move, &rollLink, &coinCollected);
