@@ -62,6 +62,7 @@ cd ppii-s6/ppii-s6-grp-11
    ```
    - Appuyez sur la touche [espace] pour lancer le jeu une fois démarré.
    - Utilisez les touches Z,Q,S et D pour vous déplacer.
+   - Utilisez la touche C afin de changer de vue (3 disponibles)
    - Utilisez la touche I pour activer l'IA.
    - Une fois l'IA activée, utilisez la touche V pour visualisez le calcul des chemins (surtout utile pour le debug).
    - Une fois la partie finie, utilisez la touche R pour relancer une partie.
