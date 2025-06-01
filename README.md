@@ -23,37 +23,37 @@ Les élèves devront réaliser une application complète en langage C suivant de
 #### Technologies
    - **C** : Utilisation exclusive du langage C pour la programmation du jeu.
    - **libSDL** : Utilisation de la librairie C libSDL pour la réalisation de la version graphique de l'interface du jeu.
-   - **OpenGL** : Utilisation  de OpenGL pour réaliser l'interface graphique en 3D du jeu.
-   - **freetype** : Utilisation de freetype pour l'affichage d'écriture sur la partie, comme le score ou le nombre de pièces. 
+   - **OpenGL** : Utilisation d'OpenGL pour réaliser l'interface graphique en 3D du jeu.
+   - **freetype** : Utilisation de freetype pour l'affichage d'écriture dans le jeu, comme le score ou le nombre de pièces. 
    - **cglm** : Utilisation de la librairie cglm (OpenGL Mathematics for C), des fonctions mathématiques utiles à OpenGL.
-   - **glad et KHR** : Utilisation des librairie glad et KHR qui permettent de configuer les fonctions OpenGL 4.1.
+   - **glad et KHR** : Utilisation des librairies glad et KHR qui permettent de configurer les fonctions OpenGL 4.1.
    - **Makefile** : Utilisation d'un makefile pour faciliter la compilation du projet.
    - **CI/CD Gitlab** : Utilisation d'une pipeline pour la réalisation automatique de tests.
    - **Goxel** : Utilisation de Goxel pour réaliser les assets 3D du jeu.
-   - **Script bash** : Utilisation d'un script en bash pour autommatiser l'installation des dépendances utilisées.
-   - **SQLITE3** : Utilisation d'une base de données SQL pour conserver les données relatives aux assets 3D, aux sons, et conserver les score pour les parties.
+   - **Script bash** : Utilisation d'un script en bash pour automatiser l'installation des dépendances utilisées.
+   - **SQLITE3** : Utilisation d'une base de données SQL pour conserver les données relatives aux assets 3D, aux sons, et conserver les scores des parties.
 
 ## Utilisation du projet
 
 #### Installation du projet
 
-   - Clonez ce dépôt dans votre répertoire personnel et placez vous à la racine du projet : 
+   - Clonez ce dépôt dans votre répertoire personnel et placez-vous à la racine du projet : 
 ```bash
-#En HTTPS
+# En HTTPS
 git clone https://gibson.telecomnancy.univ-lorraine.fr/projets/2425/ppii-s6/ppii-s6-grp-11.git
 cd ppii-s6/ppii-s6-grp-11
 ```   
 ```bash
-#En SSH
+# En SSH
 git clone git@gibson.telecomnancy.univ-lorraine.fr:projets/2425/ppii-s6/ppii-s6-grp-11.git
 cd ppii-s6/ppii-s6-grp-11
 ```  
    - Lancez le script d'installation (install_dependencies.sh) qui se trouve dans utils.
 ```bash
-#En se plaçant à la racine
+# En se plaçant à la racine
 ./utils/install_dependencies.sh
 ```
- Celui-ci permet d'installer une partie des dépendances sur les machines MacOS et les Linux basés sur Debian. Le reste des dépendances se trouvent directement dans le dossier include.
+ Celui-ci permet d'installer une partie des dépendances sur les machines MacOS et les Linux basés sur Debian. Le reste des dépendances se trouve directement dans le dossier include.
 
 #### Lancement du projet et jeu
    - Exécutez la commande suivante à la racine du projet : 
@@ -62,8 +62,8 @@ cd ppii-s6/ppii-s6-grp-11
    ```
    - Appuyez sur la touche [espace] pour lancer le jeu une fois démarré.
    - Utilisez les touches Z,Q,S et D pour vous déplacer.
-   - Utilisez la touche C afin de changer de vue (3 disponibles)
+   - Utilisez la touche C afin de changer de vue (3 disponibles).
    - Utilisez la touche I pour activer l'IA.
-   - Une fois l'IA activée, utilisez la touche V pour visualisez le calcul des chemins (surtout utile pour le debug).
+   - Une fois l'IA activée, utilisez la touche V pour visualiser le calcul des chemins (surtout utile pour le debug).
    - Une fois la partie finie, utilisez la touche R pour relancer une partie.
    - Utilisez la touche X pour quitter la partie à n'importe quel moment.
