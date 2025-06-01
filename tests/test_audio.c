@@ -4,11 +4,11 @@
 #include <SDL2/SDL.h>
 #include <SDL2/SDL_mixer.h>
 
-void test_init_audio() {
+void test_init_audio(void) {
     assert(init_audio());
 }
 
-void test_music() {
+void test_music(void) {
     Mix_Music *music = load_music("sons/musiques/musique1.wav");
     assert(music != NULL);
     play_music(music);
@@ -19,7 +19,7 @@ void test_music() {
     Mix_FreeMusic(music);
 }
 
-void test_sound() {
+void test_sound(void) {
     SoundInstance *instance = load_sound("sons/vehicules/alerte_train.wav");
     assert(instance != NULL);
     play_sound(instance);
