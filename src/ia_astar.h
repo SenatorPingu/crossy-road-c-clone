@@ -9,6 +9,8 @@
 #include <math.h>
 #include <float.h>
 
+#define TICKS_MAX 300  // Profondeur maximale pour l'algorithme A*
+
 // Structure de nœud pour l'algorithme A*
 typedef struct Node {
     coord position;        // Position dans la carte
@@ -29,7 +31,7 @@ typedef struct Node {
  * @param path_length Pointeur où stocker la longueur du chemin trouvé
  * @return Un tableau des directions à suivre, ou NULL si pas de chemin trouvé
  */
-int *find_path_astar(map *gameMap, int max_ticks, int *path_length);
+int *find_path_astar(map *gameMap, int *path_length, int tick_start);
 
 /**
  * Affiche un chemin de manière lisible

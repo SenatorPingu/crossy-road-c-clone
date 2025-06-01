@@ -11,7 +11,7 @@
 #include "shader.h"
 #include "camera.h"
 #include "regles.h"
-#include "ia_1.h"
+#include "ia_astar.h"
 #include "fonts.h"
 
 /* Note pour le groupe :
@@ -1345,7 +1345,7 @@ int main(void) {
                             free(path);
                         }
                         path_index = 0;
-                        path = find_path(CRGame->m, &path_length);
+                        path = find_path_astar(CRGame->m, &path_length, 1);
                         print_path(path, path_length);
 
                         if (path == NULL || path_length == 0) {

@@ -9,11 +9,10 @@ int main(){
    
     // Création de la map
     map *m = init_map();
-    int ticks_max = 300;
     int *path = NULL;
     int path_length = 0;
 
-    path = find_path_astar(m, ticks_max, &path_length);
+    path = find_path_astar(m, &path_length, 0);
 
     // Vérifier si le chemin est valide
     if (path == NULL || path_length == 0) {

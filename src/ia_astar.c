@@ -112,12 +112,12 @@ void cleanup_lists_astar() {
     }
 }
 
-int *find_path_astar(map *gameMap, int max_ticks, int *path_length) {
+int *find_path_astar(map *gameMap, int *path_length, int tick_start) {
     open_list = closed_list = NULL;
     Node *best_node = NULL;
     double best_dist = DBL_MAX;
 
-    Node *start = create_node_astar(gameMap->player, 1, 0.0, heuristic_astar(gameMap->player),-1, NULL);
+    Node *start = create_node_astar(gameMap->player, tick_start, 0.0, heuristic_astar(gameMap->player),-1, NULL);
     if (!start) { *path_length = 0; return NULL; }
     add_to_open_astar(start);
 
@@ -136,18 +136,14 @@ int *find_path_astar(map *gameMap, int max_ticks, int *path_length) {
             return path;
         }
         add_to_closed_astar(current);
-        if (current->ticks >= max_ticks) continue;
+        if (current->ticks >= TICKS_MAX) continue;
 
         // tester les 5 directions
         int dirs[5] = {NORD, EST, SUD, OUEST, ATTENDRE};
         for (int i = 0; i < 5; i++) {
             int direction = dirs[i];
             // 1) Validation du mouvement au tick suivant
-            if (is_valid_move(gameMap, current->position, direction, current->ticks) != 1)
-                continue;
             if (is_valid_move(gameMap, current->position, direction, current->ticks+1) != 1)
-                continue;
-            if (is_valid_move(gameMap, current->position, direction, current->ticks+2) != 1)
                 continue;
        
             // 2) Vérifier listes ouvertes/fermées au tick suivant
@@ -160,13 +156,10 @@ int *find_path_astar(map *gameMap, int max_ticks, int *path_length) {
                 case ATTENDRE:  break;
             }
             // 3) sécurité future
-            if (!is_position_safe_astar(gameMap, next_pos, current->ticks + 1, 3))
+            if (!is_position_safe_astar(gameMap, next_pos, current->ticks, 3))
                 continue;
             // 4) coût g2 + pénalités
             double g2 = current->g + 1.0;
-      
-            double h2 = heuristic_astar(next_pos);
-
             // si déjà fermé, on ignore
             if (find_in_closed_astar(next_pos, current->ticks + 1)) continue;
             // si déjà ouvert, on met à jour si meilleur g
@@ -174,12 +167,12 @@ int *find_path_astar(map *gameMap, int max_ticks, int *path_length) {
             if (old) {
                 if (g2 < old->g) {
                     old->g         = g2;
-                    old->f         = g2 + h2;
+                    old->f         = g2 + old->h;
                     old->parent    = current;
                     old->direction = direction;
                 }
             } else {
-                Node *succ = create_node_astar(next_pos, current->ticks + 1, g2, h2, direction, current);
+                Node *succ = create_node_astar(next_pos, current->ticks + 1, g2, heuristic_astar(next_pos), direction, current);
                 if (succ) add_to_open_astar(succ);
             }
         }
