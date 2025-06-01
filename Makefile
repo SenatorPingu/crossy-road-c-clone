@@ -18,12 +18,11 @@ TESTS_OBJS = $(addsuffix .o, $(addprefix $(OUT_TESTS_OBJS_DIR)/, $(TESTS_TARGETS
 
 # Compilation
 CC = gcc
-CFLAGS = -std=gnu11 -Wall -Wextra -pedantic -O3
+CFLAGS = -std=gnu11 -O3
 
 # Debug
-CFLAGS  += -g
-CFLAGS  += -fsanitize=address -fno-omit-frame-pointer
-LDFLAGS += -fsanitize=address
+# CFLAGS  += -g -fsanitize=address -fno-omit-frame-pointer -Wall -Wextra -pedantic
+# LDFLAGS += -fsanitize=address
 
 # Libs
 LIBS = -lsqlite3 -lncurses -lm

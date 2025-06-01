@@ -139,7 +139,7 @@ void InitializeProgram(App* app) {
         exit(-1);
     }
 
-    openGL_info(); // Temporaire
+    // openGL_info(); // Temporaire
 
     // Initialisation des fonts
     Energy_Font = create_font("fonts/Energy.ttf");
@@ -1372,7 +1372,7 @@ int main(void) {
                         }
                         path_index = 0;
                         path = find_path_astar(CRGame->m, &path_length, 1);
-                        print_path_astar(path, path_length);
+                        // print_path_astar(path, path_length);
 
                         if (path == NULL || path_length == 0) {
                             move = ATTENDRE;
