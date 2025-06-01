@@ -169,7 +169,7 @@ int *find_path_astar(map *gameMap, int *path_length, int tick_start) {
                 continue; // Hors limites, on ignore
             }
             next_pos = correct_position(next_pos, gameMap);
-            if (is_position_safe_astar(gameMap, next_pos, next_ticks, 4) != 1)
+            if (is_position_safe_astar(gameMap, next_pos, next_ticks, 2) != 1)
                 continue;
 
             // Coût g2 + pénalités
