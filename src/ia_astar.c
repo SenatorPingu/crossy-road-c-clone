@@ -42,7 +42,7 @@ void add_to_closed_astar(Node *node) {
     closed_list = node;
 }
 
-Node *find_best_in_open_astar() {
+Node *find_best_in_open_astar(void) {
     return open_list;
 }
 
@@ -99,7 +99,7 @@ int *reconstruct_path_astar(Node *node, int *path_length) {
     return path;
 }
 
-void cleanup_lists_astar() {
+void cleanup_lists_astar(void) {
     while (open_list) {
         Node *t = open_list;
         open_list = open_list->next;

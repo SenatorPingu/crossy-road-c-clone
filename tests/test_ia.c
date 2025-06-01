@@ -5,7 +5,7 @@
 #include "../src/ia_astar.h"
 
 
-int main(){
+int main(void){
    
     // Création de la map
     map *m = init_map();

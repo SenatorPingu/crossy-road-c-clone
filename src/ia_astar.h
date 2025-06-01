@@ -45,12 +45,12 @@ double heuristic_astar(coord position);
 Node *create_node_astar(coord position, int ticks, double g, double h, int direction, Node *parent);
 void add_to_open_astar(Node *node);
 void add_to_closed_astar(Node *node);
-Node *find_best_in_open_astar();
+Node *find_best_in_open_astar(void);
 void remove_from_open_astar(Node *node);
 Node *find_in_closed_astar(coord position, int ticks);
 Node *find_in_open_astar(coord position, int ticks);
 int *reconstruct_path_astar(Node *node, int *path_length);
-void cleanup_lists_astar();
+void cleanup_lists_astar(void);
 int is_position_safe_astar(map *gameMap, coord position, int ticks, int future_ticks);
 
 #endif // IA_ASTAR_H
