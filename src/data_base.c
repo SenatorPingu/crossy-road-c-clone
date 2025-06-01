@@ -46,6 +46,7 @@ int initialiser_base_de_donnees_depuis_fichier(const char *db_name) {
         return 0;
     }
     int nb = fread(sql, fsize, 1, file);
+    printf("Nombre de bytes lus: %d\n", nb);
     fclose(file);
     sql[fsize] = 0;
     
@@ -520,7 +521,9 @@ void afficher_base_de_donnees(const char* db_name) {
         {"SON_OBJETS", "SELECT id, objet_id, map_id, nom, fichier FROM son_objets"}
     };
     
-    for (int i = 0; i < sizeof(tables)/sizeof(TableInfo); i++) {
+    const size_t tables_count = sizeof(tables)/sizeof(tables[0]);
+
+    for (int i = 0; i < tables_count; i++) {
         sqlite3_stmt* stmt;
         int rc;
         
