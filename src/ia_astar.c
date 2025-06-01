@@ -14,7 +14,7 @@ Node *create_node_astar(coord position, int ticks, double g, double h, int direc
     node->ticks     = ticks;
     node->g         = g;
     node->h         = h;
-    node->f         = g + h;
+    node->f         = g + h; 
     node->direction = direction;
     node->parent    = parent;
     node->next      = NULL;
@@ -170,7 +170,7 @@ int *find_path_astar(map *gameMap, int *path_length, int tick_start) {
                 continue; // Hors limites, on ignore
             }
             next_pos = correct_position(next_pos, gameMap);
-            if (is_position_safe_astar(gameMap, next_pos, next_ticks, 2) != 1)
+            if (is_position_safe_astar(gameMap, next_pos, next_ticks, 3) != 1)
                 continue;
 
             // Coût g2 + pénalités
