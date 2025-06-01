@@ -66,4 +66,5 @@ cd ppii-s6/ppii-s6-grp-11
    - Utilisez la touche I pour activer l'IA.
    - Une fois l'IA activée, utilisez la touche V pour visualiser le calcul des chemins (surtout utile pour le debug).
    - Une fois la partie finie, utilisez la touche R pour relancer une partie.
+   - Utilisez la touche M pour couper/activer le son général. (A n'importe quel moment, mais l'indication visuelle n'est active qu'en jeu et non sur le menu).
    - Utilisez la touche X pour quitter la partie à n'importe quel moment.

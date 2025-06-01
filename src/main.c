@@ -1016,6 +1016,13 @@ void CR_Rendering(CrossyRoadGame *CRGame, int gameState, int camMovingDown) {
         RenderText(gApp->textShader, BackTo1982_Font, text2, (gApp->scrWidth - GetTextRenderWidth(BackTo1982_Font, text2, 1.0f))/2.0f, 50.0f, 1.0f, &textBlackColor);
     }
 
+    // Mute ou pas?
+    int volume = Mix_MasterVolume(-1);
+    if (volume == 0 && gameState != MENU) {
+        char *text = "MUTE";
+        RenderText(gApp->textShader, Energy_Font, text, (gApp->scrWidth - GetTextRenderWidth(Energy_Font, text, 1.0f))-15.0f, 100.0f, 1.0f, &textRedColor);
+    }
+
     // Mise à jour de l'écran
     SDL_GL_SwapWindow(gApp->window);
 }
@@ -1110,6 +1117,7 @@ int playerInput(void) {
     static int mouseX = 1280/2;
     static int mouseY = 720/2;
     SDL_Event event;
+    int volume;
 
     if (SDL_PollEvent(&event)) {
         switch (event.type) {
@@ -1157,6 +1165,14 @@ int playerInput(void) {
                 case SDLK_i:
                     if (isPlayerHuman) {
                         isPlayerHuman = 0;
+                    }
+                    break;
+                case SDLK_m:
+                    volume = Mix_MasterVolume(-1);
+                    if (volume == 0) {
+                        Mix_MasterVolume(MIX_MAX_VOLUME);
+                    } else {
+                        Mix_MasterVolume(0);
                     }
                     break;
                 }
@@ -1237,6 +1253,7 @@ int main(void) {
     while (gApp->running) {
         // Si on n'est pas en plein jeu alors on récupère ici les inputs client
         SDL_Event event;
+        int volume;
         gameState = CRGame->gameState;
         if ((gameState == MENU || gameState == GAMEOVER) || (gameState == PLAY && !isPlayerHuman)) {
             if (SDL_PollEvent(&event)) {
@@ -1266,6 +1283,14 @@ int main(void) {
                     case SDLK_c:
                         camStyle = (camStyle+1)%nbCamStyles;
                         break;
+                    case SDLK_m:
+                        volume = Mix_MasterVolume(-1);
+                        if (volume == 0) {
+                            Mix_MasterVolume(MIX_MAX_VOLUME);
+                        } else {
+                            Mix_MasterVolume(0);
+                        }
+                        break;  
                     }
                     break;
 
