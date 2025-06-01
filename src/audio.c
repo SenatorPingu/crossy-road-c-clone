@@ -1,6 +1,6 @@
 #include "audio.h"
 
-bool init_audio(){
+bool init_audio(void){
     if(Mix_OpenAudio(44100,MIX_DEFAULT_FORMAT,2,2048) < 0){
         SDL_LogError(SDL_LOG_CATEGORY_APPLICATION,"Erreur initialisation SDL_mixer : %s\n",Mix_GetError());
         return false;

@@ -19,7 +19,7 @@ typedef struct _SoundInstance{
  *
  * @return true si l'initialisation réussit, false sinon.
  */
-bool init_audio();
+bool init_audio(void);
 
 /**
  * @brief Charge un effet sonore depuis un fichier WAV.

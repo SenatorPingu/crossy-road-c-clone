@@ -17,7 +17,7 @@ float get_time()
  
 
 // fonction pour initialiser la seed une seule fois dans tout le programme
-void init_seed()
+void init_seed(void)
 {
     if (!random_initialized)
     {
@@ -326,7 +326,7 @@ chunk **init_chunks(int *surfaces)
 }
 
 // initialise les surfaces
-int *init_surfaces()
+int *init_surfaces(void)
 {
     // initialisation de la seed
     init_seed();
@@ -359,7 +359,7 @@ int *init_surfaces()
 }
 
 // initialise la map
-map *init_map()
+map *init_map(void)
 {
     // initialisation des composantes grâce aux fonctions auxiliaires
     int *surfaces = init_surfaces();

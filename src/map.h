@@ -53,7 +53,7 @@ typedef struct map {
  * 
  * @return Temps actuel en secondes (valeur flottante).
  */
-float get_time();
+float get_time(void);
 
 /**
  * @brief Calcule un facteur de vitesse en fonction du score.
@@ -98,14 +98,14 @@ chunk** init_chunks(int* surface);
  * 
  * @return Tableau de surfaces (type par ligne).
  */
-int* init_surfaces();
+int* init_surfaces(void);
 
 /**
  * @brief Initialise l’ensemble de la map (surfaces, chunks, joueur…).
  * 
  * @return Pointeur vers la structure map prête à l’emploi.
  */
-map* init_map();
+map* init_map(void);
 
 /**
  * @brief Fait défiler la map d’un cran et génère un nouveau chunk.
