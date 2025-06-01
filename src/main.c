@@ -11,7 +11,7 @@
 #include "shader.h"
 #include "camera.h"
 #include "regles.h"
-#include "ia_astar.h"
+#include "ia_1.h"
 #include "fonts.h"
 
 /* Note pour le groupe :
@@ -43,7 +43,6 @@ vec3 yAxis = {0.0f, 1.0f, 0.0f};
 mat4 u_textProj;
 
 // Partie IA // (Oui c'est horrible de mettre ça là mais je veux une variable globale pour le moment)
-int ticks_max = 50;
 int path_index = 0;
 int *path = NULL;
 int path_length = 0;
@@ -173,7 +172,7 @@ void InitializeProgram(App* app) {
     CRGame = create_CrossyRoadGame(db);
 
     // Initialisation Vision IA
-    init_iaViewObj(CRGame, ticks_max);
+    init_iaViewObj(CRGame, TICKS_MAX);
 }
 
 // Recherche et Gestion d'erreurs - OpenGL
@@ -1263,8 +1262,8 @@ int main(void) {
                             free(path);
                         }
                         path_index = 0;
-                        path = find_path_astar(CRGame->m, ticks_max, &path_length);
-                        print_path_astar(path, path_length);
+                        path = find_path(CRGame->m, &path_length);
+                        print_path(path, path_length);
 
                         if (path == NULL || path_length == 0) {
                             CRGame->gameState = GAMEOVER;

@@ -2,9 +2,21 @@
 #include <stdlib.h>
 #include <stdio.h>
 
+
+
 // Fonction heuristique pour A* (distance de Manhattan)
-double heuristique(coord a, coord b) {
-    return (double)(fabs(a.x - b.x) + fabs(a.y - b.y));
+double heuristique(coord a) {
+    return (double)(fabs(a.x - GOAL.x) + fabs(a.y - GOAL.y));
+}
+
+int is_safe(map *gameMap, coord position, int ticks, int future_ticks) {
+    // Vérifie si la position est sûre pour le joueur
+    for (int i = 0; i < future_ticks; i++) {
+        if (is_valid(gameMap, position, ticks + i) != 1) {
+            return 0; // Position dangereuse
+        }
+    }
+    return 1; // Position sûre
 }
 
 //creer un nœud pour l'algorithme A* selon la structure du .h
@@ -239,29 +251,29 @@ int *reconstruct_path(Node *node, int *path_length) {
 }
 
 // A* optimisé avec table de hach et min-heap
-int *find_path(map *gameMap, coord start, coord goal, int max_ticks, int *path_length) {
+int *find_path(map *gameMap, int *path_length) {
     // Créer un tracker pour tous les nœuds alloués
-    NodeTracker *tracker = create_node_tracker(1000);
+    NodeTracker *tracker = create_node_tracker(LENGTH * WIDTH * TICKS_MAX);
     
-    MinHeap *openHeap = create_min_heap(100);
+    MinHeap *openHeap = create_min_heap(LENGTH*WIDTH*TICKS_MAX/4);
     HashTable *closedTable = create_hash_table();
     HashTable *openTable = create_hash_table();
     
     // Créer le nœud de départ et le suivre avec le tracker
-    Node *startNode = create_node(start, 0, 0, heuristique(start, goal), -1, NULL);
+    Node *startNode = create_node(gameMap->player, 1, 0, heuristique(gameMap->player), -1, NULL);
     track_node(tracker, startNode);
     
     heap_push(openHeap, startNode);
     hash_add(openTable, startNode);
     
     Node *best_node = startNode;
-    double min_distance = heuristique(start, goal);
+    double min_distance = heuristique(gameMap->player);
     
     while (openHeap->size > 0) {
         Node *current = heap_pop(openHeap);
         
         // Objectif atteint
-        if (current->position.x == goal.x && current->position.y == goal.y) {
+        if (heuristique(current->position) < 0.1) {
             int *path = reconstruct_path(current, path_length);
             cleanup_memory_with_tracker(openHeap, closedTable, openTable, tracker);
             return path;
@@ -272,7 +284,7 @@ int *find_path(map *gameMap, coord start, coord goal, int max_ticks, int *path_l
             continue;
         
         // Suivi du meilleur nœud pour approximation
-        double current_distance = heuristique(current->position, goal);
+        double current_distance = heuristique(current->position);
         if (current_distance < min_distance) {
             min_distance = current_distance;
             best_node = current;
@@ -280,14 +292,14 @@ int *find_path(map *gameMap, coord start, coord goal, int max_ticks, int *path_l
         
         hash_add(closedTable, current);
         
-        if (current->ticks >= max_ticks)
+        if (current->ticks >= TICKS_MAX)
             continue;
         
         // Explorer les 5 actions
         for (int action = -1; action < 4; action++) {
             int next_ticks = current->ticks + 1;
             
-            if (is_valid_move(gameMap, current->position, action, next_ticks) ==1) {
+            if (is_valid_move(gameMap, current->position, action, next_ticks) == 1){
                 coord next_pos = current->position;
                 switch (action) {
                     case NORD: next_pos.y++; break;
@@ -296,25 +308,11 @@ int *find_path(map *gameMap, coord start, coord goal, int max_ticks, int *path_l
                     case OUEST: next_pos.x--; break;
                     default: break; // ATTENDRE
                 }
-                if(gameMap->surfaces[(int)roundf(next_pos.y)] == RIVER || gameMap->surfaces[(int)roundf(next_pos.y)] == RAILS || gameMap->surfaces[(int)roundf(next_pos.y)] == ROAD) {
-                    // Si on est sur une rivière ou des rails, on ne peut pas attendre
-                    int safe = 1;
-                    for(int j = -1; j < 5; j++) {
-                        
-                        if (is_valid_move(gameMap, current->position, action, next_ticks+j) !=1) {
-                            safe = 0;
-                            break;
-                        }
-                    }
-                    if (!safe) {
-                        continue;
-                    }
-                }
+                if(is_safe(gameMap, next_pos, next_ticks, 3) != 1)
+                    continue;
                 
-                double next_g = current->g + 0.5;
-                if (action != ATTENDRE) {
-                    next_g += 0.5;
-                }
+                double next_g = current->g + 1.0;
+                
                 
                 Node *closed_node = hash_find(closedTable, next_pos, next_ticks);
                 if (closed_node && next_g >= closed_node->g)
@@ -342,7 +340,7 @@ int *find_path(map *gameMap, coord start, coord goal, int max_ticks, int *path_l
                 
                 if (!update_existing) {
                     Node *next_node = create_node(next_pos, next_ticks, next_g, 
-                                                 heuristique(next_pos, goal), action, current);
+                                                 heuristique(next_pos), action, current);
                     track_node(tracker, next_node);
                     heap_push(openHeap, next_node);
                     hash_add(openTable, next_node);

@@ -7,6 +7,9 @@
 #include <limits.h>
 #include "affichage.h"
 
+
+// profondeur
+#define TICKS_MAX 300
 // Structure d'un nœud pour l'algorithme A*
 typedef struct Node {
     coord position;    // Position x,y dans la grille
@@ -41,7 +44,7 @@ typedef struct {
 } NodeTracker;
 
 // Prototypes de fonctions
-double heuristique(coord a, coord b);
+double heuristique(coord a);
 Node *create_node(coord position, int ticks, double g, double h, int direction, Node *parent);
 HashTable *create_hash_table(void);
 void hash_add(HashTable *table, Node *node);
@@ -50,7 +53,7 @@ MinHeap *create_min_heap(int capacity);
 void heap_push(MinHeap *heap, Node *node);
 Node *heap_pop(MinHeap *heap);
 int *reconstruct_path(Node *node, int *path_length);
-int *find_path(map *gameMap, coord start, coord goal, int max_ticks, int *path_length);
+int *find_path(map *gameMap, int *path_length);
 void print_path(int *path, int length);
 NodeTracker* create_node_tracker(int initial_capacity);
 void track_node(NodeTracker *tracker, Node *node);
@@ -59,4 +62,5 @@ int heap_find_index(MinHeap *heap, coord position, int ticks);
 void heap_sift_up(MinHeap *heap, int index);
 void heap_update(MinHeap *heap, coord position, int ticks, double new_f);
 void heap_sift_down(MinHeap *heap, int index);
+int is_safe(map *gameMap, coord position, int ticks, int future_ticks);
 #endif
