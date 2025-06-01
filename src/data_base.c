@@ -523,7 +523,7 @@ void afficher_base_de_donnees(const char* db_name) {
     
     const size_t tables_count = sizeof(tables)/sizeof(tables[0]);
 
-    for (int i = 0; i < tables_count; i++) {
+    for (int i = 0; i < (int)tables_count; i++) {
         sqlite3_stmt* stmt;
         int rc;
         
