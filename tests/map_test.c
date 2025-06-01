@@ -2,7 +2,7 @@
 #include <stdio.h>
 #include "../src/map.h"
 
-void test_generate_chunk() {
+void test_generate_chunk(void) {
     chunk* c = generate_chunk(0, 0);
     assert(c != NULL);
     assert(c->objects != NULL);
@@ -10,7 +10,7 @@ void test_generate_chunk() {
     free_chunk(c);
 }
 
-void test_init_map_and_free() {
+void test_init_map_and_free(void) {
     map* m = init_map();
     assert(m != NULL);
     assert(m->chunks != NULL);
@@ -18,7 +18,7 @@ void test_init_map_and_free() {
     free_map(m);
 }
 
-void test_one_roll() {
+void test_one_roll(void) {
     map* m = init_map();
     int old_surface = m->surfaces[1];
     one_roll(m, m->score);
@@ -26,13 +26,13 @@ void test_one_roll() {
     free_map(m);
 }
 
-void test_move_objects() {
+void test_move_objects(void) {
     map* m = init_map();
     free(move_objects(m, 0.0f));
     free_map(m);
 }
 
-void test_free_chunk_empty() {
+void test_free_chunk_empty(void) {
     chunk* c = malloc(sizeof(chunk));
     c->objects = malloc(sizeof(data));
     c->powerups = malloc(sizeof(data));
