@@ -21,8 +21,8 @@ CC = gcc
 CFLAGS = -std=gnu11 -O3
 
 # Debug
-# CFLAGS  += -g -fsanitize=address -fno-omit-frame-pointer -Wall -Wextra -pedantic
-# LDFLAGS += -fsanitize=address
+CFLAGS += -g -fsanitize=address -fno-omit-frame-pointer -Wall -Wextra -pedantic
+LDFLAGS += -fsanitize=address
 
 # Libs
 LIBS = -lsqlite3 -lncurses -lm
