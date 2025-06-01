@@ -429,6 +429,25 @@ void ajouter_son(sqlite3 *db, const char *nom, const char *fichier) {
     sqlite3_finalize(stmt);
 }
 
+char *get_fichier_son_with_id(sqlite3 *db, const int sound_id) {
+    char *sql = "SELECT fichier FROM sons WHERE id = ?";
+    sqlite3_stmt *stmt;
+    int rc = sqlite3_prepare_v2(db, sql, -1, &stmt, 0);
+    if (rc != SQLITE_OK) {
+        fprintf(stderr, "Impossible de préparer la requête: %s\n", sqlite3_errmsg(db));
+        return NULL;
+    }
+    sqlite3_bind_int(stmt, 1, sound_id);
+    rc = sqlite3_step(stmt);
+    if (rc != SQLITE_ROW) {
+        fprintf(stderr, "Impossible d'exécuter la requête: %s\n", sqlite3_errmsg(db));
+        return NULL;
+    }
+    const char *fichier = (const char *)sqlite3_column_text(stmt, 0);
+    char *result = strdup(fichier); // Ceci est un MALLOC déguisé ! Attention à bien free la mémoire !
+    sqlite3_finalize(stmt);
+    return result;
+}
 
 char *get_fichier_sons(sqlite3 *db, char *name) {
     char *sql = "SELECT fichier FROM sons WHERE nom = ?";
@@ -581,6 +600,24 @@ int count_objets(sqlite3 *db) {
 
 int count_skins(sqlite3 *db) {
     char *sql = "SELECT COUNT(*) FROM skins";
+    sqlite3_stmt *stmt;
+    int rc = sqlite3_prepare_v2(db, sql, -1, &stmt, 0);
+    if (rc != SQLITE_OK) {
+        fprintf(stderr, "Impossible de préparer la requête: %s\n", sqlite3_errmsg(db));
+        return -1;
+    }
+    rc = sqlite3_step(stmt);
+    if (rc != SQLITE_ROW) {
+        fprintf(stderr, "Impossible d'exécuter la requête: %s\n", sqlite3_errmsg(db));
+        return -1;
+    }
+    int count = sqlite3_column_int(stmt, 0);
+    sqlite3_finalize(stmt);
+    return count;
+}
+
+int count_sounds(sqlite3 *db) {
+    char *sql = "SELECT COUNT(*) FROM sons";
     sqlite3_stmt *stmt;
     int rc = sqlite3_prepare_v2(db, sql, -1, &stmt, 0);
     if (rc != SQLITE_OK) {
