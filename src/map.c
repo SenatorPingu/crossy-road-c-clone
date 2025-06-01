@@ -7,7 +7,7 @@ bool random_initialized = false;
 unsigned int seed;
 
 // Renvoie le temps écoulé en secondes depuis un point arbitraire (boot ou autre).
-float get_time()
+float get_time(void)
 {
     struct timespec ts;
     clock_gettime(CLOCK_MONOTONIC, &ts); // Temps monotone = ne recule jamais
