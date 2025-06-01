@@ -924,6 +924,9 @@ void soundMaster(CrossyRoadGame *CRGame, int move, int resMove) {
             play_sound(CRGame->allSoundsInst[35+randOffset]);
         }
     }
+
+    /* Pour les véhicules et autres éléments sonores pouvant être entendus à distance
+    Il faudra utiliser une fonction inverse - JE ME COMPRENDS parce que je vois ce que j'ai à utiliser */
 }
 
 void CR_Rendering(CrossyRoadGame *CRGame, int gameState, int camMovingDown) {
