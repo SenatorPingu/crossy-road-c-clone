@@ -131,6 +131,9 @@ int *find_path_astar(map *gameMap, int *path_length, int tick_start) {
             best_dist = dist;
             best_node = current;
         }
+        
+        // CORRECTION: Ajouter à la liste fermée AVANT de tester l'objectif
+        add_to_closed_astar(current);
 
         // objectif atteint ?
         if (dist < 0.1) {
@@ -138,8 +141,6 @@ int *find_path_astar(map *gameMap, int *path_length, int tick_start) {
             cleanup_lists_astar();
             return path;
         }
-
-        add_to_closed_astar(current);
 
         // Limite de ticks
         if (current->ticks >= TICKS_MAX) continue;
@@ -194,9 +195,9 @@ int *find_path_astar(map *gameMap, int *path_length, int tick_start) {
                 if (succ) {
                     add_to_open_astar(succ);
                 } else {
-                    // Échec de malloc : on stoppe immédiatement
-                    *path_length = 0;
+                    // Échec critique d'allocation - propager l'erreur
                     cleanup_lists_astar();
+                    *path_length = 0;
                     return NULL;
                 }
             }
