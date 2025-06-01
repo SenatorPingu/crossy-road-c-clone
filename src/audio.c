@@ -22,7 +22,7 @@ SoundInstance* load_sound(const char *path){
 }
 
 void play_sound(SoundInstance *instance){
-    instance->channel = Mix_PlayChannel(-1,instance->sound,1);
+    instance->channel = Mix_PlayChannel(-1,instance->sound,0);
 }
 
 Mix_Music* load_music(const char *path){

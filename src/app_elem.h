@@ -9,6 +9,7 @@
 #include "conventions.h"
 #include "data_base.h"
 #include "shader.h"
+#include "audio.h"
 
 typedef struct _App {
     // Taille de la fenêtre d'app
@@ -110,6 +111,9 @@ typedef struct _CrossyRoadGame {
 
     ObjectData **allExtraData;
     int objExtraCount;
+
+    SoundInstance **allSoundsInst;
+    int soundsCount;
 
     int iaViewMaxSeg;
     Mesh3D **iaViewObj;

@@ -147,6 +147,13 @@ void InitializeProgram(App* app) {
     BackTo1982_Font = create_font("fonts/Backto1982.ttf");
     // FromCartoonBlocks_Font = create_font("fonts/From Cartoon Blocks.ttf");
 
+    // Initialisation de SDL Mixer
+    bool success = init_audio();
+    if (!success) {
+        SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "Error when init SDL_Mixel: %s", SDL_GetError());
+        exit(-1);
+    }
+
     // Initialisation des shaders
     app->mainShader = create_shader();
     app->textShader = create_shader();
@@ -879,6 +886,39 @@ void playerAnimations(int currentGameState, int move, float dt) {
     }
 }
 
+void soundMaster(CrossyRoadGame *CRGame, int move, int resMove) {
+    int randOffset;
+    int randChance;
+    int xPlayer = (int) CRGame->m->player.x;
+    int yPlayer = (int) CRGame->m->player.y;
+    if (move != ATTENDRE && resMove == 1) {
+        // Elements statiques
+        for (int i = 0; i < CRGame->m->chunks[yPlayer]->objects->size; i++) {
+            if ((int) CRGame->m->chunks[yPlayer]->objects->positions[i] == xPlayer) {
+                if (CRGame->m->chunks[yPlayer]->objects->types[i] == 27) {
+                    // Nénuphar
+                    randOffset = (rand() % 2);
+                    play_sound(CRGame->allSoundsInst[1+randOffset]);
+                }
+            }
+        }
+
+        // Elements dynamiques
+        if (CRGame->m->surfaces[yPlayer] == RIVER && CRGame->m->chunks[yPlayer]->velocity != 0) {
+            // Troncs
+            randOffset = (rand() % 6);
+            play_sound(CRGame->allSoundsInst[5+randOffset]);
+        }
+    } else if (move == ATTENDRE && resMove == 1) {
+        randChance = (rand() % 300);
+        if (randChance == 0) {
+            // Poule qui patiente
+            randOffset = (rand() % 6);
+            play_sound(CRGame->allSoundsInst[25+randOffset]);
+        }
+    }
+}
+
 void CR_Rendering(CrossyRoadGame *CRGame, int gameState, int camMovingDown) {
     glEnable(GL_DEPTH_TEST);
     glEnable(GL_CULL_FACE);
@@ -1204,7 +1244,6 @@ int main(void) {
                     case SDLK_r:
                         // /!\ Dans le futur := Touche pour rejouer 
                         if (gameState == GAMEOVER) {
-                            printf("Je veux rejouer !\n");
                             resetCRGame(CRGame);
                         }
                         break;
@@ -1341,17 +1380,18 @@ int main(void) {
                 rollLink = 0;
             }
 
-            // Conséquences d'un coup mortel
+            // Conséquences d'un coup mortel - Game Over !
             if (resMove == -1) {
-                // Game Over !
-                printf("Game Over !\n");
-
                 // On réinitialise l'IA
                 path_index = 0;
                 path_length = 0;
 
                 // Mise à jour du statut
                 CRGame->gameState = GAMEOVER;
+
+                // Son de décès...
+                // Poule qui meurt
+                play_sound(CRGame->allSoundsInst[23+(rand() % 2)]);
 
                 // Animations
                 int yPlayer = (int) CRGame->m->player.y;
@@ -1407,6 +1447,9 @@ int main(void) {
                 glm_vec3_copy(camViewDirPlateauJeu, gApp->cam->cViewDirection);
             }
         }
+
+        /// Gestion des sons ///
+        soundMaster(CRGame, move, resMove);
 
         /// Rendu graphique ///
         CR_Rendering(CRGame, gameState, camMovingDown);
