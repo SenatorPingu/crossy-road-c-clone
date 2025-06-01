@@ -8,13 +8,13 @@
 #define DB_NAME_TEST "db/test.db"
 //on suppose que ouvrir_connection et fermer_connection n'ont pas besoin de test ils sont compris dans initialise
 //permet de creer de reinitialiser la base de donnée entre les testes
-void reinitialiser_base_de_donnees() {
+void reinitialiser_base_de_donnees(void) {
     remove(DB_NAME_TEST);
     assert(initialiser_base_de_donnees_depuis_fichier(DB_NAME_TEST) == 1);
 }
 
 //teste la fonction associée à initialise 
-void test_initialiser_base_de_donnees_depuis_fichier() {
+void test_initialiser_base_de_donnees_depuis_fichier(void) {
     remove(DB_NAME_TEST);
     assert(initialiser_base_de_donnees_depuis_fichier(DB_NAME_TEST) == 1);
 
@@ -46,7 +46,7 @@ void test_initialiser_base_de_donnees_depuis_fichier() {
 }
 
 //teste ajouter partie
-void test_ajouter_partie() {
+void test_ajouter_partie(void) {
     reinitialiser_base_de_donnees();
     sqlite3 *db = ouvrir_connection(DB_NAME_TEST);
     ajouter_partie(db, 150, 25);
@@ -62,7 +62,7 @@ void test_ajouter_partie() {
     printf("Test ajouter_partie: OK\n");
 }
 //test ajouter skin à la base donnée
-void test_ajouter_skin() {
+void test_ajouter_skin(void) {
     reinitialiser_base_de_donnees();
     sqlite3 *db = ouvrir_connection(DB_NAME_TEST);
     ajouter_skin(db, "skin_test", 150, "fichier_test");
@@ -78,7 +78,7 @@ void test_ajouter_skin() {
     printf("Test ajouter_skin: OK\n");
 }
 //test l'ajout de skin au joueur
-void test_ajouter_joueur_skins() {
+void test_ajouter_joueur_skins(void) {
     reinitialiser_base_de_donnees();
     sqlite3 *db = ouvrir_connection(DB_NAME_TEST);
     char *sql = "INSERT INTO skins (id, nom, prix, fichier) VALUES (42, 'test_skin', 100, 'test_fichier')";
@@ -98,7 +98,7 @@ void test_ajouter_joueur_skins() {
 }
 
 //teste la récupération de l'argent totale du joueur
-void test_argent_joueur() {
+void test_argent_joueur(void) {
     reinitialiser_base_de_donnees();
     sqlite3 *db = ouvrir_connection(DB_NAME_TEST);
     
@@ -113,7 +113,7 @@ void test_argent_joueur() {
 
 
 //test la récupération du meilleur score du joueur
-void test_meilleur_score() {
+void test_meilleur_score(void) {
     reinitialiser_base_de_donnees();
     sqlite3 *db = ouvrir_connection(DB_NAME_TEST);
     
@@ -131,7 +131,7 @@ void test_meilleur_score() {
 
 //test le nombre de parties effectués par le joueur
 
-void test_nombre_parties() {
+void test_nombre_parties(void) {
     reinitialiser_base_de_donnees();
     sqlite3 *db = ouvrir_connection(DB_NAME_TEST);
     
@@ -147,7 +147,7 @@ void test_nombre_parties() {
     printf("Test nombre_parties: OK\n");
 }
 //test l'ajout d'objets à la base de donnée(seulement au niveau du compte)
-void test_ajouter_objets(){
+void test_ajouter_objets(void){
     reinitialiser_base_de_donnees();
     sqlite3 *db = ouvrir_connection(DB_NAME_TEST);
     ajouter_objets(db, "name_test", "class_test");
@@ -164,7 +164,7 @@ void test_ajouter_objets(){
 }
 
 //test l'ajout de maps à la base de donnée(seulement au niveau du compte)
-void test_ajouter_maps(){
+void test_ajouter_maps(void){
     reinitialiser_base_de_donnees();
     sqlite3 *db = ouvrir_connection(DB_NAME_TEST);
     ajouter_maps(db, "name_test", "fichier_test");
@@ -180,7 +180,7 @@ void test_ajouter_maps(){
     printf("Test ajouter_maps: OK\n");
 }
 //test l'ajout d'objets à une map(seulement au niveau du compte)
-void test_ajouter_map_objets(){
+void test_ajouter_map_objets(void){
     reinitialiser_base_de_donnees();
     sqlite3 *db = ouvrir_connection(DB_NAME_TEST);
     ajouter_maps(db, "name_test", "fichier_test");
@@ -212,7 +212,7 @@ void test_ajouter_map_objets(){
     printf("Test ajouter_map_objets: OK\n");
 }
 //test get_vehicle
-void test_get_vehicle() {
+void test_get_vehicle(void) {
     reinitialiser_base_de_donnees();
     sqlite3 *db = ouvrir_connection(DB_NAME_TEST);
     ajouter_objets(db, "vehicle1", "vehicle");
@@ -233,7 +233,7 @@ void test_get_vehicle() {
 }
 
 //test get_trunk
-void test_get_trunk() {
+void test_get_trunk(void) {
     reinitialiser_base_de_donnees();
     sqlite3 *db = ouvrir_connection(DB_NAME_TEST);
     char *sql = "INSERT INTO objets (nom, class, score) VALUES ('trunk1', 'trunk', 0), ('trunk2', 'trunk', 100), ('trunk3', 'trunk', 0)";
@@ -254,7 +254,7 @@ void test_get_trunk() {
 }
 
 //test get_obstacle
-void test_get_obstacle() {
+void test_get_obstacle(void) {
     reinitialiser_base_de_donnees();
     sqlite3 *db = ouvrir_connection(DB_NAME_TEST);
     ajouter_objets(db, "obstacle1", "obstacle");
@@ -275,7 +275,7 @@ void test_get_obstacle() {
 }
 
 // test get_map_id
-void test_get_map_id() {
+void test_get_map_id(void) {
     reinitialiser_base_de_donnees();
     sqlite3 *db = ouvrir_connection(DB_NAME_TEST);
     ajouter_maps(db, "map_test", "fichier_test.png");
@@ -295,7 +295,7 @@ void test_get_map_id() {
 }
 
 //test get_fichier_objet
-void test_get_fichier_objet() {
+void test_get_fichier_objet(void) {
     reinitialiser_base_de_donnees();
     sqlite3 *db = ouvrir_connection(DB_NAME_TEST);
     ajouter_maps(db, "map_test", "map_file.png");
@@ -319,7 +319,7 @@ void test_get_fichier_objet() {
 
 //test ajouter_son
 
-void test_ajouter_son() {
+void test_ajouter_son(void) {
     reinitialiser_base_de_donnees();
     sqlite3 *db = ouvrir_connection(DB_NAME_TEST);
     ajouter_son(db, "son_test", "son_file.wav");
@@ -335,7 +335,7 @@ void test_ajouter_son() {
     printf("Test ajouter_son: OK\n");
 }
 //test get_fichier_sons
-void test_get_fichier_sons() {
+void test_get_fichier_sons(void) {
     reinitialiser_base_de_donnees();
     sqlite3 *db = ouvrir_connection(DB_NAME_TEST);
     ajouter_son(db, "son_test", "son_file.wav");
@@ -349,7 +349,7 @@ void test_get_fichier_sons() {
 
 
 //test get_train   
-void test_get_train() {
+void test_get_train(void) {
     reinitialiser_base_de_donnees();
     sqlite3 *db = ouvrir_connection(DB_NAME_TEST);
     ajouter_objets(db, "train1", "train");
@@ -369,7 +369,7 @@ void test_get_train() {
     printf("Test get_train: OK\n");
 }
 //test get_clignotant
-void test_get_clignotant() {
+void test_get_clignotant(void) {
     reinitialiser_base_de_donnees();
     sqlite3 *db = ouvrir_connection(DB_NAME_TEST);
     ajouter_objets(db, "clignotant1", "clignotant");
@@ -389,7 +389,7 @@ void test_get_clignotant() {
     printf("Test get_clignotant: OK\n");
 }
 //test get_nenuphar
-void test_get_nenuphar() {
+void test_get_nenuphar(void) {
     reinitialiser_base_de_donnees();
     sqlite3 *db = ouvrir_connection(DB_NAME_TEST);
     ajouter_objets(db, "nenuphar1", "nenuphar");
@@ -409,7 +409,7 @@ void test_get_nenuphar() {
     printf("Test get_nenuphar: OK\n");
 }
 //test get_piece
-void test_get_piece() {
+void test_get_piece(void) {
     reinitialiser_base_de_donnees();
     sqlite3 *db = ouvrir_connection(DB_NAME_TEST);
     ajouter_objets(db, "piece1", "piece");
@@ -430,7 +430,7 @@ void test_get_piece() {
 }
 
 //test de count_objets
-void test_count_objets() {
+void test_count_objets(void) {
     reinitialiser_base_de_donnees();
     sqlite3 *db = ouvrir_connection(DB_NAME_TEST);
     ajouter_objets(db, "objet1", "class1");
@@ -441,7 +441,7 @@ void test_count_objets() {
     printf("Test count_objets: OK\n");
 }
 //test de count_skins
-void test_count_skins() {
+void test_count_skins(void) {
     reinitialiser_base_de_donnees();
     sqlite3 *db = ouvrir_connection(DB_NAME_TEST);
     ajouter_skin(db, "skin1", 100, "fichier1");
@@ -455,7 +455,7 @@ void test_count_skins() {
 
 #ifndef TESTS_DB
 #define TESTS_DB
-int main() {
+int main(void) {
     test_initialiser_base_de_donnees_depuis_fichier();
     test_ajouter_partie();
     test_ajouter_skin();

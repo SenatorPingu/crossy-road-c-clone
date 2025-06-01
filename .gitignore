@@ -4,6 +4,9 @@
 *.obj
 *.elf
 
+#la db qui foire
+db/*.db
+
 # Precompiled Headers
 *.gch
 *.pch

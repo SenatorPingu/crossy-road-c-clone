@@ -43,6 +43,7 @@ int velocity(int score, int surface){
             return rand()%LOGS_VELOCITY + score/SCORE_MAX_VELOCITY;
             break;
     }
+    return -1; //cas jamais atteint
 }
 
 chunk *chunk_start(bool first)
@@ -498,7 +499,7 @@ bool move_objects_chunk(chunk *c, int surface, float previous_frame, coord *play
         }
     }
     // si le chunk est un voie ferrée et que le train est assez proche on déclenche l'alarme
-    if (surface == RAILS && abs(c->objects->positions[0]) < TRIGGER)
+    if (surface == RAILS && fabs(c->objects->positions[0]) < TRIGGER)
     {
         return true;
     }
