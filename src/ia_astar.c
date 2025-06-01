@@ -78,7 +78,7 @@ Node *find_in_open_astar(coord position, int ticks) {
 }
 
 int is_position_safe_astar(map *gameMap, coord position, int ticks, int future_ticks) {
-    for (int i = 0; i < future_ticks; i++) {
+    for (int i = -1; i < future_ticks; i++) {
         if (is_valid(gameMap, position, ticks + i) != 1) {
             return 0;
         }
@@ -117,62 +117,80 @@ int *find_path_astar(map *gameMap, int *path_length, int tick_start) {
     Node *best_node = NULL;
     double best_dist = DBL_MAX;
 
-    Node *start = create_node_astar(gameMap->player, tick_start, 0.0, heuristic_astar(gameMap->player),-1, NULL);
+    Node *start = create_node_astar(gameMap->player, tick_start, 0.0, heuristic_astar(gameMap->player), -1, NULL);
     if (!start) { *path_length = 0; return NULL; }
     add_to_open_astar(start);
 
     while (open_list) {
         Node *current = find_best_in_open_astar();
         remove_from_open_astar(current);
-        double dist = heuristic_astar(current->position);
+
+        // Au lieu de recalculer l'heuristique, on utilise current->h
+        double dist = current->h;
         if (dist < best_dist) {
             best_dist = dist;
             best_node = current;
         }
+
         // objectif atteint ?
         if (dist < 0.1) {
             int *path = reconstruct_path_astar(current, path_length);
             cleanup_lists_astar();
             return path;
         }
+
         add_to_closed_astar(current);
+
+        // Limite de ticks
         if (current->ticks >= TICKS_MAX) continue;
 
-        // tester les 5 directions
+        // Tester les 5 directions
         int dirs[5] = {NORD, EST, SUD, OUEST, ATTENDRE};
+
+        // On calcule une seule fois le tick suivant
+        int next_ticks = current->ticks + 1;
+
+        // Générer les successeurs
         for (int i = 0; i < 5; i++) {
-            int direction = dirs[i];
-            // 1) Validation du mouvement au tick suivant
-            if (is_valid_move(gameMap, current->position, direction, current->ticks+1) != 1)
-                continue;
-       
-            // 2) Vérifier listes ouvertes/fermées au tick suivant
+            int dir = dirs[i];
+            // On calcule la position 'next_pos' après ce mouvement
             coord next_pos = current->position;
-            switch (direction) {
-                case NORD:      next_pos.y++; break;
-                case SUD:       next_pos.y--; break;
-                case EST:       next_pos.x++; break;
-                case OUEST:     next_pos.x--; break;
-                case ATTENDRE:  break;
+            switch (dir) {
+                case NORD:     next_pos.y++;  break;
+                case SUD:      next_pos.y--;  break;
+                case EST:      next_pos.x++;  break;
+                case OUEST:    next_pos.x--;  break;
+                case ATTENDRE: /* ne rien faire */ break;
             }
-            // 3) sécurité future
-            if (!is_position_safe_astar(gameMap, next_pos, current->ticks, 3))
+            //vérifier si la position est le cadre du jeu
+            if (next_pos.x < (WIDTH - WIDTH_EXPLOITABLE) / 2 ||
+                next_pos.x >= (WIDTH + WIDTH_EXPLOITABLE) / 2 ||
+                next_pos.y < 0 || next_pos.y >= LENGTH) {
+                continue; // Hors limites, on ignore
+            }
+            next_pos = correct_position(next_pos, gameMap);
+            if (is_position_safe_astar(gameMap, next_pos, next_ticks, 4) != 1)
                 continue;
-            // 4) coût g2 + pénalités
+
+            // Coût g2 + pénalités
             double g2 = current->g + 1.0;
+            
             // si déjà fermé, on ignore
-            if (find_in_closed_astar(next_pos, current->ticks + 1)) continue;
+            if (find_in_closed_astar(next_pos, next_ticks)) continue;
+
             // si déjà ouvert, on met à jour si meilleur g
-            Node *old = find_in_open_astar(next_pos, current->ticks + 1);
+            Node *old = find_in_open_astar(next_pos, next_ticks);
             if (old) {
                 if (g2 < old->g) {
                     old->g         = g2;
                     old->f         = g2 + old->h;
                     old->parent    = current;
-                    old->direction = direction;
+                    old->direction = dir;
                 }
             } else {
-                Node *succ = create_node_astar(next_pos, current->ticks + 1, g2, heuristic_astar(next_pos), direction, current);
+                Node *succ = create_node_astar(next_pos, next_ticks, g2,
+                                               heuristic_astar(next_pos),
+                                               dir, current);
                 if (succ) add_to_open_astar(succ);
             }
         }

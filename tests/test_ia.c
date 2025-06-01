@@ -50,6 +50,7 @@ int main(void){
             }
             
             // Vérifier si le mouvement est valide
+            next_pos = correct_position(next_pos, m);
             if(is_valid(m, next_pos, i) == 1) {
                 printf("Mouvement %d valide\n", i);
                 current_pos = next_pos;
