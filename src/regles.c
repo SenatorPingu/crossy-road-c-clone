@@ -351,7 +351,7 @@ coord correct_position(coord co, map *gameMap)
  */
 // static float last_movement_time = -1.0f; // Commenté car non utilisé actuellement
 
-int play(map *gameMap, int direction, int *rollLink)
+int play(map *gameMap, int direction, int *rollLink, int *coinCollected)
 {
     // Vérification de la limitation de vitesse (sauf pour ATTENDRE)
     // if (direction != ATTENDRE)
@@ -461,6 +461,7 @@ int play(map *gameMap, int direction, int *rollLink)
     {
         gameMap->argent += 1;
         powerups->types[powerup_index] = 0;
+        *coinCollected = 1;
     }
 
     return 1; // Mouvement réussi

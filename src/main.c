@@ -916,6 +916,13 @@ void soundMaster(CrossyRoadGame *CRGame, int move, int resMove) {
             randOffset = (rand() % 6);
             play_sound(CRGame->allSoundsInst[25+randOffset]);
         }
+
+        randChance = (rand() % 200);
+        if (CRGame->m->surfaces[yPlayer] == ROAD && randChance == 0) {
+            // Klaxons
+            randOffset = (rand() % 2);
+            play_sound(CRGame->allSoundsInst[35+randOffset]);
+        }
     }
 }
 
@@ -1213,6 +1220,7 @@ int main(void) {
     int move = ATTENDRE;
     int resMove = 0;
     int rollLink = 0;
+    int coinCollected = 0;
 
     // Partie animation logo //
     float rotAngleLogo = 0.0f;
@@ -1353,7 +1361,7 @@ int main(void) {
                 printf("IA Wait: %f\n", iaWait);
             }
 
-            resMove = play(CRGame->m, move, &rollLink);
+            resMove = play(CRGame->m, move, &rollLink, &coinCollected);
             if (move != ATTENDRE) {
                 startPlayerAnim(CRGame, ROTATION, move, resMove);
             }
@@ -1378,6 +1386,11 @@ int main(void) {
             if (rollLink) {
                 OneRollUpdate(CRGame);
                 rollLink = 0;
+            }
+
+            if (coinCollected) {
+                play_sound(CRGame->allSoundsInst[3]);
+                coinCollected = 0;
             }
 
             // Conséquences d'un coup mortel - Game Over !
