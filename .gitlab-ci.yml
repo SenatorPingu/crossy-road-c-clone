@@ -13,12 +13,7 @@ image: debian:stable
 # Installation des dépendances nécessaires
 before_script:
   - apt-get update -qq
-  - apt-get install -y -qq build-essential make pkg-config
-  - apt-get install -y -qq sqlite3 libsqlite3-dev
-  - apt-get install -y -qq libsdl2-dev libsdl2-image-dev
-  - apt-get install -y -qq libncurses-dev
-  - apt-get install -y -qq libfreetype6-dev
-  - apt-get install -y -qq libcglm-dev
+  - ./utils/install_dependencies.sh -y -qq
 
 # Compilation du projet
 build:
