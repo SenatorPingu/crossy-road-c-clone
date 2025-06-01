@@ -347,7 +347,13 @@ void destroy_CrossyRoadGame(CrossyRoadGame *CRGame) {
     for (int i_ext = 0; i_ext < CRGame->objExtraCount; i_ext++) {
         destroy_objectData(CRGame->allExtraData[i_ext]);
     }
-    free(CRGame->allExtraData);   
+    free(CRGame->allExtraData);
+
+    // Libération Pré-chargement des souns 
+    for (int i = 0; i < CRGame->soundsCount; i++) {
+        clean_audio(CRGame->allSoundsInst[i], NULL);
+    }
+    free(CRGame->allSoundsInst); 
     
     // Libération de la structure
     free(CRGame);
@@ -357,6 +363,7 @@ void loadRessourcesForGame(sqlite3 *db, CrossyRoadGame *CRGame) {
     int TotNbCharacters = count_skins(db);
     int TotNbObj = count_objets(db);
     int TotNbExtras = 5;
+    int TotSounds = count_sounds(db);
 
     // Personnages
     CRGame->objCaracterCount = TotNbCharacters;
@@ -382,6 +389,15 @@ void loadRessourcesForGame(sqlite3 *db, CrossyRoadGame *CRGame) {
     CRGame->allExtraData[2] = loadObjectDataFromFile(2, "3D_Assets/Extras/Cube.ply");
     CRGame->allExtraData[3] = loadObjectDataFromFile(3, "3D_Assets/Extras/HighScoreLogo.ply");
     CRGame->allExtraData[4] = loadObjectDataFromFile(4, "3D_Assets/Extras/TotCoinsLogo.ply");
+
+    // Sons
+    CRGame->allSoundsInst = (SoundInstance**) malloc(TotSounds * sizeof(SoundInstance*));
+    CRGame->soundsCount = TotSounds;
+    for (int i_sound = 0; i_sound < TotSounds; i_sound++) {
+        char *filename = get_fichier_son_with_id(db, i_sound);
+        CRGame->allSoundsInst[i_sound] = load_sound(filename);
+        free(filename);
+    }
 }
 
 void init_iaViewObj(CrossyRoadGame *CRGame, int maxSeg) {

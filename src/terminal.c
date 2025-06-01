@@ -34,7 +34,7 @@ int main()
     int game_over = 0;
     int score = 0;
     float time = get_time();
-    int rollLink;
+    int rollLink, coinCollected;
 
     // Boucle principale du jeu
     while (!game_over)
@@ -97,7 +97,7 @@ int main()
         refresh();
         if (direction != -1)
         {
-            int res = play(m, direction, &rollLink);
+            int res = play(m, direction, &rollLink, &coinCollected);
             if (res == -1)
             {
                 mvprintw(LENGTH + 3, 2, "Vous etes mort ! Appuyez sur une touche pour quitter.");

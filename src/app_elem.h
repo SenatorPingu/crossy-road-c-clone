@@ -9,6 +9,7 @@
 #include "conventions.h"
 #include "data_base.h"
 #include "shader.h"
+#include "audio.h"
 
 typedef struct _App {
     // Taille de la fenêtre d'app
@@ -89,6 +90,7 @@ void loadObjDataIntoMesh(ObjectData** allObjData, int obj_id, Mesh3D *mesh);
 #define ROTATION 0
 #define JUMP_AHEAD 1
 #define MORT_AIGLE 2
+#define PLOUF 3
 
 typedef struct _CrossyRoadGame {
     /* STRUCTURE A COMPLETER AVEC D'AUTRES ELEMENTS SI NECESSAIRE
@@ -109,6 +111,9 @@ typedef struct _CrossyRoadGame {
 
     ObjectData **allExtraData;
     int objExtraCount;
+
+    SoundInstance **allSoundsInst;
+    int soundsCount;
 
     int iaViewMaxSeg;
     Mesh3D **iaViewObj;

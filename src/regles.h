@@ -104,13 +104,14 @@ int score(map *gameMap, coord *co, int len);
  * @param gameMap Pointeur vers la map du jeu (sera modifiée)
  * @param direction La direction du mouvement (NORD, SUD, EST, OUEST, ATTENDRE)
  * @param rollLink Pointeur vers un entier qui sera mis à 1 si la map a défilé, 0 sinon
+ * @param coinCollected Pointeur vers un entier qui sera mis à 1 si une pièce a été collectée, 0 sinon
  * @return int Résultat de l'action :
  *         - -1 : mort du joueur
  *         - 0 : mouvement impossible
  *         - 1 : mouvement réussi
  *         - 2 : mouvement trop rapide (limitation de vitesse)
  */
-int play(map *gameMap, int direction, int *rollLink);
+int play(map *gameMap, int direction, int *rollLink, int *coinCollected);
 
 /**
  * @brief Corrige et ajuste la position du joueur selon les règles du jeu.

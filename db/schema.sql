@@ -104,7 +104,8 @@ UPDATE sqlite_sequence SET seq = 35 WHERE name = 'objets';
 INSERT OR IGNORE INTO maps (id, nom, fichier) VALUES
 (0, 'default', '3D_Assets/AllTiles.gox');
 UPDATE sqlite_sequence SET seq = 0 WHERE name = 'maps';
---ajout des objets de la map
+
+-- Ajout des objets de la map
 INSERT OR IGNORE INTO map_objets (map_id, objet_id, fichier) VALUES
 (0, 0, '3D_Assets/Vehicles/BlueCar.ply'),
 (0, 1, '3D_Assets/Vehicles/GreenCar.ply'),
@@ -159,5 +160,51 @@ UPDATE sqlite_sequence SET seq = 0 WHERE name = 'skins';
 INSERT OR IGNORE INTO joueur_skins (skin_id) VALUES
 (0);
 UPDATE sqlite_sequence SET seq = 0 WHERE name = 'joueur_skins';
---ajout des sons
 
+-- Ajout des sons
+INSERT OR IGNORE INTO sons (id, nom, fichier) VALUES
+(0, 'eau', 'sons/environnement/eau.wav'),
+(1, 'nenuphar1', 'sons/environnement/nenuphar1.wav'),
+(2, 'nenuphar2', 'sons/environnement/nenuphar2.wav'),
+(3, 'piece', 'sons/environnement/piece.wav'),
+(4, 'police', 'sons/environnement/police.wav'),
+(5, 'rondin1', 'sons/environnement/rondin1.wav'),
+(6, 'rondin2', 'sons/environnement/rondin2.wav'),
+(7, 'rondin3', 'sons/environnement/rondin3.wav'),
+(8, 'rondin4', 'sons/environnement/rondin4.wav'),
+(9, 'rondin5', 'sons/environnement/rondin5.wav'),
+(10, 'rondin6', 'sons/environnement/rondin6.wav'),
+
+(11, 'loulou_nulachier', 'sons/loulou/nulachier.wav'),
+(12, 'loulou_parfait', 'sons/loulou/parfait.wav'),
+
+(13, 'musique1', 'sons/musiques/musique1.wav'),
+(14, 'musique2', 'sons/musiques/musique2.wav'),
+(15, 'musique3', 'sons/musiques/musique3.wav'),
+(16, 'musique4', 'sons/musiques/musique4.wav'),
+(17, 'musique5', 'sons/musiques/musique5.wav'),
+(18, 'musique6', 'sons/musiques/musique6.wav'),
+(19, 'musique7', 'sons/musiques/musique7.wav'),
+(20, 'musique8', 'sons/musiques/musique8.wav'),
+(21, 'musique9', 'sons/musiques/musique9.wav'),
+(22, 'musique10', 'sons/musiques/musique10.wav'),
+
+(23, 'poule1', 'sons/poule/poule1.wav'),
+(24, 'poule2', 'sons/poule/poule2.wav'),
+(25, 'poule3', 'sons/poule/poule3.wav'),
+(26, 'poule4', 'sons/poule/poule4.wav'),
+(27, 'poule5', 'sons/poule/poule5.wav'),
+(28, 'poule6', 'sons/poule/poule6.wav'),
+(29, 'poule7', 'sons/poule/poule7.wav'),
+(30, 'poule8', 'sons/poule/poule8.wav'),
+(31, 'poule9', 'sons/poule/poule9.wav'),
+
+(32, 'alerte_train', 'sons/vehicules/alerte_train.wav'),
+(33, 'camion1', 'sons/vehicules/camion1.wav'),
+(34, 'camion2', 'sons/vehicules/camion2.wav'),
+(35, 'klaxon1', 'sons/vehicules/klaxon1.wav'),
+(36, 'klaxon2', 'sons/vehicules/klaxon2.wav'),
+(37, 'passage_train', 'sons/vehicules/passage_train.wav'),
+(38, 'voiture1', 'sons/vehicules/voiture1.wav'),
+(39, 'voiture2', 'sons/vehicules/voiture2.wav');
+UPDATE sqlite_sequence SET seq = 40 WHERE name = 'sons';

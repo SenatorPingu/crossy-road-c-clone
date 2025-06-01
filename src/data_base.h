@@ -36,6 +36,8 @@ int len_movable(const int id);
 void afficher_base_de_donnees(const char* db_name);
 int count_objets(sqlite3 *db);
 int count_skins(sqlite3 *db);
+int count_sounds(sqlite3 *db);
+char *get_fichier_son_with_id(sqlite3 *db, const int sound_id);
 char *get_fichier_sons(sqlite3 *db, char *name);
 void ajouter_son(sqlite3 *db, const char *nom, const char *fichier);
 #endif
