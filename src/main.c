@@ -48,8 +48,8 @@ mat4 u_textProj;
 int path_index = 0;
 int *path = NULL;
 int path_length = 0;
-const float iaWaitInit = TICKS;
-float iaWait = 0.0f;
+const int iaWaitInit = 6;
+int iaWait = iaWaitInit;
 
 // Constantes caméra
 vec3 camEyePlateauJeu = {15.0f, 6.0f, 1.0f};
@@ -1233,6 +1233,7 @@ int main(void) {
     // SDL_WarpMouseInWindow(gApp->window, gApp->scrWidth/2, gApp->scrHeight/2);
     // SDL_SetRelativeMouseMode(SDL_TRUE);
 
+    float now;
     CRGame->time = get_time();
     CRGame->dt = 0.0f;
     int move = ATTENDRE;
@@ -1364,7 +1365,7 @@ int main(void) {
                 move = playerInput();
             } else {
                 // L'ia fera ses coups ici !
-                if (iaWait <= 0.0f) {
+                if (iaWait <= 0) {
                     if (path_index >= path_length) {
                         if (path != NULL) {
                             free(path);
@@ -1385,7 +1386,7 @@ int main(void) {
 
                     iaWait = iaWaitInit;
                 }
-                printf("IA Wait: %f\n", iaWait);
+                printf("IA Wait: %d\n", iaWait);
             }
 
             resMove = play(CRGame->m, move, &rollLink, &coinCollected);
@@ -1456,9 +1457,10 @@ int main(void) {
 
         /// Action des mobs & gestion des interactions ///
         bool *alarmStatus = move_objects(CRGame->m, CRGame->time);
-        CRGame->dt = get_time() - CRGame->time;
-        iaWait -= CRGame->dt;
-        CRGame->time = get_time();
+        now = get_time();
+        CRGame->dt = now - CRGame->time;
+        iaWait -= 1;
+        CRGame->time = now;
         Update3DObj(CRGame, my_temp_mult, alarmStatus);
 
         /// Animations du joueur ///
