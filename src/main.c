@@ -1114,8 +1114,8 @@ void resetCRGame(CrossyRoadGame *CRGame) {
 
 //// Inputs - Human player or AI ////
 int playerInput(void) {
-    //static int mouseX = 1280/2;
-    //static int mouseY = 720/2;
+    static int mouseX = 1280/2;
+    static int mouseY = 720/2;
     SDL_Event event;
     int volume;
 
