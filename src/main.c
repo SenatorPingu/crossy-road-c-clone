@@ -1420,9 +1420,9 @@ int main(void) {
             if (move != ATTENDRE) {
                 startPlayerAnim(CRGame, ROTATION, move, resMove);
             }
-            if (0 < path_index && path_index < path_length) {
+            if (0 < path_index && path_index < path_length && iaWait == iaWaitInit) {
                 printf("Move %d | Err. abs. pos: %f dist_unit\n",
-                        path_index, dist_between(CRGame->m->player, ia_coords[path_index-1]));
+                        path_index-1, dist_between(CRGame->m->player, ia_coords[path_index]));
             }
             
             // Mettre à jour l'affichage du chemin de l'IA après chaque mouvement
