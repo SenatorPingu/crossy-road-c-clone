@@ -81,6 +81,10 @@ float signOf(int i) {
     }
 }
 
+float dist_between(coord a, coord b) {
+    return sqrtf(powf((a.x - b.x), 2.0f) + 0.0f*powf((a.y - b.y), 2.0f));
+}
+
 // Merci aux personnes qui ont trouvé cette formule avant moi. Merci à toutes les personnes sur cette planète qui font de l'animation et utilisent les Easing Functions
 float easeInOutBack(float x) {
     const float c1 = 1.70158f;
@@ -1236,6 +1240,12 @@ int main(void) {
     float now;
     CRGame->time = get_time();
     CRGame->dt = 0.0f;
+
+    float time_beacon = CRGame->time;
+    float ia_dt = 0.0f;
+    float computer_dt = 0.0f;
+    coord *ia_coords = NULL;
+
     int move = ATTENDRE;
     int resMove = 0;
     int rollLink = 0;
@@ -1370,16 +1380,33 @@ int main(void) {
                         if (path != NULL) {
                             free(path);
                         }
+                        if (ia_coords != NULL) {
+                            free(ia_coords);
+                        }
                         path_index = 0;
+                        time_beacon = get_time();
                         path = find_path_astar(CRGame->m, &path_length, 1);
                         // print_path_astar(path, path_length);
 
                         if (path == NULL || path_length == 0) {
                             move = ATTENDRE;
+                            ia_coords = NULL;
                         } else {
+                            ia_coords = directions_to_coords(CRGame->m, &CRGame->m->player, path, path_length);
                             updateCubes_iaViewObj(CRGame, path, path_length);
                         }
                     } else {
+                        ia_dt = TICKS*(path_index+1.0f);
+                        computer_dt = get_time()-time_beacon;
+
+                        // On l'empêche d'agir avant. On ne peut contrôler le retard par contre
+                        while (computer_dt < ia_dt) {
+                            computer_dt = get_time()-time_beacon;
+                        }
+
+                        printf("Move %d | IA_dt: %f | Computer_dt: %f | Err: %f%%\n",
+                                path_index, ia_dt, computer_dt, 100.0f*(computer_dt-ia_dt)/ia_dt);
+                        
                         move = path[path_index];
                         path_index++;
                     }
@@ -1392,6 +1419,10 @@ int main(void) {
             resMove = play(CRGame->m, move, &rollLink, &coinCollected);
             if (move != ATTENDRE) {
                 startPlayerAnim(CRGame, ROTATION, move, resMove);
+            }
+            if (0 < path_index && path_index < path_length) {
+                printf("Move %d | Err. abs. pos: %f dist_unit\n",
+                        path_index, dist_between(CRGame->m->player, ia_coords[path_index-1]));
             }
             
             // Mettre à jour l'affichage du chemin de l'IA après chaque mouvement
@@ -1502,6 +1533,9 @@ int main(void) {
 
     if (path != NULL) {
         free(path);
+    }
+    if (ia_coords != NULL) {
+        free(ia_coords);
     }
 
     return 0;
