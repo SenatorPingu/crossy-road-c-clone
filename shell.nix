@@ -20,6 +20,7 @@ pkgs.mkShell {
     SDL2.dev
     SDL2_image
     SDL2_ttf
+    SDL2_mixer
     pkg-config
 
     pipewire
