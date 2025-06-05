@@ -30,6 +30,8 @@ int isIA_ViewActive = 0;
 int isCamFree = 0;
 int camStyle = 0;
 int nbCamStyles = 3;
+int hasIntroMusicStarted = 0;
+int introMusicID = 0;
 
 Character **Energy_Font, **BackTo1982_Font;
 const char *gameName = "Juste Crossy Road";
@@ -1167,9 +1169,12 @@ int playerInput(void) {
                     return EST;
                     break;
                 case SDLK_i:
-                    if (isPlayerHuman) {
-                        isPlayerHuman = 0;
+                    if (!isPlayerHuman) {
+                        // On réinitialise l'IA
+                        path_index = 0;
+                        path_length = 0;
                     }
+                    isPlayerHuman = (!isPlayerHuman);
                     break;
                 case SDLK_m:
                     volume = Mix_MasterVolume(-1);
@@ -1301,7 +1306,15 @@ int main(void) {
                         } else {
                             Mix_MasterVolume(0);
                         }
-                        break;  
+                        break;
+                    case SDLK_i:
+                        if (!isPlayerHuman) {
+                            // On réinitialise l'IA
+                            path_index = 0;
+                            path_length = 0;
+                        }
+                        isPlayerHuman = (!isPlayerHuman);
+                        break;
                     }
                     break;
 
@@ -1313,6 +1326,12 @@ int main(void) {
 
         // On effectue une action en fonction du gameState
         if (gameState == MENU) {
+            if (!hasIntroMusicStarted) {
+                hasIntroMusicStarted = 1;
+                introMusicID = (13+(rand() % 10));
+                play_sound(CRGame->allSoundsInst[introMusicID]);
+            }
+
             glm_mat4_identity(gMeshLogo->mTransformMatrix);
 
             mesh_translate(gMeshLogo, (START.x)*9.0f*my_temp_mult, 45.0f, 5.0f*-9.0f*my_temp_mult);
@@ -1368,6 +1387,12 @@ int main(void) {
                 }
             }
         } else if (gameState == PLAY) {
+            // Pour arrêter la musique d'intro
+            if (hasIntroMusicStarted) {
+                hasIntroMusicStarted = 0;
+                Mix_HaltChannel(CRGame->allSoundsInst[introMusicID]->channel);
+            }
+
             // Récupération des coups
             move = ATTENDRE;
 

@@ -9,7 +9,7 @@
 #include <math.h>
 #include <float.h>
 
-#define TICKS_MAX 10 // Profondeur maximale pour l'algorithme A*
+#define TICKS_MAX 5 // Profondeur maximale pour l'algorithme A*
 
 // Structure de nœud pour l'algorithme A*
 typedef struct Node {
