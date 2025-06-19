@@ -13,6 +13,36 @@ install_ubuntu_deps() {
     sudo apt install -y libsdl2-dev libsdl2-image-dev libsdl2-ttf-dev libsdl2-mixer-dev pkg-config
     sudo apt install libfreetype6-dev
     sudo apt install libcglm-dev
+    sudo apt instal libsqlite3-dev
+}
+
+install_fedora_deps() {
+    echo "📦 Installation des paquets pour Fedora"
+    sudo dnf install -y SDL2-devel
+    sudo dnf install -y SDL2_image-devel
+    sudo dnf install -y SDL2_ttf-devel
+    sudo dnf install -y SDL2_mixer-devel
+    sudo dnf install -y freetype-devel
+    sudo dnf install -y sqlite-devel
+    sudo dnf install -y ncurses-devel
+    sudo dnf install -y libasan
+    sudo dnf install -y pkgconf-pkg-config
+    echo "✅ Installation terminée"
+    echo "🔧 Installation manuelle de la librairie CGLM via github"
+    CURRENT_DIR=.
+    TMP_DIR="temp/cglm"
+    git clone --depth=1 https://github.com/recp/cglm.git "$TMP_DIR"
+    mkdir -p "$TMP_DIR/build"
+    cd "$TMP_DIR/build"
+    cmake ..
+    make
+    sudo make install
+    echo "🧹 Nettoyage..."
+    cd "$CURRENT_DIR"
+    rm -rf "temp/"
+    echo "Ajout du chemin vers la librairie au path"
+    export LD_LIBRARY_PATH=/usr/local/lib64:$LD_LIBRARY_PATH
+    echo "✅ CGLM installée avec succès"
 }
 
 install_macos_deps() {
@@ -24,6 +54,7 @@ install_macos_deps() {
     brew install sdl2 sdl2_image sdl2_ttf sdl2_mixer pkg-config
     brew install freetype
     brew install cglm
+    brew install sqlite3
 
     echo "⚙️ Configuration des chemins pour pkg-config..."
     export PKG_CONFIG_PATH="/opt/homebrew/lib/pkgconfig:/opt/homebrew/share/pkgconfig:/usr/local/lib/pkgconfig:/usr/local/share/pkgconfig:$PKG_CONFIG_PATH"
@@ -31,6 +62,10 @@ install_macos_deps() {
     # Ajout des CFLAGS et LDFLAGS pour SDL2, freetype et cglm
     export CFLAGS+=" $(pkg-config --cflags sdl2 SDL2_image SDL2_ttf SDL2_mixer freetype2)"
     export LDFLAGS+=" $(pkg-config --libs sdl2 SDL2_image SDL2_ttf SDL2_mixer freetype2)"
+
+    # Ajout des flags pour sqlite3
+    export CFLAGS="-I$(brew --prefix sqlite3)/include"
+    export LDFLAGS="-L$(brew --prefix sqlite3)/lib"
 
     # cglm ne passe pas par pkg-config, il faut juste inclure son chemin d'en-tête si besoin
     export CFLAGS+=" -I$(brew --prefix cglm)/include"
@@ -61,9 +96,14 @@ pkgs.mkShell {
 case "$OS" in
     Linux)
         if [ -f "/etc/nixos/configuration.nix" ]; then
+            echo "🐧 NixOS détécté"
             check_nixos
         elif command -v apt >/dev/null 2>&1; then
+            echo "🐧 Ubuntu détecté"
             install_ubuntu_deps
+        elif command -v dnf>/dev/null 2>&1; then
+            echo "🐧 Fedora détécté"
+            install_fedora_deps 
         else
             echo "❌ Distribution Linux non reconnue. Installez manuellement les libs SDL2."
             exit 1
