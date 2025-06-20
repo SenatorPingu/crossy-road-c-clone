@@ -40,9 +40,43 @@ install_fedora_deps() {
     echo "🧹 Nettoyage..."
     cd "$CURRENT_DIR"
     rm -rf "temp/"
-    echo "Ajout du chemin vers la librairie au path"
-    export LD_LIBRARY_PATH=/usr/local/lib64:$LD_LIBRARY_PATH
     echo "✅ CGLM installée avec succès"
+    #!/bin/bash
+
+    # Ajout de la librairie libasan au path de manière permanente
+    echo "Ajout du chemin vers la librairie au path"
+    # Répertoire à ajouter
+    LIB_DIR="/usr/local/lib64"
+    EXPORT_LINE="export LD_LIBRARY_PATH=${LIB_DIR}:\$LD_LIBRARY_PATH"
+
+    # Détection du shell
+    USER_SHELL=$(basename "$SHELL")
+
+    # Fichier de configuration selon le shell
+    case "$USER_SHELL" in
+        bash)
+            CONFIG_FILE="$HOME/.bashrc"
+            ;;
+        zsh)
+            CONFIG_FILE="$HOME/.zshrc"
+            ;;
+        fish)
+            CONFIG_FILE="$HOME/.config/fish/config.fish"
+            EXPORT_LINE="set -x LD_LIBRARY_PATH ${LIB_DIR} \$LD_LIBRARY_PATH"
+            ;;
+        *)
+            echo "⚠️ Shell non reconnu : $USER_SHELL. Ajoute manuellement $EXPORT_LINE à ton fichier de config."
+            exit 1
+            ;;
+    esac
+
+    # Évite les doublons
+    if ! grep -Fxq "$EXPORT_LINE" "$CONFIG_FILE"; then
+        echo "$EXPORT_LINE" >> "$CONFIG_FILE"
+        echo "✅ Chemin $LIB_DIR ajouté à $CONFIG_FILE"
+    else
+        echo "ℹ️ Le chemin $LIB_DIR est déjà présent dans $CONFIG_FILE"
+    fi
 }
 
 install_macos_deps() {
